@@ -12,6 +12,13 @@
     $('#switchToAdmin')?.setAttribute('aria-checked', String(state.admin));
     if (!state.adminAuthenticated) closeModeMenu();
     if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
+    if (state.admin) checkGitHubUpdates(false, true);
+    else {
+      state.githubUpdates = null;
+      state.githubCheckedAt = 0;
+      $('#updateAvailableBadge')?.setAttribute('hidden', '');
+      $('#githubReleaseInfo')?.replaceChildren();
+    }
     clearSheetAccess();
     // При смене режима цифры администратора не должны оставаться на экране ни на миг.
     for (const dom of Object.keys(QUOTE_MODULES)) {
@@ -165,6 +172,7 @@
     if (state.admin) {
       if (name === 'config' || name === 'versions') loadVersions();
       if (name === 'backups') loadBackups();
+      if (name === 'updates') checkGitHubUpdates();
       if (name === 'system') loadSystem();
     }
   }

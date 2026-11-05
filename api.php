@@ -15,6 +15,7 @@ use CalcV2\Security\AppAccess;
 use CalcV2\Security\Csrf;
 use CalcV2\SystemService;
 use CalcV2\Update\UpdateService;
+use CalcV2\Update\GitHubUpdater;
 
 require_once __DIR__ . '/app/Bootstrap.php';
 Bootstrap::boot(true);
@@ -336,6 +337,28 @@ try {
             header('Cache-Control: no-store');
             readfile($path);
             exit;
+        }
+
+        case 'update.check':
+        case 'update.github_token':
+        case 'update.github_disconnect':
+        case 'update.github_apply': {
+            AdminAccess::requireAdmin();
+            if ($method !== 'POST') JsonResponse::error('Метод не поддерживается.', 405);
+            $updater = new GitHubUpdater();
+            if ($action === 'update.github_token') {
+                $updater->saveToken((string)($input['token'] ?? ''));
+                JsonResponse::ok(['saved'=>true]);
+            }
+            if ($action === 'update.github_disconnect') {
+                $updater->disconnect();
+                JsonResponse::ok(['disconnected'=>true]);
+            }
+            if ($action === 'update.github_apply') {
+                @set_time_limit(180);
+                JsonResponse::ok(['update'=>$updater->install((string)($input['version'] ?? ''))]);
+            }
+            JsonResponse::ok(['updates'=>$updater->check(filter_var($input['force'] ?? false, FILTER_VALIDATE_BOOLEAN))]);
         }
 
         case 'update.apply': {

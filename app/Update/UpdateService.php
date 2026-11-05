@@ -47,6 +47,20 @@ final class UpdateService
 
     public function applyPackage(string $packagePath): array
     {
+        $dir = Bootstrap::root() . '/storage/tmp';
+        $this->ensureDirectory($dir, 'storage/tmp');
+        $lock = fopen($dir . '/update-install.lock', 'c');
+        if ($lock === false) throw new RuntimeException('Не удалось создать блокировку обновления.');
+        if (!flock($lock, LOCK_EX | LOCK_NB)) {
+            fclose($lock);
+            throw new RuntimeException('Другое обновление уже устанавливается. Дождитесь его завершения.');
+        }
+        try { return $this->applyLockedPackage($packagePath); }
+        finally { flock($lock, LOCK_UN); fclose($lock); }
+    }
+
+    private function applyLockedPackage(string $packagePath): array
+    {
         $root = Bootstrap::root();
         $zip = new ZipArchive();
         if ($zip->open($packagePath) !== true) {
@@ -61,7 +75,8 @@ final class UpdateService
         $manifest = json_decode($manifestRaw, true, 512, JSON_THROW_ON_ERROR);
         $this->validateManifest($manifest);
 
-        $current = AppConfig::version();
+        // Another request could have finished an update while this package downloaded.
+        $current = json_decode((string)file_get_contents($root . '/version.json'), true, 512, JSON_THROW_ON_ERROR);
         $this->assertPackageCompatibility($manifest, $current);
 
         $backupService = new BackupService();

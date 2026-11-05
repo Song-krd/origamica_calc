@@ -172,7 +172,7 @@ HTML;
                         <button class="nav-item" data-view="config" type="button"><span data-icon="config"></span>Конфигурация</button>
                         <button class="nav-item" data-view="versions" type="button"><span data-icon="versions"></span>Версии</button>
                         <button class="nav-item" data-view="backups" type="button"><span data-icon="backups"></span>Резервные копии</button>
-                        <button class="nav-item" data-view="updates" type="button"><span data-icon="updates"></span>Обновление</button>
+                        <button class="nav-item" data-view="updates" type="button"><span data-icon="updates"></span>Обновление<span id="updateAvailableBadge" class="ds-badge" hidden>Есть новая версия</span></button>
                         <button class="nav-item" data-view="system" type="button"><span data-icon="system"></span>Система</button>
                     </nav>
                 </div>
@@ -1063,6 +1063,22 @@ HTML;
                         <p>Перед установкой пакета система создаёт полную резервную копию файлов и базы данных.</p>
                     </div>
                 </header>
+                <section class="admin-card" aria-labelledby="githubUpdatesTitle">
+                    <div class="admin-card-head"><div><h2 id="githubUpdatesTitle">Обновление с GitHub</h2><p>Проверка новых версий и установка без скачивания ZIP на компьютер.</p></div><button id="checkGitHubUpdatesBtn" class="btn secondary" type="button">Проверить обновления</button></div>
+                    <div class="admin-card-body">
+                        <p id="githubUpdateStatus" role="status" aria-live="polite">Проверка обновлений…</p>
+                        <div id="githubReleaseInfo" hidden></div>
+                        <details id="githubConnection" class="github-connection">
+                            <summary>Подключение к GitHub</summary>
+                            <p class="hint">Репозиторий закрытый. Один раз создайте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">fine-grained токен</a>: владелец Song-krd, только репозиторий origamica_calc, разрешение Contents — Read-only. Токен хранится на этом сервере и не показывается после сохранения.</p>
+                            <form id="githubTokenForm" class="github-token-form">
+                                <label for="githubToken">GitHub-токен<input id="githubToken" type="password" autocomplete="new-password" spellcheck="false" required maxlength="255" placeholder="github_pat_…"></label>
+                                <button class="btn secondary" type="submit">Подключить</button>
+                                <button id="disconnectGitHubBtn" class="btn ghost" type="button" hidden>Отключить</button>
+                            </form>
+                        </details>
+                    </div>
+                </section>
                 <section class="admin-card" aria-labelledby="updateInstallTitle">
                     <div class="admin-card-head"><div><h2 id="updateInstallTitle">Установить пакет</h2><p>Накопительный ZIP-пакет можно ставить поверх нескольких пропущенных версий, если текущая версия входит в его диапазон.</p></div></div>
                     <div class="admin-card-body">

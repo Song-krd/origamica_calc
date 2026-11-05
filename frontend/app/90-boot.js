@@ -242,6 +242,7 @@
         if (submit) { submit.disabled = false; submit.textContent = 'Восстановить'; }
       }
     });
+    bindGitHubUpdates();
     $('#updateForm').addEventListener('submit', async e => {
       e.preventDefault();
       const file = $('#updatePackage').files[0]; if (!file) return;
