@@ -1,16 +1,53 @@
   function renderSheetConfig() {
-    return cleanCard('Тираж', cleanField('Предустановленные тиражи', ['SHEET_OPTIONS','quantityPresets'], {kind:'array',help:'Положительные целые числа через запятую. Порядок сохраняется. Пустой список убирает кнопки тиража.'}));
+    const body = `<div class="config-clean-label"><strong>Предустановленные тиражи</strong></div><div>${numberChipsEditor(['SHEET_OPTIONS','quantityPresets'], {unit:'шт.', help:'Enter или клик вне поля добавляет значение. Порядок — как добавляли. Пустой список убирает кнопки тиража.'})}</div>`;
+    return cleanCard('Тираж', body);
+  }
+
+  function renderPaperGroupOrderList(groups) {
+    const editable = state.configEditorEditable;
+    const items = groups.map(([id]) => `<div class="config-order-item config-order-item-row" data-paper-group-sort-item="${escapeHtml(id)}"${editable ? ' draggable="true" title="Перетащите, чтобы изменить порядок"' : ''}>
+      ${editable ? '<span class="config-order-grip" aria-hidden="true"></span>' : ''}
+      ${cleanConfigInput(['PAPER_GROUPS',id,'label'])}
+      ${deleteButton('delete-paper-group',id,'Удалить пустую группу')}
+    </div>`).join('');
+    return `<div class="config-order-list config-order-list-rows" data-paper-group-sort-list>${items}</div>`;
+  }
+
+  function bindPaperGroupOrderEditor() {
+    const list = $('[data-paper-group-sort-list]');
+    if (!list || !state.configEditorEditable) return;
+    let dragged = null;
+    $$('[data-paper-group-sort-item]', list).forEach(item => {
+      if (!item.draggable) return;
+      item.addEventListener('dragstart', e => {
+        dragged = item;
+        item.classList.add('is-dragging');
+        if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', item.dataset.paperGroupSortItem || ''); }
+      });
+      item.addEventListener('dragend', () => { item.classList.remove('is-dragging'); dragged = null; });
+      item.addEventListener('dragover', e => {
+        if (!dragged || dragged === item) return;
+        e.preventDefault();
+        const box = item.getBoundingClientRect();
+        const before = e.clientY < box.top + box.height / 2;
+        item.parentElement?.insertBefore(dragged, before ? item : item.nextSibling);
+      });
+      item.addEventListener('drop', e => {
+        e.preventDefault();
+        const groups = state.configEditorData?.PAPER_GROUPS || {};
+        $$('[data-paper-group-sort-item]', list).forEach((el, index) => {
+          const id = el.dataset.paperGroupSortItem;
+          if (groups[id]) groups[id].sortOrder = (index + 1) * 10;
+        });
+        configMarkDirty();
+      });
+    });
   }
 
   function renderDigitalPaper() {
     const data = state.configEditorData || {};
     const groups = Object.entries(data.PAPER_GROUPS || {}).sort((a,b) => Number(a[1].sortOrder || 0) - Number(b[1].sortOrder || 0));
     const options = groups.map(([id,g]) => ({value:id,label:g.label}));
-    const groupRows = groups.map(([id]) => [
-      cleanConfigInput(['PAPER_GROUPS',id,'label']),
-      cleanConfigInput(['PAPER_GROUPS',id,'sortOrder'],{kind:'number',step:1}),
-      deleteButton('delete-paper-group',id,'Удалить пустую группу')
-    ]);
     const paperRows = Object.keys(data.PAPER_TYPES || {}).map(name => [
       `<strong>${escapeHtml(name)}</strong>`,
       cleanConfigInput(['PAPER_TYPES',name],{kind:'number'}),
@@ -21,7 +58,7 @@
     const addGroup = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-paper-group">Добавить группу</button>' : '';
     const addPaper = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-paper">Добавить бумагу</button>' : '';
     return cleanCard('Стоимость бумаги', settingsTable(['Бумага','SRA3, ₽/лист','Группа','Плотность, г/м²',''],paperRows), 'Цена одного листа SRA3. Плотность можно не указывать, если она неизвестна.', addPaper)
-      + cleanCard('Группы бумаги', settingsTable(['Название','Порядок в списке',''],groupRows), 'Группы объединяют бумагу в выпадающих списках калькуляторов.', addGroup);
+      + cleanCard('Группы бумаги', renderPaperGroupOrderList(groups), 'Группы объединяют бумагу в выпадающих списках калькуляторов. Перетащите, чтобы изменить порядок.', addGroup);
   }
 
   function renderDigitalPrint() {
@@ -31,8 +68,7 @@
     const modeHeads = modes.map(m=>`<th><div class="config-th-with-action"><span>${escapeHtml(m)}</span>${deleteButton('delete-print-mode',m,'Удалить тип печати')}</div></th>`).join('');
     const rows = tiers.map(tier => `<tr data-config-search-text="${escapeHtml(tier.toLowerCase())}"><td><strong>${escapeHtml(tier.replace(/^>/,'Свыше '))}</strong></td>${modes.map(m => `<td>${cleanConfigInput(['PRINT_PRICES',m,tier],{kind:'number',unit:'₽'})}</td>`).join('')}<td class="config-actions-cell">${deleteButton('delete-print-tier',tier,'Удалить диапазон')}</td></tr>`).join('');
     const actions = state.configEditorEditable ? `<button class="btn secondary small" type="button" data-config-action="add-print-tier">Добавить диапазон</button><button class="btn secondary small" type="button" data-config-action="add-print-mode">Добавить тип печати</button>` : '';
-    const coeffs = Object.keys(state.configEditorData?.PRINT_COEFFICIENTS || {}).map(k => cleanField(k, ['PRINT_COEFFICIENTS',k], {kind:'number',ratio:true,unit:'%'})).join('');
-    return `${cleanCard('Цветная печать', `<div class="config-table-wrap"><table class="config-table"><thead><tr><th>Тираж листов</th>${modeHeads}<th aria-label="Действия"></th></tr></thead><tbody>${rows || `<tr><td colspan="${Math.max(2,modes.length+1)}" class="config-empty-row">Диапазоны цен не заданы.</td></tr>`}</tbody></table></div>`, 'Цена печати одного листа SRA3 в зависимости от тиража.', actions)}${cleanCard('Коэффициенты', `<div class="config-clean-grid">${coeffs}</div>`, 'Коэффициенты для однокрасочной и пустой печати')}${cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}))}`;
+    return cleanCard('Цветная печать', `<div class="config-table-wrap"><table class="config-table"><thead><tr><th>Тираж листов</th>${modeHeads}<th aria-label="Действия"></th></tr></thead><tbody>${rows || `<tr><td colspan="${Math.max(2,modes.length+1)}" class="config-empty-row">Диапазоны цен не заданы.</td></tr>`}</tbody></table></div>`, 'Цена печати одного листа SRA3 в зависимости от тиража. Любой тип печати (4+0, 4+4, 1+0, 1+1, 0+0 и другие) — своя цена по тем же диапазонам тиража.', actions);
   }
 
   const DEFAULT_FORMAT_ORDER = ['A3','A4','A5','A6','A7','Визитка','Евро','Евро Визитка','Квадрат 200×200','Квадрат 200x200'];
@@ -108,18 +144,80 @@
     });
   }
 
+  // Та же раскладка, что SheetCalculator::customLayout() считает для кастомного размера:
+  // большее из двух расположений (как есть / повёрнуто) в рабочей области листа с вылетами.
+  function computeSraPieces(width, height, area) {
+    const printableWidth = Math.max(1, Number(area?.width ?? 312));
+    const printableHeight = Math.max(1, Number(area?.height ?? 440));
+    const bleed = Math.max(0, Number(area?.bleed ?? 2));
+    if (!(width > 0) || !(height > 0)) return null;
+    const itemWidth = width + bleed * 2, itemHeight = height + bleed * 2;
+    const normal = Math.floor(printableWidth / itemWidth) * Math.floor(printableHeight / itemHeight);
+    const rotated = Math.floor(printableWidth / itemHeight) * Math.floor(printableHeight / itemWidth);
+    return Math.max(normal, rotated);
+  }
+
+  function piecesField(name) {
+    const path = ['SERVICES','PRODUCT_FORMATS',name,'pieces'];
+    return `<div class="config-clean-field" data-config-search-text="Изделий на SRA3 ${escapeHtml(String(configGet(path) ?? ''))}">
+      <div class="config-clean-label"><strong>Изделий на SRA3</strong></div>
+      <div>${cleanConfigInput(path, {kind:'number', unit:'шт.', nullable:true})}<div class="config-pieces-hint" data-pieces-hint data-format="${escapeHtml(name)}" aria-live="polite"></div></div>
+    </div>`;
+  }
+
+  function fieldByLastPathKey(root, key) {
+    return $$('[data-config-input][data-path]', root).find(el => configDecodePath(el.dataset.path || '').at(-1) === key);
+  }
+
+  function bindFormatPiecesHints() {
+    const area = () => state.configEditorData?.PRINTABLE_AREA || {};
+    const hints = $$('[data-pieces-hint]');
+    if (!hints.length) return;
+    const refresh = () => hints.forEach(hint => {
+      const card = hint.closest('.config-format-card');
+      if (!card) return;
+      const width = Number(fieldByLastPathKey(card,'width')?.value);
+      const height = Number(fieldByLastPathKey(card,'height')?.value);
+      const pieces = fieldByLastPathKey(card,'pieces');
+      const computed = computeSraPieces(width, height, area());
+      if (computed === null) { hint.innerHTML = ''; return; }
+      const current = Number(pieces?.value);
+      const matches = Number.isFinite(current) && current === computed;
+      hint.innerHTML = `<span>По размеру и вылетам поместится: <strong>${computed}</strong> шт.</span>${state.configEditorEditable && !matches ? ` <button type="button" class="config-pieces-apply" data-pieces-apply="${computed}">Подставить</button>` : ''}`;
+    });
+    $$('.config-format-card').forEach(card => {
+      fieldByLastPathKey(card,'width')?.addEventListener('input', refresh);
+      fieldByLastPathKey(card,'height')?.addEventListener('input', refresh);
+    });
+    ['width','height','bleed'].forEach(key => {
+      const el = $$('[data-config-input][data-path]').find(e => { const p = configDecodePath(e.dataset.path || ''); return p[0] === 'PRINTABLE_AREA' && p[1] === key; });
+      el?.addEventListener('input', refresh);
+    });
+    hints.forEach(hint => hint.addEventListener('click', e => {
+      const btn = e.target.closest('[data-pieces-apply]');
+      if (!btn) return;
+      const card = hint.closest('.config-format-card');
+      const pieces = fieldByLastPathKey(card,'pieces');
+      if (!pieces) return;
+      pieces.value = btn.dataset.piecesApply;
+      pieces.dispatchEvent(new Event('input', {bubbles:true}));
+      refresh();
+    }));
+    refresh();
+  }
+
   function renderDigitalFormats() {
     const formats = state.configEditorData?.SERVICES?.PRODUCT_FORMATS || {};
     const papers = Object.keys(state.configEditorData?.PAPER_TYPES || {});
     const cards = sortedFormatEntries(formats).map(([name,f]) => {
       const sizeText = f.width && f.height ? `${f.width} × ${f.height} мм` : 'Размер задаётся в калькуляторе';
-      const body = `<div class="config-format-layout"><div class="config-clean-grid two">${cleanField('Ширина', ['SERVICES','PRODUCT_FORMATS',name,'width'], {kind:'number',unit:'мм',nullable:true})}${cleanField('Высота', ['SERVICES','PRODUCT_FORMATS',name,'height'], {kind:'number',unit:'мм',nullable:true})}${cleanField('Изделий на SRA3', ['SERVICES','PRODUCT_FORMATS',name,'pieces'], {kind:'number',unit:'шт.',nullable:true})}${cleanField('Минимальный тираж', ['SERVICES','PRODUCT_FORMATS',name,'minQuantity'], {kind:'number',unit:'шт.'})}${cleanField('Бумага по умолчанию', ['SERVICES','PRODUCT_FORMATS',name,'defaultPaperType'], {kind:'select',options:[{value:'',label:'— не задана —'},...papers]})}</div><div class="config-choice-section"><div class="config-choice-title">Доступные калькуляторы</div>${cleanMultiChoice(['SERVICES','PRODUCT_FORMATS',name,'modules'], DIGITAL_MODULE_OPTIONS, 'compact inline-list')}</div><div class="config-choice-section config-choice-section-wide"><div class="config-choice-title">Доступная бумага</div>${paperPicker(['SERVICES','PRODUCT_FORMATS',name,'allowedPaperTypes'], 'inline')}</div></div>`;
+      const body = `<div class="config-format-layout"><div class="config-clean-grid two">${cleanField('Ширина', ['SERVICES','PRODUCT_FORMATS',name,'width'], {kind:'number',unit:'мм',nullable:true})}${cleanField('Высота', ['SERVICES','PRODUCT_FORMATS',name,'height'], {kind:'number',unit:'мм',nullable:true})}${piecesField(name)}${cleanField('Минимальный тираж', ['SERVICES','PRODUCT_FORMATS',name,'minQuantity'], {kind:'number',unit:'шт.'})}${cleanField('Бумага по умолчанию', ['SERVICES','PRODUCT_FORMATS',name,'defaultPaperType'], {kind:'select',options:[{value:'',label:'— не задана —'},...papers]})}</div><div class="config-choice-section"><div class="config-choice-title">Доступные калькуляторы</div>${cleanMultiChoice(['SERVICES','PRODUCT_FORMATS',name,'modules'], DIGITAL_MODULE_OPTIONS, 'compact inline-list')}</div><div class="config-choice-section config-choice-section-wide"><div class="config-choice-title">Доступная бумага</div>${paperPicker(['SERVICES','PRODUCT_FORMATS',name,'allowedPaperTypes'], 'inline')}</div></div>`;
       const headAction = deleteButton('delete-format',name,'Удалить формат');
       return `<section class="config-clean-card config-format-card" data-config-search-text="${escapeHtml(name.toLowerCase())}"><div class="config-clean-card-head"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(sizeText)}</p></div>${headAction}</div><div class="config-clean-card-body">${body}</div></section>`;
     }).join('');
     const area = `<div class="config-clean-grid three">${cleanField('Рабочая ширина SRA3', ['PRINTABLE_AREA','width'], {kind:'number',unit:'мм'})}${cleanField('Рабочая высота SRA3', ['PRINTABLE_AREA','height'], {kind:'number',unit:'мм'})}${cleanField('Вылеты', ['PRINTABLE_AREA','bleed'], {kind:'number',unit:'мм'})}</div>`;
     const add = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-format">Добавить формат</button>' : '';
-    return `${cleanCard('Печатная область SRA3', area, 'Рабочее поле листа, в которое раскладываются изделия.')}${renderFormatOrderEditor(formats)}<div class="config-clean-intro config-section-intro"><div><h3>Форматы продукции</h3><p>Размер, раскладка на лист, доступные калькуляторы и бумага.</p></div>${add}</div>${cards || '<div class="config-empty-row standalone">Форматов пока нет. Добавьте первый.</div>'}`;
+    return `${cleanCard('Печатная область SRA3', area, 'Рабочее поле листа, в которое раскладываются изделия.')}${renderFormatOrderEditor(formats)}<div class="config-clean-intro config-section-intro"><div><h3>Форматы продукции</h3><p>Размер, раскладка на лист, доступные калькуляторы и бумага. «Изделий на SRA3» можно задать вручную, если реальная раскладка на прессе отличается от расчётной.</p></div>${add}</div>${cards || '<div class="config-empty-row standalone">Форматов пока нет. Добавьте первый.</div>'}`;
   }
 
   function serviceTypeSelect(path) {
@@ -139,9 +237,21 @@
 
   function renderMarkupTable(path) {
     const rows = configGet(path) || [];
-    return `<div class="config-table-wrap"><table class="config-table config-markup-table"><thead><tr><th>Себестоимость до</th><th>Наценка</th><th class="config-actions-head"></th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${cleanConfigInput([...path,i,'max'],{kind:'number',unit:'₽',nullable:true})}</td><td>${cleanConfigInput([...path,i,'markup'],{kind:'number',ratio:true,unit:'%'})}</td><td class="config-actions-cell">${deleteButton('delete-markup-tier',String(i),'Удалить диапазон')}</td></tr>`).join('')}</tbody></table></div><p class="hint">Пустое поле «Себестоимость до» в последней строке означает «и выше».</p>`;
+    const items = rows.map((r, i) => `<div class="config-markup-tier">
+      <span class="config-markup-index">${i + 1}</span>
+      <div class="config-markup-range"><span>Себестоимость до</span>${cleanConfigInput([...path,i,'max'],{kind:'number',unit:'₽',nullable:true})}</div>
+      <span class="config-markup-arrow" aria-hidden="true">→</span>
+      <div class="config-markup-value"><span>Наценка</span>${cleanConfigInput([...path,i,'markup'],{kind:'number',ratio:true,unit:'%'})}</div>
+      ${deleteButton('delete-markup-tier',String(i),'Удалить диапазон')}
+    </div>`).join('');
+    return `<div class="config-markup-list">${items || '<div class="config-empty-row">Градации не заданы — везде одна наценка.</div>'}</div><p class="hint">Наценка выбирается по первой подходящей строке сверху вниз. Пустое поле «Себестоимость до» в последней строке означает «и выше».</p>`;
   }
   const markupAddButton = () => state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-markup-tier">Добавить диапазон</button>' : '';
+
+  function renderDigitalMarkup() {
+    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Наценка на себестоимость заказа — чем дороже заказ, тем ниже наценка в процентах.', markupAddButton())
+      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Добавляется к цене для клиента после наценки.');
+  }
 
   function calendarLeafField(key, val, path) {
     const ratio = key === 'markup' || key === 'assemblyMarkup';

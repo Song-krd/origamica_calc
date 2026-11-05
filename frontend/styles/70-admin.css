@@ -388,11 +388,30 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 .admin-view .config-empty-row { padding:24px 12px; text-align:center; color:var(--a-muted); }
 .admin-view .config-empty-row.standalone { border:1px dashed var(--a-line-strong); border-radius:var(--a-card-r); }
 
-/* Two-number tables (markup tiers) don't need a stretched name column */
-.admin-view .config-markup-table { width:auto; }
-.admin-view .config-table-wrap:has(.config-markup-table) { width:fit-content; }
-.admin-view .config-markup-table :is(th,td):first-child { width:auto; }
 .admin-view .config-table-wrap + .hint { margin-top:10px; }
+
+/* Градации наценки: лесенка «себестоимость до → наценка» вместо голой таблицы. */
+.admin-view .config-markup-list { display:flex; flex-direction:column; gap:8px; }
+.admin-view .config-markup-tier {
+  display:flex; align-items:center; gap:14px; padding:10px 12px; border:1px solid var(--a-line); border-radius:var(--a-r); background:var(--a-wash);
+}
+.admin-view .config-markup-index {
+  display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%;
+  background:var(--a-surface); border:1px solid var(--a-line-strong); color:var(--a-muted); font-size:12px; font-weight:600; font-variant-numeric:tabular-nums;
+}
+.admin-view :is(.config-markup-range,.config-markup-value) { display:flex; align-items:center; gap:10px; min-width:0; }
+.admin-view .config-markup-range { flex:1 1 220px; }
+.admin-view .config-markup-value { flex:0 0 180px; }
+.admin-view :is(.config-markup-range,.config-markup-value) > span:first-child { flex:none; font-size:13px; color:var(--a-muted); }
+.admin-view .config-markup-range .config-number-wrap { max-width:140px; }
+.admin-view .config-markup-value .config-number-wrap { max-width:110px; }
+.admin-view .config-markup-value input { font-weight:600; font-size:15px; }
+.admin-view .config-markup-arrow { flex:none; color:var(--a-faint); font-size:16px; }
+@media (max-width:640px) {
+  .admin-view .config-markup-tier { flex-wrap:wrap; }
+  .admin-view .config-markup-arrow { display:none; }
+  .admin-view .config-markup-range { flex-basis:100%; }
+}
 
 /* Row delete: a quiet trash icon everywhere */
 .admin-view .config-icon-btn, .admin-view .config-table td .btn.wide-danger {
@@ -451,6 +470,34 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 .admin-view .config-order-item strong { font-weight:600; }
 .admin-view .config-order-grip { width:8px; height:14px; background-image:radial-gradient(circle,var(--a-faint) 1.2px,transparent 1.4px); background-size:4px 4px; }
 .admin-view .config-order-size { font-size:13px; color:var(--a-muted); font-variant-numeric:tabular-nums; }
+.admin-view .config-order-list-rows { flex-direction:column; gap:8px; }
+.admin-view .config-order-item-row { height:auto; padding:6px 8px 6px 10px; justify-content:space-between; cursor:default; }
+.admin-view .config-order-item-row[draggable="true"] { cursor:grab; }
+.admin-view .config-order-item-row .config-order-grip { flex:none; }
+.admin-view .config-order-item-row .config-number-wrap { flex:1 1 auto; max-width:360px; }
+
+/* Number chips: добавление/удаление значений вместо строки через запятую (тиражи и т.п.) */
+.admin-view .config-chip-list { display:flex; flex-wrap:wrap; gap:8px; }
+.admin-view .config-chip {
+  display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 6px 0 12px; border:1px solid var(--a-line-strong); border-radius:999px;
+  background:var(--a-surface); font-size:14px; color:var(--a-ink); font-variant-numeric:tabular-nums;
+}
+.admin-view .config-chip-remove {
+  display:grid; place-items:center; width:20px; height:20px; border:0; border-radius:50%; margin:0; padding:0;
+  background:transparent; color:var(--a-faint); font-size:15px; line-height:1; cursor:pointer;
+}
+.admin-view .config-chip-remove:hover { background:var(--a-danger-soft); color:var(--a-danger); }
+.admin-view .config-chip-add { padding:0; border-style:dashed; }
+.admin-view .config-chip-add input {
+  width:64px; height:30px; padding:0 10px; border:0; border-radius:999px; background:transparent; color:var(--a-ink); font:inherit; font-variant-numeric:tabular-nums;
+}
+.admin-view .config-chip-add input:focus { outline:2px solid var(--a-accent); outline-offset:1px; border-radius:999px; }
+
+/* Авто-подсказка раскладки на SRA3 (по ширине/высоте + печатной области) */
+.admin-view .config-pieces-hint { margin-top:6px; font-size:12px; line-height:17px; color:var(--a-muted); min-height:17px; }
+.admin-view .config-pieces-hint strong { color:var(--a-ink); font-variant-numeric:tabular-nums; }
+.admin-view .config-pieces-apply { margin:0; padding:0; border:0; background:transparent; color:var(--a-accent); font:inherit; font-size:12px; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
+.admin-view .config-pieces-apply:hover { color:var(--a-accent-hover); }
 
 /* Copy templates */
 .admin-view .copy-template-editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
