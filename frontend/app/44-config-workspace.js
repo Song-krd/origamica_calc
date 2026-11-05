@@ -36,7 +36,7 @@
     const scope = state.configEditorScope;
     let html = '';
     if (scope === 'digital') {
-      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),logistics:()=>renderDigitalServices('LOGISTICS','Доп. услуги','Фиксированные дополнительные услуги на заказ.'),markup:()=>cleanCard('Градации наценки',renderMarkupTable(['MARKUP_THRESHOLDS']),'Наценка выбирается по себестоимости заказа.',markupAddButton()),calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
+      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),logistics:()=>renderDigitalServices('LOGISTICS','Доп. услуги','Фиксированные дополнительные услуги на заказ.'),markup:renderDigitalMarkup,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
       html = (renderers[state.configUiSection] || renderDigitalPaper)();
     } else if (scope === 'wideformat') {
       const renderers = {suppliers:renderWideSuppliers,plenka:()=>renderWideMaterialModule('plenka'),banner:()=>renderWideMaterialModule('banner'),other:()=>renderWideMaterialModule('other'),stickers:()=>renderWideMaterialModule('stickers'),operations:renderWideOperations,technology:renderWideTechnology,deadlines:renderWideDeadlines};
@@ -74,6 +74,9 @@
     bindDigitalConfigActions();
     bindWideConfigActions();
     bindFormatOrderEditor();
+    bindPaperGroupOrderEditor();
+    bindNumberChipsEditors();
+    bindFormatPiecesHints();
     bindCopyTemplateConfigActions();
   }
 

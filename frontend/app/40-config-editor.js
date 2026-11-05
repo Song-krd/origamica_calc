@@ -558,6 +558,43 @@
     return cleanMultiChoice(path, papers, variant === 'inline' ? 'paper-options inline-list' : 'paper-options');
   }
 
+  // Список чисел (например, предустановленные тиражи): чипы вместо строки через запятую.
+  // Хранит и пишет то же самое — массив чисел по path, порядок сохраняется.
+  function numberChipsEditor(path, { help = '', unit = '' } = {}) {
+    const values = (configGet(path) || []).map(Number).filter(Number.isFinite);
+    const encoded = configEncodePath(path);
+    const editable = state.configEditorEditable;
+    const chips = values.map((v, i) => `<span class="config-chip" data-chip-index="${i}">${escapeHtml(String(v))}${unit ? ` ${escapeHtml(unit)}` : ''}${editable ? `<button type="button" class="config-chip-remove" data-config-chip-remove data-path="${encoded}" data-index="${i}" aria-label="Убрать ${escapeHtml(String(v))}">×</button>` : ''}</span>`).join('');
+    const add = editable ? `<span class="config-chip config-chip-add"><input type="number" min="1" step="1" inputmode="numeric" placeholder="+" data-config-chip-add data-path="${encoded}" aria-label="Добавить значение"></span>` : '';
+    return `<div class="config-chip-list" data-config-search-text="${escapeHtml(values.join(' '))}">${chips}${add}${!values.length && !editable ? '<span class="config-empty-row">Список пуст.</span>' : ''}</div>${help ? `<small class="hint">${escapeHtml(help)}</small>` : ''}`;
+  }
+
+  function bindNumberChipsEditors() {
+    $$('[data-config-chip-remove]').forEach(btn => btn.addEventListener('click', () => {
+      const path = configDecodePath(btn.dataset.path || '');
+      const index = Number(btn.dataset.index);
+      const values = [...(configGet(path) || [])];
+      values.splice(index, 1);
+      configSet(path, values);
+      configMarkDirty();
+      renderStructuredConfig();
+    }));
+    $$('[data-config-chip-add]').forEach(input => {
+      const commit = () => {
+        const n = Number(input.value);
+        if (!Number.isFinite(n) || n <= 0) { input.value = ''; return; }
+        const path = configDecodePath(input.dataset.path || '');
+        const values = [...(configGet(path) || [])];
+        if (!values.includes(n)) values.push(n);
+        configSet(path, values);
+        configMarkDirty();
+        renderStructuredConfig();
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+      input.addEventListener('blur', commit);
+    });
+  }
+
   function deleteButton(action, key, label = 'Удалить') {
     if (!state.configEditorEditable) return '';
     return `<button class="config-icon-btn danger" type="button" data-config-action="${escapeHtml(action)}" data-key="${escapeHtml(key)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label + ' · ' + key)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>`;

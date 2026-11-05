@@ -29,7 +29,42 @@ final class SheetOptions
         }
         $config['SHEET_OPTIONS'] = is_array($config['SHEET_OPTIONS'] ?? null) ? $config['SHEET_OPTIONS'] : [];
         $config['SHEET_OPTIONS']['quantityPresets'] ??= [50, 100, 200, 500, 1000];
+        $config['PRINT_PRICES'] = self::materializeCoefficientPrices(
+            is_array($config['PRINT_PRICES'] ?? null) ? $config['PRINT_PRICES'] : [],
+            is_array($config['PRINT_COEFFICIENTS'] ?? null) ? $config['PRINT_COEFFICIENTS'] : []
+        );
         return $config;
+    }
+
+    /**
+     * 2.13.0: цены за 1+0/1+1/0+0 раньше задавались коэффициентом от 4+0/4+4 (PRINT_COEFFICIENTS)
+     * и в конфигураторе не редактировались напрямую. Если для такого типа ещё нет собственной
+     * цены по диапазонам, один раз считаем её тем же способом, каким её и так считал калькулятор
+     * (SheetCalculator::printDetails), — чтобы при открытии «Цены печати» админ увидел те же
+     * суммы, что действуют сейчас, и мог их уже редактировать напрямую, без коэффициента.
+     *
+     * @param array<string,array<string,float>> $prices
+     * @param array<string,float> $coefficients
+     * @return array<string,array<string,float>>
+     */
+    private static function materializeCoefficientPrices(array $prices, array $coefficients): array
+    {
+        foreach ($coefficients as $type => $coefficient) {
+            $type = (string)$type;
+            if (isset($prices[$type]) && is_array($prices[$type]) && $prices[$type] !== []) {
+                continue; // В конфигурации уже есть собственные цены — коэффициент больше не источник истины.
+            }
+            $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
+            $basePrices = (array)($prices[$baseType] ?? $prices['4+0'] ?? []);
+            if (!$basePrices) {
+                continue;
+            }
+            $prices[$type] = array_map(
+                static fn($price): float => round((float)$price * (float)$coefficient, 2),
+                $basePrices
+            );
+        }
+        return $prices;
     }
 
     public static function validate(array $config): void
