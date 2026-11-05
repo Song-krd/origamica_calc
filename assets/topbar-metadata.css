@@ -8,10 +8,10 @@
   gap:.3rem; white-space:nowrap;
   padding:.45rem .7rem; min-height:2.15rem;
   border-radius:999px; font-size:.78rem; line-height:1.25;
-  color:#334155; background:var(--accent-soft); font-weight:600;
+  color:var(--ui-text); background:var(--accent-soft); font-weight:600;
   font-variant-numeric:tabular-nums;
 }
-.topbar-actions .topbar-meta-label { color:#64748b; font-weight:500; }
+.topbar-actions .topbar-meta-label { color:var(--ui-muted); font-weight:500; }
 html[data-theme="dark"] .topbar-actions .topbar-meta-item,
 .dark .topbar-actions .topbar-meta-item { color:#e2e8f0; background:#1e293b; }
 html[data-theme="dark"] .topbar-actions .topbar-meta-label,

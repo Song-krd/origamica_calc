@@ -66,7 +66,7 @@ select { padding-inline-end: 2rem; }
   min-width: 0;
   gap: var(--panel-gap);
   padding: var(--panel-inset);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--ui-line);
   border-radius: var(--panel-radius);
   background: white;
 }
@@ -101,7 +101,7 @@ select { padding-inline-end: 2rem; }
 }
 .v2-shared-aside :is(.calc-summary-label, .calendar-summary-label, .notepad-side-cost-title),
 .v2-shared-aside :is(.calc-summary-values, .calendar-summary-values, .notepad-side-cost) :is(small, span) {
-  font-size: .75rem; color: #64748b;
+  font-size: .75rem; color: var(--ui-muted);
 }
 .dark .v2-shared-aside :is(.calc-summary-label, .calendar-summary-label, .notepad-side-cost-title),
 .dark .v2-shared-aside :is(.calc-summary-values, .calendar-summary-values, .notepad-side-cost) :is(small, span) {
@@ -111,14 +111,16 @@ select { padding-inline-end: 2rem; }
 .notepad-has-cost .calc-summary-info {
   display: grid; grid-template-columns: minmax(0,1fr); gap: .25rem;
 }
-.notepad-has-cost .notepad-side-cost { border-top: 1px solid #e2e8f0; margin-top: .5rem; padding-top: .75rem; }
+.notepad-has-cost .notepad-side-cost { border-top: 1px solid var(--ui-line); margin-top: .5rem; padding-top: .75rem; }
 @container (min-width: 25.01rem) {
   .notepad-has-cost .calc-summary-info { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: .875rem; }
   .notepad-has-cost .calc-summary-info > :not(.notepad-side-cost) { grid-column: 1; }
   .notepad-has-cost .notepad-side-cost {
-    grid-column: 2; grid-row: 1 / span 3; border-top: 0; border-left: 1px solid #e2e8f0;
+    grid-column: 2; grid-row: 1 / span 3; border-top: 0; border-left: 1px solid var(--ui-line);
     margin: 0; padding: 0 0 0 .875rem;
   }
 }
 .v2-number-stepper > input[type=number] { min-block-size: calc(var(--control-height) - 2px); }
 /* Admin views (settings-nav, system tabs, config tables) are styled in admin.css. */
+/* Mode switch dialog: hover follows the accent colour chosen in «Оформление». */
+.mode-choice:not(.active):hover { border-color: var(--accent-ring); background: var(--accent-soft); }

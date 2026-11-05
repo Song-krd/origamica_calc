@@ -37,7 +37,7 @@
   min-width: 0;
   min-height: 3.5rem;
   padding: 0.75rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-line-strong);
   border-radius: var(--field-radius);
 }
 .unified-calculator .calculator-form .option-row label,
@@ -77,23 +77,23 @@
   gap: 0.75rem 1.5rem;
   margin-top: 1.25rem;
   padding: 0.875rem 1rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-line-strong);
   border-radius: 0.875rem;
-  background: #fff;
+  background: var(--ui-surface);
   box-shadow: 0 -4px 20px rgb(15 23 42 / 10%);
 }
 .unified-calculator .calc-summary-info { min-width: 0; }
-.unified-calculator .calc-summary-label { font-size: 0.75rem; color: #64748b; }
+.unified-calculator .calc-summary-label { font-size: 0.75rem; color: var(--ui-muted); }
 .unified-calculator .calc-summary-values {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
 }
-.unified-calculator .calc-summary-values > strong { font-size: 1.375rem; font-weight: 800; }
-.unified-calculator .calc-summary-values > span { font-size: 0.875rem; color: #64748b; }
-.unified-calculator .calc-summary-status { display: block; font-size: 0.75rem; color: #64748b; }
-.unified-calculator .calc-summary-bar[data-stale="true"] .calc-summary-status { color: #b45309; }
+.unified-calculator .calc-summary-values > strong { font-size: 1.375rem; font-weight: 700; }
+.unified-calculator .calc-summary-values > span { font-size: 0.875rem; color: var(--ui-muted); }
+.unified-calculator .calc-summary-status { display: block; font-size: 0.75rem; color: var(--ui-muted); }
+.unified-calculator .calc-summary-bar[data-stale="true"] .calc-summary-status { color: var(--ui-warn); }
 .unified-calculator .calc-summary-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .unified-calculator .calc-summary-actions .btn { text-decoration: none; white-space: nowrap; }
 .unified-calculator .calc-summary-actions .btn:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -103,7 +103,7 @@
 .dark .unified-calculator .calc-summary-label,
 .dark .unified-calculator .calc-summary-values > span,
 .dark .unified-calculator .calc-summary-status { color: #94a3b8; }
-.dark .unified-calculator .calc-summary-bar[data-stale="true"] .calc-summary-status { color: #fbbf24; }
+.dark .unified-calculator .calc-summary-bar[data-stale="true"] .calc-summary-status { color: var(--ui-warn); }
 @media (max-width: 640px) {
   .unified-calculator .calc-summary-bar { bottom: 0; border-radius: 0.75rem 0.75rem 0 0; }
   .unified-calculator .calc-summary-actions { width: 100%; }

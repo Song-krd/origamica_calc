@@ -444,16 +444,12 @@
     background-color: var(--accent);
   }
   /* bg-[var(--accent-soft)] */
-  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.mode-choice.active):not(.admin-view *), :is(.quote-total):not(.admin-view *)) {
+  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.mode-choice.active):not(.admin-view *), :is(.info):not(.admin-view *), :is(.quote-total):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
     background-color: var(--accent-soft);
   }
   /* bg-amber-100 */
   :where(:is(.draft):not(.admin-view *)) {
     background-color: var(--color-amber-100);
-  }
-  /* bg-blue-50 */
-  :where(:is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
-    background-color: var(--color-blue-50);
   }
   /* bg-emerald-50 */
   :where(:is(.ok):not(.admin-view *), :is(.alert-success):not(.admin-view *)) {
@@ -675,20 +671,10 @@
     --tw-leading: 1;
     line-height: 1;
   }
-  /* font-black */
-  :where(:is(h1):not(.admin-view *), :is(.brand-mark):not(.admin-view *), :is(.quote-price):not(.admin-view *)) {
-    --tw-font-weight: var(--font-weight-black);
-    font-weight: var(--font-weight-black);
-  }
   /* font-bold */
-  :where(:is(.notice):not(.admin-view *), :is(.info):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)) {
+  :where(:is(h1):not(.admin-view *), :is(h2):not(.admin-view *), :is(h3):not(.admin-view *), :is(.status):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.info):not(.admin-view *), :is(.brand-mark):not(.admin-view *), :is(.brand-title):not(.admin-view *), :is(.sidebar-section-title):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *), :is(.eyebrow):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.quote-price):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div > strong):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > strong):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)) {
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
-  }
-  /* font-extrabold */
-  :where(:is(h2):not(.admin-view *), :is(h3):not(.admin-view *), :is(.status):not(.admin-view *), :is(.brand-title):not(.admin-view *), :is(.sidebar-section-title):not(.admin-view *), :is(.eyebrow):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.result-stats > div > strong):not(.admin-view *), :is(.quote-unit > strong):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *)) {
-    --tw-font-weight: var(--font-weight-extrabold);
-    font-weight: var(--font-weight-extrabold);
   }
   /* font-medium */
   :where(:is(.btn):not(.admin-view *)) {
@@ -734,16 +720,12 @@
     color: var(--accent);
   }
   /* text-[var(--accent-text)] */
-  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *)) {
+  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
     color: var(--accent-text);
   }
   /* text-amber-800 */
   :where(:is(.draft):not(.admin-view *)) {
     color: var(--color-amber-800);
-  }
-  /* text-blue-700 */
-  :where(:is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
-    color: var(--color-blue-700);
   }
   /* text-current */
   :where(:is(.flash-close):not(.admin-view *)) {
@@ -914,17 +896,9 @@
     border-width: 0px;
   }
   @media (hover: hover) {
-    /* hover:border-blue-300 */
-    :where(:is(.mode-choice):not(.admin-view *)):hover {
-      border-color: var(--color-blue-300);
-    }
     /* hover:bg-[var(--accent-hover)] */
     :where(:is(.primary):not(.admin-view *)):hover {
       background-color: var(--accent-hover);
-    }
-    /* hover:bg-blue-50 */
-    :where(:is(.mode-choice):not(.admin-view *)):hover {
-      background-color: var(--color-blue-50);
     }
     /* hover:bg-rose-800 */
     :where(:is(.danger:not(.config-icon-btn)):not(.admin-view *)):hover {
@@ -1069,13 +1043,6 @@
       background-color: color-mix(in oklab, var(--color-amber-950) 50%, transparent);
     }
   }
-  /* dark:bg-blue-950/50 */
-  :where(:is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)):where(.dark, .dark *) {
-    background-color: color-mix(in srgb, oklch(28.2% 0.091 267.935) 50%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-blue-950) 50%, transparent);
-    }
-  }
   /* dark:bg-emerald-950/40 */
   :where(:is(.ok):not(.admin-view *), :is(.alert-success):not(.admin-view *)):where(.dark, .dark *) {
     background-color: color-mix(in srgb, oklch(26.2% 0.051 172.552) 40%, transparent);
@@ -1153,10 +1120,6 @@
   :where(:is(.draft):not(.admin-view *)):where(.dark, .dark *) {
     color: var(--color-amber-300);
   }
-  /* dark:text-blue-300 */
-  :where(:is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)):where(.dark, .dark *) {
-    color: var(--color-blue-300);
-  }
   /* dark:text-emerald-200 */
   :where(:is(.ok):not(.admin-view *), :is(.alert-success):not(.admin-view *)):where(.dark, .dark *) {
     color: var(--color-emerald-200);
@@ -1223,7 +1186,7 @@
       background-color: var(--color-slate-700);
     }
     /* dark:hover:bg-slate-800 */
-    :where(:is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)):where(.dark, .dark *):hover {
+    :where(:is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)):where(.dark, .dark *):hover {
       background-color: var(--color-slate-800);
     }
     /* dark:hover:text-white */

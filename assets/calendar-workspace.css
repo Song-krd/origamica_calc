@@ -51,7 +51,7 @@
 }
 #view-calendar #calendarLogistics .option-row {
   justify-content: flex-start;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-line-strong);
   border-radius: var(--field-radius);
   gap: 0.625rem;
 }
@@ -94,23 +94,23 @@
   gap: 0.75rem 1.5rem;
   margin-top: 1.25rem;
   padding: 0.875rem 1rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-line-strong);
   border-radius: 0.875rem;
-  background: #fff;
+  background: var(--ui-surface);
   box-shadow: 0 -4px 20px rgb(15 23 42 / 10%);
 }
 #view-calendar .calendar-summary-info { min-width: 0; }
-#view-calendar .calendar-summary-label { font-size: 0.75rem; color: #64748b; }
+#view-calendar .calendar-summary-label { font-size: 0.75rem; color: var(--ui-muted); }
 #view-calendar .calendar-summary-values {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
 }
-#view-calendar #calendarSummaryTotal { font-size: 1.375rem; font-weight: 800; }
-#view-calendar #calendarSummaryUnit { font-size: 0.875rem; color: #64748b; }
-#view-calendar .calendar-summary-status { display: block; font-size: 0.75rem; color: #64748b; }
-#view-calendar .calendar-summary-bar[data-stale="true"] .calendar-summary-status { color: #b45309; }
+#view-calendar #calendarSummaryTotal { font-size: 1.375rem; font-weight: 700; }
+#view-calendar #calendarSummaryUnit { font-size: 0.875rem; color: var(--ui-muted); }
+#view-calendar .calendar-summary-status { display: block; font-size: 0.75rem; color: var(--ui-muted); }
+#view-calendar .calendar-summary-bar[data-stale="true"] .calendar-summary-status { color: var(--ui-warn); }
 #view-calendar .calendar-summary-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 #view-calendar .calendar-summary-actions .btn { text-decoration: none; white-space: nowrap; }
 #view-calendar .calendar-summary-actions .btn:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -120,7 +120,7 @@
 .dark #view-calendar .calendar-summary-label,
 .dark #view-calendar #calendarSummaryUnit,
 .dark #view-calendar .calendar-summary-status { color: #94a3b8; }
-.dark #view-calendar .calendar-summary-bar[data-stale="true"] .calendar-summary-status { color: #fbbf24; }
+.dark #view-calendar .calendar-summary-bar[data-stale="true"] .calendar-summary-status { color: var(--ui-warn); }
 @media (max-width: 640px) {
   #view-calendar #calendarCalculatorForm .form-grid.calendar-order-fields:not(.hidden):not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   #view-calendar .calendar-summary-bar { bottom: 0; border-radius: 0.75rem 0.75rem 0 0; }
