@@ -33,6 +33,45 @@ $accent = htmlspecialchars((string)($branding['accent'] ?? 'blue'), ENT_QUOTES, 
 $brandTitle = htmlspecialchars((string)($branding['title'] ?? 'Калькулятор V2'), ENT_QUOTES, 'UTF-8');
 $brandSubtitle = htmlspecialchars((string)($branding['subtitle'] ?? ''), ENT_QUOTES, 'UTF-8');
 $favicon = (string)($branding['favicon'] ?? '');
+
+/**
+ * Блок итога калькулятора: цена, статус, копирование, параметры заказа, карточка администратора
+ * и нижняя панель цены на телефоне. Одинаковый у всех калькуляторов; содержимое заполняет
+ * renderCalcResult() в frontend/app/60-calc-common.js.
+ */
+function calcQuoteAside(string $dom): string
+{
+    $d = htmlspecialchars($dom, ENT_QUOTES, 'UTF-8');
+    return <<<HTML
+                    <aside class="calc-aside" aria-label="Итог расчёта">
+                        <section id="{$d}Quote" class="calc-quote" data-state="idle" aria-labelledby="{$d}QuoteTitle">
+                            <div class="calc-quote-head">
+                                <h2 id="{$d}QuoteTitle">Стоимость для клиента</h2>
+                                <span id="{$d}SummaryStatus" class="ds-badge has-dot calc-status" role="status" aria-live="polite">Заполните параметры заказа</span>
+                            </div>
+                            <div class="calc-quote-price" aria-live="polite" aria-atomic="true">
+                                <strong id="{$d}SummaryTotal">—</strong>
+                                <span id="{$d}SummaryUnit"></span>
+                            </div>
+                            <div id="{$d}SummaryNotes" class="calc-quote-notes"></div>
+                            <div class="calc-quote-actions">
+                                <button id="{$d}SummaryCopy" class="btn primary wide calc-copy" type="button" disabled><span data-icon="copy"></span>Скопировать для клиента</button>
+                                <button id="{$d}SummaryPurchase" class="btn secondary wide v2-purchase-copy" type="button" hidden disabled>Скопировать закупку</button>
+                                <button id="{$d}SummaryRetry" class="btn secondary wide" type="button" hidden><span data-icon="updates"></span>Повторить расчёт</button>
+                            </div>
+                            <details class="calc-quote-params" open>
+                                <summary>Параметры заказа</summary>
+                                <dl id="{$d}Params"></dl>
+                            </details>
+                        </section>
+                        <section id="{$d}AdminPanel" class="ds-card calc-admin" aria-label="Наценка и прибыль" hidden></section>
+                    </aside>
+                    <div class="calc-mbar" aria-label="Стоимость для клиента">
+                        <div class="calc-mbar-price"><span>Для клиента</span><strong id="{$d}MobileTotal">—</strong></div>
+                        <button id="{$d}MobileCopy" class="btn primary" type="button" disabled><span data-icon="copy"></span>Скопировать</button>
+                    </div>
+HTML;
+}
 ?>
 <!doctype html>
 <html lang="ru" data-theme="<?= $theme ?>" data-accent="<?= $accent ?>">
@@ -48,20 +87,8 @@ $favicon = (string)($branding['favicon'] ?? '');
     <link rel="stylesheet" href="assets/tailwind.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/ui.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/app.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/calendar-workspace.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/calendar-results.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/modules-workspace.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/modules-results.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/sheet-workspace.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/unified-workspaces.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/number-stepper.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/forms.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/admin.css?v=<?= $assetVersion ?>">
-    <script defer src="assets/calendar-results.js?v=<?= $assetVersion ?>"></script>
-    <script defer src="assets/modules-workspace.js?v=<?= $assetVersion ?>"></script>
-    <script defer src="assets/modules-results.js?v=<?= $assetVersion ?>"></script>
-    <script defer src="assets/unified-workspaces.js?v=<?= $assetVersion ?>"></script>
-    <script defer src="assets/sheet-workspace.js?v=<?= $assetVersion ?>"></script>
     <script defer src="assets/topbar-clock.js?v=<?= $assetVersion ?>"></script>
 </head>
 <body class="antialiased">
@@ -192,20 +219,18 @@ $favicon = (string)($branding['favicon'] ?? '');
                 </div>
             </section>
 
-            <section class="view hidden unified-calculator" id="view-sheet">
+            <section class="view hidden calc-view" id="view-sheet">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Цифровая печать · V2</div>
+                        <div class="eyebrow">Цифровая печать</div>
                         <h1>Листовая продукция</h1>
-                        <p class="muted">Выберите формат, тираж, бумагу и обработку.</p>
+                        <p>Выберите формат, тираж, бумагу и обработку.</p>
                     </div>
-                    <button id="sheetBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="sheet-layout">
-                    <div class="calculator-layout sheet-main-grid">
-                    <div class="calculator-form-card sheet-form-column">
-                        <form id="sheetCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="sheetCalculatorForm" class="calc-form" novalidate>
                             <section class="form-panel sheet-input-card" aria-labelledby="sheetProductHeading">
                                 <h2 id="sheetProductHeading">Изделие и тираж</h2>
                                 <div><div class="sheet-field-label" id="sheetFormatLabel">Формат</div>
@@ -244,55 +269,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 <h2 id="sheetExtrasHeading">Доп. услуги</h2>
                                 <div id="sheetLogistics" class="option-list compact"></div>
                             </section>
-                            <div class="calculator-actions"><button id="sheetCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button></div>
                         </form>
+                        <div id="sheetResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <aside class="sheet-order-sidebar" aria-labelledby="sheetOrderHeading">
-                        <h2 id="sheetOrderHeading">Ваш расчёт</h2>
-                        <details class="sheet-order-details" open>
-                            <summary>Параметры заказа</summary>
-                            <div id="sheetOrderSelection" class="sheet-order-selection"></div>
-                        </details>
-                        <div id="sheetSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                            <div class="sheet-summary-prices" id="sheetSummaryPrices">
-                                <div class="calc-summary-info sheet-client-price">
-                                    <span class="calc-summary-label">Стоимость для клиента</span>
-                                    <div class="calc-summary-values"><strong id="sheetSummaryTotal">—</strong><span id="sheetSummaryUnit"></span></div>
-                                    <span id="sheetRequiredQuantity" class="sheet-quantity-note"></span>
-                                    <span id="sheetSummaryStatus" class="calc-summary-status" role="status" aria-live="polite">Заполните параметры заказа</span>
-                                </div>
-                                <div id="sheetAdminPrice" class="sheet-admin-price" hidden>
-                                    <span class="calc-summary-label">Себестоимость</span>
-                                    <div class="calc-summary-values"><strong id="sheetAdminTotal">—</strong><span id="sheetAdminUnit"></span></div>
-                                    <span id="sheetActualQuantity" class="sheet-quantity-note"></span>
-                                </div>
-                            </div>
-                            <div id="sheetCopyActions" class="sheet-copy-actions" role="group" aria-label="Копирование расчёта"></div>
-                            <button class="btn secondary" type="button" id="sheetSummaryCalculate" hidden>Повторить расчёт</button>
-                        </div>
-
-                    </aside>
-                    </div>
-                    <details id="sheetFullDetails" class="sheet-full-details" hidden>
-                        <div id="sheetResult" class="calculator-result" tabindex="-1"></div>
-                    </details>
+<?= calcQuoteAside('sheet') ?>
                 </div>
-
             </section>
 
-            <section class="view hidden unified-calculator" id="view-notepad">
+            <section class="view hidden calc-view" id="view-notepad">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Цифровая печать · V2</div>
+                        <div class="eyebrow">Цифровая печать</div>
                         <h1>Блокноты</h1>
-                        <p class="muted">Выберите обложку, блок и тип пружины.</p>
+                        <p>Выберите обложку, блок и тип пружины.</p>
                     </div>
-                    <button id="notepadBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout">
-                    <div class="calculator-form-card">
-                        <form id="notepadCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="notepadCalculatorForm" class="calc-form" novalidate>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Брошюровка</h2>
                                 <div class="form-grid two">
@@ -359,43 +354,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 <div id="notepadSheetInfo" class="notice info">Выберите параметры, чтобы увидеть расчёт листов SRA3.</div>
 
                             </section>
-                            <div class="calculator-actions">
-                                <button id="notepadCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button>
-                            </div>
                         </form>
+                        <div id="notepadResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="notepadResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('notepad') ?>
                 </div>
-                <aside id="notepadSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                    <div class="calc-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calc-summary-label">Стоимость заказа</span>
-                        <div class="calc-summary-values">
-                            <strong id="notepadSummaryTotal">—</strong>
-                            <span id="notepadSummaryUnit"></span>
-                        </div>
-                        <span id="notepadSummaryStatus" class="calc-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calc-summary-actions">
-                        <a class="btn secondary" href="#notepadResult" id="notepadSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="notepadSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="notepadSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
-            <section class="view hidden unified-calculator" id="view-brochure">
+            <section class="view hidden calc-view" id="view-brochure">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Цифровая печать · V2</div>
+                        <div class="eyebrow">Цифровая печать</div>
                         <h1>Брошюры</h1>
-                        <p class="muted">Укажите тираж, общее число полос и способ сборки.</p>
+                        <p>Укажите тираж, общее число полос и способ сборки.</p>
                     </div>
-                    <button id="brochureBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout">
-                    <div class="calculator-form-card">
-                        <form id="brochureCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="brochureCalculatorForm" class="calc-form" novalidate>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Основные параметры</h2>
                                 <div class="form-grid two">
@@ -455,43 +432,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 <div id="brochureLayoutInfo" class="notice info">Выберите параметры, чтобы увидеть раскладку и количество листов SRA3.</div>
 
                             </section>
-                            <div class="calculator-actions">
-                                <button id="brochureCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button>
-                            </div>
                         </form>
+                        <div id="brochureResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="brochureResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('brochure') ?>
                 </div>
-                <aside id="brochureSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                    <div class="calc-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calc-summary-label">Стоимость заказа</span>
-                        <div class="calc-summary-values">
-                            <strong id="brochureSummaryTotal">—</strong>
-                            <span id="brochureSummaryUnit"></span>
-                        </div>
-                        <span id="brochureSummaryStatus" class="calc-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calc-summary-actions">
-                        <a class="btn secondary" href="#brochureResult" id="brochureSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="brochureSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="brochureSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
-            <section class="view hidden" id="view-calendar">
+            <section class="view hidden calc-view" id="view-calendar">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Цифровая печать · V2</div>
+                        <div class="eyebrow">Цифровая печать</div>
                         <h1>Календари</h1>
-                        <p class="muted">Выберите тип календаря, материалы и комплектующие.</p>
+                        <p>Выберите тип календаря, материалы и комплектующие.</p>
                     </div>
-                    <button id="calendarBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout calendar-layout">
-                    <div class="calculator-form-card">
-                        <form id="calendarCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="calendarCalculatorForm" class="calc-form" novalidate>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Календарь</h2>
                                 <div class="form-grid two calendar-order-fields">
@@ -652,44 +611,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 <div id="calendarLogistics" class="option-list compact"></div>
 
                             </section>
-                            <div class="calculator-actions">
-                                <button id="calendarCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button>
-                            </div>
                         </form>
+                        <div id="calendarResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="calendarResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('calendar') ?>
                 </div>
-                <aside id="calendarSummaryBar" class="calendar-summary-bar" aria-label="Итог расчёта календаря" hidden>
-                    <div class="calendar-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calendar-summary-label">Стоимость заказа</span>
-                        <div class="calendar-summary-values">
-                            <strong id="calendarSummaryTotal">—</strong>
-                            <span id="calendarSummaryUnit"></span>
-                        </div>
-                        <span id="calendarSummaryStatus" class="calendar-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calendar-summary-actions">
-                        <a class="btn secondary" href="#calendarResult" id="calendarSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="calendarSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="calendarSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
-
-            <section class="view hidden unified-calculator" id="view-film">
+            <section class="view hidden calc-view" id="view-film">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Широкоформатная печать · V2</div>
+                        <div class="eyebrow">Широкоформатная печать</div>
                         <h1>Печать на плёнке</h1>
-                        <p class="muted">Укажите материал, размер и качество печати.</p>
+                        <p>Укажите материал, размер и качество печати.</p>
                     </div>
-                    <button id="filmBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout">
-                    <div class="calculator-form-card">
-                        <form id="filmCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="filmCalculatorForm" class="calc-form" novalidate>
                             <div id="filmAdminSupplierControls" class="admin-only hidden">
                                 <section class="form-panel">
                                     <h2 class="form-section-title">Подбор поставщика</h2>
@@ -745,43 +685,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 </div>
 
                             </section>
-                            <div class="calculator-actions">
-                                <button id="filmCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button>
-                            </div>
                         </form>
+                        <div id="filmResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="filmResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('film') ?>
                 </div>
-                <aside id="filmSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                    <div class="calc-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calc-summary-label">Стоимость заказа</span>
-                        <div class="calc-summary-values">
-                            <strong id="filmSummaryTotal">—</strong>
-                            <span id="filmSummaryUnit"></span>
-                        </div>
-                        <span id="filmSummaryStatus" class="calc-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calc-summary-actions">
-                        <a class="btn secondary" href="#filmResult" id="filmSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="filmSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="filmSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
-            <section class="view hidden unified-calculator" id="view-banner">
+            <section class="view hidden calc-view" id="view-banner">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Широкоформатная печать · V2</div>
+                        <div class="eyebrow">Широкоформатная печать</div>
                         <h1>Баннеры</h1>
-                        <p class="muted">Выберите полотно, размер и обработку краёв.</p>
+                        <p>Выберите полотно, размер и обработку краёв.</p>
                     </div>
-                    <button id="bannerBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout">
-                    <div class="calculator-form-card">
-                        <form id="bannerCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="bannerCalculatorForm" class="calc-form" novalidate>
                             <div id="bannerAdminSupplierControls" class="admin-only hidden">
                                 <section class="form-panel">
                                     <h2 class="form-section-title">Подбор поставщика</h2>
@@ -848,41 +770,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 </div>
 
                             </section>
-                            <div class="calculator-actions"><button id="bannerCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button></div>
                         </form>
+                        <div id="bannerResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="bannerResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('banner') ?>
                 </div>
-                <aside id="bannerSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                    <div class="calc-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calc-summary-label">Стоимость заказа</span>
-                        <div class="calc-summary-values">
-                            <strong id="bannerSummaryTotal">—</strong>
-                            <span id="bannerSummaryUnit"></span>
-                        </div>
-                        <span id="bannerSummaryStatus" class="calc-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calc-summary-actions">
-                        <a class="btn secondary" href="#bannerResult" id="bannerSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="bannerSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="bannerSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
-            <section class="view hidden unified-calculator" id="view-other">
+            <section class="view hidden calc-view" id="view-other">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Широкоформатная печать · V2</div>
+                        <div class="eyebrow">Широкоформатная печать</div>
                         <h1>Прочее</h1>
-                        <p class="muted">Постерная бумага, холст, бэклит и другие материалы.</p>
+                        <p>Постерная бумага, холст, бэклит и другие материалы.</p>
                     </div>
-                    <button id="otherBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout">
-                    <div class="calculator-form-card">
-                        <form id="otherCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="otherCalculatorForm" class="calc-form" novalidate>
                             <div id="otherAdminSupplierControls" class="admin-only hidden">
                                 <section class="form-panel">
                                     <h2 class="form-section-title">Подбор поставщика</h2>
@@ -917,41 +823,25 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 </div>
 
                             </section>
-                            <div class="calculator-actions"><button id="otherCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button></div>
                         </form>
+                        <div id="otherResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="otherResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('other') ?>
                 </div>
-                <aside id="otherSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                    <div class="calc-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calc-summary-label">Стоимость заказа</span>
-                        <div class="calc-summary-values">
-                            <strong id="otherSummaryTotal">—</strong>
-                            <span id="otherSummaryUnit"></span>
-                        </div>
-                        <span id="otherSummaryStatus" class="calc-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calc-summary-actions">
-                        <a class="btn secondary" href="#otherResult" id="otherSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="otherSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="otherSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
-            <section class="view hidden unified-calculator" id="view-stickers">
+            <section class="view hidden calc-view" id="view-stickers">
                 <div class="page-head">
                     <div>
-                        <div class="eyebrow">Широкоформатная печать · V2</div>
+                        <div class="eyebrow">Широкоформатная печать</div>
                         <h1>Печать стикеров</h1>
-                        <p class="muted">Расчёт по площади или количеству. Минимальный заказ — 0,5 м².</p>
+                        <p>Расчёт по площади или количеству. Минимальный заказ — 0,5 м².</p>
                     </div>
-                    <button id="stickersBackBtn" class="btn secondary" type="button">← Все модули</button>
                 </div>
 
-                <div class="calculator-layout">
-                    <div class="calculator-form-card">
-                        <form id="stickersCalculatorForm" class="calculator-form">
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="stickersCalculatorForm" class="calc-form" novalidate>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Материал и печать</h2>
                                 <div class="form-grid two">
@@ -990,26 +880,11 @@ $favicon = (string)($branding['favicon'] ?? '');
                                 <div id="stickersLayoutPreview" class="calendar-inner-panel sticker-layout-preview"></div>
 
                             </section>
-                            <div class="calculator-actions"><button id="stickersCalculateBtn" class="btn primary wide" type="submit">Рассчитать стоимость</button></div>
                         </form>
+                        <div id="stickersResult" class="calc-details" aria-live="polite"></div>
                     </div>
-                    <div id="stickersResult" class="calculator-result" tabindex="-1"></div>
+<?= calcQuoteAside('stickers') ?>
                 </div>
-                <aside id="stickersSummaryBar" class="calc-summary-bar" aria-label="Итог расчёта" hidden>
-                    <div class="calc-summary-info" aria-live="polite" aria-atomic="true">
-                        <span class="calc-summary-label">Стоимость заказа</span>
-                        <div class="calc-summary-values">
-                            <strong id="stickersSummaryTotal">—</strong>
-                            <span id="stickersSummaryUnit"></span>
-                        </div>
-                        <span id="stickersSummaryStatus" class="calc-summary-status">Заполните параметры и рассчитайте стоимость</span>
-                    </div>
-                    <div class="calc-summary-actions">
-                        <a class="btn secondary" href="#stickersResult" id="stickersSummaryDetails" hidden>К детализации</a>
-                        <button class="btn secondary" type="button" id="stickersSummaryCopy" disabled>Скопировать для клиента</button>
-                        <button class="btn primary" type="button" id="stickersSummaryCalculate">Рассчитать стоимость</button>
-                    </div>
-                </aside>
             </section>
 
             <section class="view hidden admin-view" id="view-history" aria-labelledby="historyTitle">

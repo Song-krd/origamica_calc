@@ -13,15 +13,17 @@
     if (!state.adminAuthenticated) closeModeMenu();
     if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
     clearSheetAccess();
-    // Never leave administrator-only notepad numbers visible during a role switch.
-    if (!state.admin) {
-      state.notepadAutoRequestId = (state.notepadAutoRequestId || 0) + 1;
-      const panel = $('#view-notepad .v2-shared-aside');
-      panel?.classList.remove('notepad-has-cost');
-      const costBox = panel?.querySelector('.notepad-side-cost');
-      if (costBox) { costBox.hidden = true; costBox.replaceChildren(); }
-      $('#notepadResult')?.replaceChildren();
+    // При смене режима цифры администратора не должны оставаться на экране ни на миг.
+    for (const dom of Object.keys(QUOTE_MODULES)) {
+      if (dom === 'sheet') continue; // листовую продукцию сбрасывает clearSheetAccess
+      if (!state.admin) {
+        const panel = quoteEl(dom, 'AdminPanel');
+        if (panel) { panel.hidden = true; panel.replaceChildren(); }
+        quoteEl(dom, 'Result')?.replaceChildren();
+      }
+      syncQuote(dom);
     }
+    if (!state.admin) state.notepadAutoRequestId = (state.notepadAutoRequestId || 0) + 1;
     if (state.currentView === 'sheet' && state.sheetMeta) scheduleSheetRecalc();
     if (state.currentView === 'notepad' && state.notepadHasCalculated && state.notepadLastParams) {
       window.clearTimeout(state.notepadRecalcTimer);

@@ -5,7 +5,7 @@
 материалы, стикеры). Цены считает сервер по опубликованному прайсу. Менеджер видит только
 клиентскую цену, администратор — ещё себестоимость, наценки и закупку.
 
-Текущая версия — **2.9.0**, схема базы данных — **5** (см. `version.json`).
+Текущая версия — **2.10.0**, схема базы данных — **5** (см. `version.json`).
 
 Проект работает на обычном PHP-хостинге, без фреймворков и без Node.js на сервере. Он
 рассчитан на установку в локальной сети типографии, например на Synology NAS.
@@ -222,7 +222,8 @@ Node.js и Composer на сервере **не нужны**.
 │   ├── fonts/                  шрифт Inter (OFL), без внешних запросов
 │   ├── admin.css               разделы администрирования и история расчётов
 │   ├── theme.js                тема и акцентный цвет
-│   └── *-workspace.css, *-results.css, forms.css …  стили отдельных калькуляторов
+│   ├── forms.css               старые общие правила окон и установщика (уходят)
+│   └── number-stepper.js       поле с кнопками «−/+» для числовых полей
 ├── frontend/               Исходники интерфейса (закрыты от браузера)
 │   ├── app/                    части app.js: 00-core … 68-calc-stickers, 90-boot
 │   ├── styles/                 части app.css: токены, база, компоненты, оболочка, экраны
@@ -282,7 +283,7 @@ php -S 127.0.0.1:8080          # из корня проекта
 |---|---|---|
 | Логику интерфейса | `frontend/app/*.js` | `php tools/build-assets.php` → `assets/app.js` |
 | Оформление (дизайн-система, шапка, меню, главная) | `frontend/styles/*.css` | `php tools/build-assets.php` → `assets/app.css` |
-| Старое оформление калькуляторов | `frontend/ui-map.php` | `php tools/build-ui-css.php` → `assets/ui.css` |
+| Старое оформление окон и установщика | `frontend/ui-map.php` | `php tools/build-ui-css.php` → `assets/ui.css` |
 | Оформление админки и истории | `assets/admin.css` | ничем, правится напрямую |
 | Набор утилит Tailwind | `assets/tailwind.source.css` + классы в коде | `npx @tailwindcss/cli@4.3.3 -i assets/tailwind.source.css -o assets/tailwind.css --minify` |
 

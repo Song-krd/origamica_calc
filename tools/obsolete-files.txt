@@ -5,3 +5,17 @@ assets/ui-tailwind.js
 assets/home-dashboard.css
 assets/topbar-metadata.css
 assets/tokens.css
+assets/calendar-workspace.css
+assets/calendar-results.css
+assets/modules-workspace.css
+assets/modules-results.css
+assets/sheet-workspace.css
+assets/unified-workspaces.css
+assets/number-stepper.css
+assets/notepad-sheet-results.css
+assets/calendar-results.js
+assets/modules-workspace.js
+assets/modules-results.js
+assets/unified-workspaces.js
+assets/sheet-workspace.js
+assets/calendar-workspace.js

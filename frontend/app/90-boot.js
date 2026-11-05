@@ -88,11 +88,22 @@
         state.admin = true; state.adminAuthenticated = true; $('#adminPassword').value=''; $('#adminRemember').checked=false; $('#adminModal').classList.add('hidden'); applyAccess(); flash('Режим администратора включён.');
       } catch (err) { flash(err.message, 'error'); }
     });
-    $('#sheetBackBtn')?.addEventListener('click', () => showView('home'));
     $('#sheetCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateSheet(true); });
     $('#sheetFormat')?.addEventListener('change', updateSheetFormat);
     bindSheetWorkspace();
 
+    // Блок цены: одни и те же кнопки у всех калькуляторов. Копируется только актуальный расчёт.
+    for (const [dom, module] of Object.entries(QUOTE_MODULES)) {
+      const copyClient = () => window.CalculatorQuote.copy(module, 'client');
+      quoteEl(dom, 'SummaryCopy')?.addEventListener('click', copyClient);
+      quoteEl(dom, 'MobileCopy')?.addEventListener('click', copyClient);
+      quoteEl(dom, 'SummaryPurchase')?.addEventListener('click', () => window.CalculatorQuote.copy(module, 'supplier'));
+      quoteEl(dom, 'SummaryRetry')?.addEventListener('click', () => {
+        if (dom === 'sheet') return state.sheetMeta ? calculateSheet(true) : loadSheetMeta();
+        const calc = CALCULATORS[dom];
+        return state[`${calc.key}Meta`] ? calc.calculate(true) : openModuleById(dom);
+      });
+    }
     // Universal autosave-independent automatic pricing: all form changes trigger
     // existing module scheduler. Calculations are performed on the PHP backend.
     const autoSchedulers = {
@@ -112,12 +123,10 @@
         if (!window.CalculatorQuote.current(id)) schedule();
       });
     });
-    $('#notepadBackBtn')?.addEventListener('click', () => showView('home'));
     $('#notepadCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateNotepad(true); });
     $('#notepadFormat')?.addEventListener('change', updateNotepadFormat);
     ['#notepadQuantity','#notepadPages','#notepadWidth','#notepadHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleNotepadRecalc));
     ['#notepadOrientation','#notepadBinding','#notepadCoverPaper','#notepadCoverPrint','#notepadCoverLamination','#notepadBlockPaper','#notepadBlockPrint'].forEach(sel => $(sel)?.addEventListener('change', scheduleNotepadRecalc));
-    $('#brochureBackBtn')?.addEventListener('click', () => showView('home'));
     $('#brochureCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateBrochure(true); });
     $('#brochureFormat')?.addEventListener('change', updateBrochureFormat);
     $('#brochureHasCover')?.addEventListener('change', updateBrochureCover);
@@ -125,7 +134,6 @@
     $('#brochureAssemblyEnabled')?.addEventListener('change', scheduleBrochureRecalc);
     ['#brochureQuantity','#brochureTotalPages','#brochureWidth','#brochureHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleBrochureRecalc));
     ['#brochureBindingSide','#brochureBlockPaper','#brochureBlockPrint','#brochureBlockLamination','#brochureCoverPaper','#brochureCoverPrint','#brochureCoverLamination'].forEach(sel => $(sel)?.addEventListener('change', scheduleBrochureRecalc));
-    $('#calendarBackBtn')?.addEventListener('click', () => showView('home'));
     $('#calendarCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateCalendar(true); });
     $('#calendarProductType')?.addEventListener('change', updateCalendarProductSections);
     $('#calendarQuantity')?.addEventListener('input', scheduleCalendarRecalc);
@@ -134,7 +142,6 @@
     $('#calendarMini3BackingMode')?.addEventListener('change', updateCalendarMini3Backing);
     $('#calendarFlipHasCover')?.addEventListener('change', updateCalendarFlipCover);
     $('#calendarAssemblyEnabled')?.addEventListener('change', scheduleCalendarRecalc);
-    $('#filmBackBtn')?.addEventListener('click', () => showView('home'));
     $('#filmCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateFilm(true); });
     $('#filmSupplierMode')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
     $('#filmSupplier')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
@@ -142,7 +149,6 @@
     $('#filmQuality')?.addEventListener('change', () => { updateFilmLakVisibility(); scheduleFilmRecalc(); });
     ['#filmWidth','#filmHeight','#filmQuantity'].forEach(sel => $(sel)?.addEventListener('input', scheduleFilmRecalc));
     ['#filmRezka','#filmLamination','#filmLakFolga'].forEach(sel => $(sel)?.addEventListener('change', scheduleFilmRecalc));
-    $('#bannerBackBtn')?.addEventListener('click', () => showView('home'));
     $('#bannerCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateBanner(true); });
     $('#bannerSupplierMode')?.addEventListener('change', () => { updateBannerContext(); scheduleBannerRecalc(); });
     $('#bannerSupplier')?.addEventListener('change', () => { updateBannerContext(); scheduleBannerRecalc(); });
@@ -154,7 +160,6 @@
     $('#bannerLuvers')?.addEventListener('change', () => { updateBannerLuversVisibility(); scheduleBannerRecalc(); });
     $('#bannerLuversMode')?.addEventListener('change', () => { updateBannerLuversVisibility(); scheduleBannerRecalc(); });
     $('#bannerProkleykaPerimeter')?.addEventListener('click', () => { const rows=$$('.banner-prokleyka-side'); const all=rows.length&&rows.every(x=>x.checked); rows.forEach(x=>x.checked=!all); scheduleBannerRecalc(); });
-    $('#otherBackBtn')?.addEventListener('click', () => showView('home'));
     $('#otherCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateOther(true); });
     $('#otherSupplierMode')?.addEventListener('change', () => { updateOtherContext(); scheduleOtherRecalc(); });
     $('#otherSupplier')?.addEventListener('change', () => { updateOtherContext(); scheduleOtherRecalc(); });
@@ -162,7 +167,6 @@
     $('#otherQuality')?.addEventListener('change', scheduleOtherRecalc);
     ['#otherWidth','#otherHeight','#otherQuantity'].forEach(sel => $(sel)?.addEventListener('input', scheduleOtherRecalc));
     $('#otherRezka')?.addEventListener('change', scheduleOtherRecalc);
-    $('#stickersBackBtn')?.addEventListener('click', () => showView('home'));
     $('#stickersCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateStickers(true); });
     $('#stickersMaterial')?.addEventListener('change', () => { populateStickerQualities(); updateStickerExtraVisibility(); scheduleStickerRecalc(); });
     $('#stickersQuality')?.addEventListener('change', () => { updateStickerExtraVisibility(); scheduleStickerRecalc(); });
