@@ -444,7 +444,7 @@
     background-color: var(--accent);
   }
   /* bg-[var(--accent-soft)] */
-  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.mode-choice.active):not(.admin-view *)) {
+  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.mode-choice.active):not(.admin-view *), :is(.quote-total):not(.admin-view *)) {
     background-color: var(--accent-soft);
   }
   /* bg-amber-100 */
@@ -452,7 +452,7 @@
     background-color: var(--color-amber-100);
   }
   /* bg-blue-50 */
-  :where(:is(.info):not(.admin-view *), :is(.quote-total):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
+  :where(:is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
     background-color: var(--color-blue-50);
   }
   /* bg-emerald-50 */
@@ -1067,13 +1067,6 @@
     background-color: color-mix(in srgb, oklch(27.9% 0.077 45.635) 50%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-amber-950) 50%, transparent);
-    }
-  }
-  /* dark:bg-blue-950/30 */
-  :where(:is(.quote-total):not(.admin-view *)):where(.dark, .dark *) {
-    background-color: color-mix(in srgb, oklch(28.2% 0.091 267.935) 30%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-blue-950) 30%, transparent);
     }
   }
   /* dark:bg-blue-950/50 */

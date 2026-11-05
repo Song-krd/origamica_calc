@@ -1268,7 +1268,7 @@ $favicon = (string)($branding['favicon'] ?? '');
                             </div>
                             <div class="admin-form-row">
                                 <label>Тема<select id="brandingTheme" name="theme"><option value="light">Светлая</option><option value="dark">Тёмная</option><option value="system">Как в системе</option></select></label>
-                                <label>Цвет интерфейса<select id="brandingAccent" name="accent"><option value="blue">Синий</option><option value="emerald">Изумрудный</option><option value="violet">Фиолетовый</option><option value="orange">Оранжевый</option></select></label>
+                                <label>Цвет интерфейса<select id="brandingAccent" name="accent"><option value="blue">Синий</option><option value="emerald">Изумрудный</option><option value="violet">Фиолетовый</option><option value="orange">Оранжевый</option><option value="red">Красный</option></select></label>
                             </div>
                             <div class="admin-form-actions"><button class="btn primary" type="submit">Сохранить оформление</button></div>
                         </form>

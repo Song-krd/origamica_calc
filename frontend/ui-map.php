@@ -92,7 +92,7 @@ return [
     ['.quote-card', 'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900'],
     ['.admin-result-card', 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900'],
     ['.quote-pricing', 'my-5 grid grid-cols-[minmax(0,1.35fr)_minmax(13rem,0.65fr)] gap-3 max-md:grid-cols-1'],
-    ['.quote-total', 'rounded-xl bg-blue-50 px-4 py-3 dark:bg-blue-950/30'],
+    ['.quote-total', 'rounded-xl bg-[var(--accent-soft)] px-4 py-3'],
     ['.quote-price', 'mt-1 block text-4xl font-black tracking-tight text-[var(--accent)]'],
     ['.quote-unit', 'rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/60'],
     ['.quote-grid', 'grid grid-cols-2 gap-3 max-md:grid-cols-1'],

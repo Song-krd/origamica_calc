@@ -30,8 +30,8 @@
   margin: 0;
 }
 .v2-number-stepper:focus-within {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgb(37 99 235 / 16%);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 .v2-number-stepper-btn {
   border: 0;
@@ -48,10 +48,10 @@
   user-select: none;
   transition: background-color .15s, color .15s;
 }
-.v2-number-stepper-btn:hover { background: #eff6ff; color: #1d4ed8; }
-.v2-number-stepper-btn:active { background: #dbeafe; }
+.v2-number-stepper-btn:hover { background: var(--accent-soft); color: var(--accent-text); }
+.v2-number-stepper-btn:active { background: var(--accent-ring); }
 .v2-number-stepper-btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 .v2-number-stepper-btn[disabled] { opacity: .45; cursor: not-allowed; }
@@ -62,14 +62,14 @@
   border-color: #475569;
 }
 .dark .v2-number-stepper:focus-within {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 2px rgb(96 165 250 / 18%);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 .dark .v2-number-stepper-btn {
   background: #162033;
   color: #e2e8f0;
 }
-.dark .v2-number-stepper-btn:hover { background: #1e3a5f; color: #bfdbfe; }
+.dark .v2-number-stepper-btn:hover { background: var(--accent-soft); color: var(--accent-text); }
 .dark .v2-number-stepper-btn.minus,
 .dark .v2-number-stepper-btn.plus { border-color: #334155; }
 @media (max-width: 48rem) {

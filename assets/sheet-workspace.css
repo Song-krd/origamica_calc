@@ -162,9 +162,9 @@
   padding:.55rem .8rem;
 }
 #view-sheet .sheet-format-choice { min-width:7rem; }
-#view-sheet .sheet-choice[aria-pressed="true"] { background:#dbeafe; border-color:#2563eb; color:#1d4ed8; font-weight:700; }
-#view-sheet .sheet-choice[aria-pressed="true"] .sheet-choice-meta { color:#2563eb; }
-#view-sheet .sheet-choice:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+#view-sheet .sheet-choice[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); color:var(--accent-text); font-weight:700; }
+#view-sheet .sheet-choice[aria-pressed="true"] .sheet-choice-meta { color:var(--accent-text); }
+#view-sheet .sheet-choice:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 #view-sheet .sheet-quantity-row {
   display:grid;
   grid-template-columns:minmax(0,15rem) minmax(0,1fr);
@@ -198,9 +198,9 @@
 #view-sheet #sheetCostDetails[data-stale="true"] #sheetCostLines { opacity:.4; }
 #view-sheet #sheetSummaryStatus { display:block; font-size:.75rem; color:#64748b; }
 .dark #view-sheet .sheet-choice { background:#172238; border-color:#475569; color:#e2e8f0; }
-.dark #view-sheet .sheet-choice[aria-pressed="true"] { background:#1e3a5f; border-color:#60a5fa; color:#bfdbfe; }
+.dark #view-sheet .sheet-choice[aria-pressed="true"] { background:var(--accent-soft); border-color:var(--accent); color:var(--accent-text); }
 .dark #view-sheet .sheet-choice-meta { color:#94a3b8; }
-.dark #view-sheet .sheet-choice[aria-pressed="true"] .sheet-choice-meta { color:#dbeafe; }
+.dark #view-sheet .sheet-choice[aria-pressed="true"] .sheet-choice-meta { color:var(--accent-text); }
 .dark #view-sheet .sheet-cost-details { border-color:#334155; }
 
 @container (max-width: 34rem) {
@@ -214,13 +214,13 @@
 #view-sheet .sheet-input-card .option-row span { display:inline-block; line-height:1.25; }
 #view-sheet .sheet-input-card .option-row .count-label input[type="number"] { width:4.5rem; min-width:4.5rem; }
 #view-sheet .sheet-input-card .option-row:hover { border-color:#94a3b8; box-shadow:0 1px 2px rgb(15 23 42 / 4%); }
-#view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) { border-color:#2563eb; background:#eff6ff; }
-#view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) .check-label span { color:#1d4ed8; font-weight:700; }
+#view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) { border-color:var(--accent); background:var(--accent-soft); }
+#view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) .check-label span { color:var(--accent-text); font-weight:700; }
 #view-sheet .sheet-input-card .option-row.simple span { white-space:normal; }
 #view-sheet #sheetLogistics .option-row { margin:0; }
 .dark #view-sheet .sheet-input-card .option-row:hover { border-color:#64748b; box-shadow:none; }
-.dark #view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) { background:#132544; border-color:#60a5fa; }
-.dark #view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) .check-label span { color:#bfdbfe; }
+.dark #view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) { background:var(--accent-soft); border-color:var(--accent); }
+.dark #view-sheet .sheet-input-card .option-row:has(input[type="checkbox"]:checked) .check-label span { color:var(--accent-text); }
 @container (max-width: 36rem) {
   #view-sheet #sheetServices { grid-template-columns:minmax(0,1fr); gap:.75rem; }
   #view-sheet .sheet-input-card .option-row { width:100%; }
@@ -315,17 +315,17 @@
 }
 #view-sheet #sheetServices .option-row:has(.sheet-service-check:checked),
 #view-sheet #sheetLogistics .option-row:has(.sheet-logistic-check:checked) {
-  border-color: #a9c4ea;
-  background: #f5f9ff;
+  border-color: color-mix(in srgb, var(--accent) 45%, white);
+  background: color-mix(in srgb, var(--accent) 4%, white);
   box-shadow: none;
 }
 #view-sheet #sheetServices input[type="checkbox"],
 #view-sheet #sheetLogistics input[type="checkbox"] {
-  accent-color: #2563eb !important;
+  accent-color: var(--accent) !important;
 }
 #view-sheet #sheetServices .option-row:has(input[type="checkbox"]:checked) .check-label span,
 #view-sheet #sheetLogistics .option-row:has(input[type="checkbox"]:checked) span {
-  color: #1e40af;
+  color: var(--accent-text);
   font-weight: 650;
 }
 #view-sheet #sheetServices .sheet-service-count {
@@ -342,8 +342,8 @@
   margin: 0;
 }
 #view-sheet #sheetServices .sheet-service-count:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgb(37 99 235 / 16%);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 #view-sheet #sheetServices .option-row > .count-label:not([hidden]) {
   border-top-color: #e2e8f0;
@@ -356,12 +356,12 @@
 }
 .dark #view-sheet #sheetServices .option-row:has(.sheet-service-check:checked),
 .dark #view-sheet #sheetLogistics .option-row:has(.sheet-logistic-check:checked) {
-  border-color: #526c91;
-  background: #17253a;
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 .dark #view-sheet #sheetServices .option-row:has(input[type="checkbox"]:checked) .check-label span,
 .dark #view-sheet #sheetLogistics .option-row:has(input[type="checkbox"]:checked) span {
-  color: #bfdbfe;
+  color: var(--accent-text);
 }
 .dark #view-sheet #sheetServices .sheet-service-count {
   background: #0f172a;
@@ -369,8 +369,8 @@
   border-color: #64748b;
 }
 .dark #view-sheet #sheetServices .sheet-service-count:focus {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 2px rgb(96 165 250 / 20%);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-ring);
 }
 
 /* 2.5.24: full details is no longer an accordion. */

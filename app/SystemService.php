@@ -38,7 +38,7 @@ final class SystemService
             'title' => $this->setting('branding_title', 'Калькулятор V2'),
             'subtitle' => $this->setting('branding_subtitle', 'отдельный проект'),
             'theme' => $this->normalizeChoice($this->setting('branding_theme', 'light'), ['light','dark','system'], 'light'),
-            'accent' => $this->normalizeChoice($this->setting('branding_accent', 'blue'), ['blue','emerald','violet','orange'], 'blue'),
+            'accent' => $this->normalizeChoice($this->setting('branding_accent', 'blue'), ['blue','emerald','violet','orange','red'], 'blue'),
             'favicon' => $this->setting('branding_favicon_data', ''),
         ];
     }
@@ -86,7 +86,7 @@ final class SystemService
             throw new RuntimeException('Подзаголовок слишком длинный.');
         }
         $theme = $this->normalizeChoice($theme, ['light','dark','system'], 'light');
-        $accent = $this->normalizeChoice($accent, ['blue','emerald','violet','orange'], 'blue');
+        $accent = $this->normalizeChoice($accent, ['blue','emerald','violet','orange','red'], 'blue');
         $this->setSetting('branding_title', $title);
         $this->setSetting('branding_subtitle', $subtitle);
         $this->setSetting('branding_theme', $theme);

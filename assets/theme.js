@@ -10,7 +10,8 @@
     blue:    {base:'#2563eb', hover:'#1d4ed8', soft:'#eff6ff', softDark:'#172554', ring:'#bfdbfe', ringDark:'#1e40af', text:'#1d4ed8', textDark:'#93c5fd'},
     emerald: {base:'#059669', hover:'#047857', soft:'#ecfdf5', softDark:'#022c22', ring:'#a7f3d0', ringDark:'#065f46', text:'#047857', textDark:'#6ee7b7'},
     violet:  {base:'#7c3aed', hover:'#6d28d9', soft:'#f5f3ff', softDark:'#2e1065', ring:'#ddd6fe', ringDark:'#5b21b6', text:'#6d28d9', textDark:'#c4b5fd'},
-    orange:  {base:'#ea580c', hover:'#c2410c', soft:'#fff7ed', softDark:'#431407', ring:'#fed7aa', ringDark:'#9a3412', text:'#c2410c', textDark:'#fdba74'}
+    orange:  {base:'#ea580c', hover:'#c2410c', soft:'#fff7ed', softDark:'#431407', ring:'#fed7aa', ringDark:'#9a3412', text:'#c2410c', textDark:'#fdba74'},
+    red:     {base:'#dc2626', hover:'#b91c1c', soft:'#fef2f2', softDark:'#450a0a', ring:'#fecaca', ringDark:'#991b1b', text:'#b91c1c', textDark:'#fca5a5'}
   };
 
   const apply = () => {
