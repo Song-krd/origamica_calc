@@ -140,15 +140,16 @@
       if ($('#faviconPreview')) $('#faviconPreview').innerHTML = b.favicon ? `<img src="${escapeHtml(b.favicon)}" alt="Favicon">` : 'C2';
       await loadSystemDiagnostics(false);
       const audit = await api('audit.list', { query:'limit=50' });
-      $('#auditList').innerHTML = audit.events.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Когда</th><th>Кто</th><th class="is-wide">Событие</th><th>IP / страна</th><th>Устройство / браузер</th></tr></thead><tbody>${audit.events.map(e => {
+      $('#auditList').innerHTML = audit.events.length ? `<div class="admin-table-wrap"><table class="admin-table audit-table"><thead><tr><th>Когда</th><th>Кто</th><th>Событие</th><th>IP / страна</th><th>Устройство / браузер</th></tr></thead><tbody>${audit.events.map(e => {
         const client = e.client;
         const network = client?.network === 'local' ? 'Локальная / служебная сеть' : 'Страна не определена';
         const country = /^[A-Z]{2}$/.test(client?.country_code || '') ? client.country_code : '';
         let countryName = country;
         if (country && typeof Intl.DisplayNames === 'function') countryName = new Intl.DisplayNames(['ru'], {type:'region'}).of(country);
         const flag = country ? String.fromCodePoint(...[...country].map(c => 127397 + c.charCodeAt(0))) : (client?.network === 'local' ? '🏠' : '🌐');
-        const device = client ? [client.device, client.os, client.browser].filter(Boolean).join(' · ') : 'Не записывалось';
-        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td class="is-wide">${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}</td></tr>`;
+        const device = client?.device || 'Не записывалось';
+        const software = client ? [client.os, client.browser].filter(Boolean).join(' · ') : '';
+        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
     } catch (e) { flash(e.message, 'error'); }
   }

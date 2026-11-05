@@ -1380,8 +1380,23 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 
 }
 
-/* Audit request metadata stays readable in the horizontally scrollable table. */
+/* Audit has five bounded columns; long IPv6 addresses and UA labels must wrap. */
 @layer ds-views {
+  .admin-view .admin-table.audit-table { table-layout: fixed; }
+  .admin-view .admin-table.audit-table :is(th, td) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-top: var(--sp-3);
+    padding-bottom: var(--sp-3);
+    vertical-align: top;
+  }
+  .admin-view .audit-table th:nth-child(1) { width: 15%; }
+  .admin-view .audit-table th:nth-child(2) { width: 14%; }
+  .admin-view .audit-table th:nth-child(3) { width: 29%; }
+  .admin-view .audit-table th:nth-child(4) { width: 18%; }
+  .admin-view .audit-table th:nth-child(5) { width: 24%; }
   .audit-client-note { display: block; color: var(--c-muted); margin-top: var(--sp-1); }
-  .audit-client-device { min-width: 180px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; }
+  @media (max-width: 760px) {
+    .admin-view .admin-table.audit-table { min-width: 720px; }
+  }
 }
