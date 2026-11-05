@@ -1,0 +1,18 @@
+# Секреты и данные конкретной установки — в репозиторий не попадают
+/app/config/local.php
+/storage/installed.lock
+/storage/backups/*
+/storage/updates/*
+/storage/tmp/*
+!/storage/**/.keep
+!/storage/.htaccess
+
+# Результаты сборки и рабочие файлы
+/dist/
+*.sqlite
+*.log
+node_modules/
+
+# Служебные файлы систем
+.DS_Store
+Thumbs.db

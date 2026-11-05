@@ -1,0 +1,70 @@
+{
+  "source": "calc.rar",
+  "imported_at": "2026-09-28",
+  "groups": [
+    {
+      "id": "digital",
+      "title": "Цифровая печать",
+      "modules": [
+        {
+          "id": "sheet",
+          "title": "Листовая продукция",
+          "legacy_file": "cifra/modules/sheet-module.js",
+          "status": "legacy"
+        },
+        {
+          "id": "notepad",
+          "title": "Блокноты",
+          "legacy_file": "cifra/modules/notepad-module.js",
+          "status": "legacy"
+        },
+        {
+          "id": "brochure",
+          "title": "Брошюры",
+          "legacy_file": "cifra/modules/brochure-module.js",
+          "status": "legacy"
+        },
+        {
+          "id": "calendar",
+          "title": "Календари",
+          "legacy_file": "cifra/modules/calendar-module.js",
+          "status": "legacy"
+        }
+      ]
+    },
+    {
+      "id": "wideformat",
+      "title": "Широкоформатная печать",
+      "modules": [
+        {
+          "id": "film",
+          "title": "Плёнка",
+          "legacy_file": "shirka/modules/film-module.js",
+          "status": "legacy"
+        },
+        {
+          "id": "banner",
+          "title": "Баннеры",
+          "legacy_file": "shirka/modules/banner-module.js",
+          "status": "legacy"
+        },
+        {
+          "id": "other",
+          "title": "Прочее",
+          "legacy_file": "shirka/modules/other-module.js",
+          "status": "legacy"
+        },
+        {
+          "id": "stickers",
+          "title": "Стикеры",
+          "legacy_file": "shirka/modules/sticker-module.js",
+          "status": "legacy"
+        }
+      ]
+    }
+  ],
+  "source_hashes": {
+    "digital_config": "afa35148247f2c40c5e19340436275e0c0aed1fdcfcd2d2ba9224a1379bd47f7",
+    "wideformat_config": "e2fd4410cd4ee2f7d189bd22b1fd84d80df427595fda77fd98818a24565be17c"
+  }
+}

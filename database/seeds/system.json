@@ -1,0 +1,8 @@
+{
+  "app_name": "Калькулятор V2",
+  "default_mode": "manager",
+  "admin_session_hours": 8,
+  "currency": "₽",
+  "tax_rate": 0.07,
+  "imported_from": "calc.rar"
+}

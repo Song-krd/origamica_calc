@@ -1,0 +1,77 @@
+/* 2.5.27: unified +/- stepper for numeric inputs */
+.v2-number-stepper {
+  display: grid;
+  grid-template-columns: 2.35rem minmax(0,1fr) 2.35rem;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: .65rem;
+  background: #fff;
+  overflow: hidden;
+}
+.v2-number-stepper > input[type="number"] {
+  width: 100% !important;
+  min-width: 0;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: center;
+  padding-left: .5rem !important;
+  padding-right: .5rem !important;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.v2-number-stepper > input[type="number"]::-webkit-outer-spin-button,
+.v2-number-stepper > input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.v2-number-stepper:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgb(37 99 235 / 16%);
+}
+.v2-number-stepper-btn {
+  border: 0;
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  transition: background-color .15s, color .15s;
+}
+.v2-number-stepper-btn:hover { background: #eff6ff; color: #1d4ed8; }
+.v2-number-stepper-btn:active { background: #dbeafe; }
+.v2-number-stepper-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+.v2-number-stepper-btn[disabled] { opacity: .45; cursor: not-allowed; }
+.v2-number-stepper-btn.minus { border-right: 1px solid #e2e8f0; }
+.v2-number-stepper-btn.plus { border-left: 1px solid #e2e8f0; }
+.dark .v2-number-stepper {
+  background: #0f172a;
+  border-color: #475569;
+}
+.dark .v2-number-stepper:focus-within {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgb(96 165 250 / 18%);
+}
+.dark .v2-number-stepper-btn {
+  background: #162033;
+  color: #e2e8f0;
+}
+.dark .v2-number-stepper-btn:hover { background: #1e3a5f; color: #bfdbfe; }
+.dark .v2-number-stepper-btn.minus,
+.dark .v2-number-stepper-btn.plus { border-color: #334155; }
+@media (max-width: 48rem) {
+  .v2-number-stepper { grid-template-columns: 2.1rem minmax(0,1fr) 2.1rem; }
+}

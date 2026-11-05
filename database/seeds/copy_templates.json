@@ -1,0 +1,317 @@
+{
+  "version": 2,
+  "modules": {
+    "sheet": {
+      "title": "Листовая продукция",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}: {format}\nТираж: {quantity}\nПечать: {print_type}\nБумага: {paper}\n{services}\n{logistics}\nСрок производства: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}: {format}, {quantity}\n{print_type}, {paper}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}: {format}\nТираж: {quantity}\nРасчётный тираж: {production_quantity}\nПечать: {print_type}\nБумага: {paper}\n{services}\n{logistics}\nСрок производства: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / производства",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}: {format}, {quantity}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "notepad": {
+      "title": "Блокноты",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title} {format}\nТираж: {quantity}\nЛистов в блокноте: {pages}\nОбложка / подложка: {cover}\nБлок: {block}\nПружина: {binding}\nБрошюровка: {binding_side}\n{services}\nСрок производства: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title} {format}, {quantity}\n{pages}, {binding}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title} {format}\nТираж: {quantity}\nКоличество листов: {pages}\nОбложка / подложка: {cover}\n{cover_lamination}\nБлок: {block}\nПружина: {binding}\nБрошюровка: {binding_side}\n{services}\nСрок производства: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / производства",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title} {format}, {quantity}\n{cover}\n{block}\n{binding}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "brochure": {
+      "title": "Брошюры",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}: {format}\nТираж: {quantity}\nВсего полос: {total_pages}\nБлок: {block}\n{cover}\nСкрепление: {binding}\nСторона брошюровки: {binding_side}\n{services}\nСрок производства: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title} {format}, {quantity}\n{total_pages}, {binding}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}: {format}\nТираж: {quantity}\nРаскрытый размер: {spread_size}\nВсего полос: {total_pages}\nБлок: {block}\n{block_lamination}\n{cover}\n{cover_lamination}\nСкрепление: {binding}\nСторона брошюровки: {binding_side}\n{services}\n{assembly}\n{logistics}\nСрок производства: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / производства",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}: {format}, {quantity}\nВсего полос: {total_pages}\n{block}\n{cover}\n{binding}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "calendar": {
+      "title": "Календари",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}\nТираж: {quantity}\n{details}\n{assembly}\n{logistics}\nСрок производства: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}, {quantity}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}\nТираж: {quantity}\n{details}\n{assembly}\n{logistics}\nСрок производства: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / производства",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}, {quantity}\n{details}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "film": {
+      "title": "Плёнка",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер: {size}\nТираж: {quantity}\nПостобработка: {postprocessing}\nСрок: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}: {material}, {size}, {quantity}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер: {size}\nТираж: {quantity}\nПостобработка: {postprocessing}\nСрок: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / поставщика",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "banner": {
+      "title": "Баннеры",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер: {size}\nТираж: {quantity}\nПостобработка: {postprocessing}\nСрок: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}: {material}, {size}, {quantity}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер: {size}\nТираж: {quantity}\nПостобработка: {postprocessing}\nСрок: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / поставщика",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "other": {
+      "title": "Прочее",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер: {size}\nТираж: {quantity}\nПостобработка: {postprocessing}\nСрок: {lead_time}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}: {material}, {size}, {quantity}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер: {size}\nТираж: {quantity}\nПостобработка: {postprocessing}\nСрок: {lead_time}\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / поставщика",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    },
+    "stickers": {
+      "title": "Стикеры",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер стикера: {sticker_size}\nПлощадь: {area}\n{requested_quantity}\nПо раскладке: {layout_count}\nДополнительно: {extras}\nСрок: {lead_time}\n\nСтоимость: {total}\nЦена за стикер: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}: {sticker_size}, {area}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "detailed",
+          "name": "Подробный",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nКачество: {quality}\nРазмер стикера: {sticker_size}\nПлощадь: {area}\n{requested_quantity}\nПо раскладке: {layout_count}\nДополнительно: {extras}\nСрок: {lead_time}\nСтоимость: {total}\nЦена за стикер: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "supplier",
+          "name": "Для закупки / поставщика",
+          "purpose": "supplier",
+          "enabled": true,
+          "show_in_calculator": true,
+          "template": "{title}: {sticker_size}, {area}\nПоставщик: {supplier}\n{cost_details}\nИтого: {cost_total}"
+        }
+      ],
+      "supplier_default": "supplier"
+    }
+  }
+}

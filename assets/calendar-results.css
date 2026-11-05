@@ -1,0 +1,153 @@
+/* Only enhanced administrative results in the calendar module. */
+#view-calendar #calendarResult .admin-columns.calendar-result-columns { display: block; }
+#view-calendar #calendarResult .calendar-result-panel[hidden] { display: none !important; }
+#view-calendar #calendarResult .result-stats { margin-bottom: 1rem; }
+#view-calendar #calendarResult .calendar-result-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 1rem 0;
+  padding: 0.375rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+#view-calendar #calendarResult .calendar-result-tab {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 2.625rem;
+  padding: 0.625rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #475569;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+#view-calendar #calendarResult .calendar-result-tab[aria-selected="true"] {
+  background: var(--accent, #2563eb);
+  color: #fff;
+}
+#view-calendar #calendarResult .calendar-result-tab:hover:not([aria-selected="true"]) { background: #e2e8f0; }
+#view-calendar #calendarResult .calendar-result-tab:focus-visible,
+#view-calendar #calendarResult summary:focus-visible {
+  outline: 3px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}
+#view-calendar #calendarResult .calendar-result-panel .admin-column-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin: 0 0 1rem;
+  padding: 0 0 0.875rem;
+}
+#view-calendar #calendarResult .calendar-result-panel .copy-template-control {
+  width: auto;
+  margin: 0 0 0 auto;
+  flex: 0 1 auto;
+}
+#view-calendar #calendarResult .calendar-result-panel .copy-template-control > button {
+  min-height: 2.625rem;
+  width: auto;
+}
+#view-calendar #calendarResult .calendar-cost-groups { display: grid; gap: 0.875rem; }
+#view-calendar #calendarResult .calendar-cost-group,
+#view-calendar #calendarResult .calendar-markup-details {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+#view-calendar #calendarResult .calendar-cost-group > summary,
+#view-calendar #calendarResult .calendar-markup-details > summary {
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+#view-calendar #calendarResult .calendar-cost-group-rows,
+#view-calendar #calendarResult .calendar-markup-rows { padding: 0 1rem; }
+#view-calendar #calendarResult .calendar-markup-details { margin-top: 1rem; }
+#view-calendar #calendarResult .calendar-result-panel .detail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem 1.5rem;
+  padding: 0.875rem 0;
+}
+#view-calendar #calendarResult .calendar-result-panel .detail-row > div {
+  display: block;
+  min-width: 0;
+}
+#view-calendar #calendarResult .calendar-result-panel .detail-row > div > strong { display: block; }
+#view-calendar #calendarResult .calendar-result-panel .detail-row > div > span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: #64748b;
+}
+#view-calendar #calendarResult .calendar-result-panel .detail-row > b {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#view-calendar #calendarResult .calendar-row-details { margin-top: 0.375rem; }
+#view-calendar #calendarResult .calendar-row-details > summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--accent, #2563eb);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+#view-calendar #calendarResult .calendar-row-description {
+  margin-top: 0.375rem;
+  color: #64748b;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#view-calendar #calendarResult .calendar-row-description > * { display: block; }
+#view-calendar #calendarResult .calendar-result-panel .calendar-cost-total,
+#view-calendar #calendarResult .calendar-result-panel .calendar-sale-total {
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  background: #f8fafc;
+}
+.dark #view-calendar #calendarResult .calendar-result-tabs,
+.dark #view-calendar #calendarResult .calendar-cost-group > summary,
+.dark #view-calendar #calendarResult .calendar-markup-details > summary,
+.dark #view-calendar #calendarResult .calendar-result-panel .calendar-cost-total,
+.dark #view-calendar #calendarResult .calendar-result-panel .calendar-sale-total { background: #0f172a; color: #f1f5f9; }
+.dark #view-calendar #calendarResult .calendar-cost-group,
+.dark #view-calendar #calendarResult .calendar-markup-details { background: #1e293b; }
+.dark #view-calendar #calendarResult .calendar-result-tabs,
+.dark #view-calendar #calendarResult .calendar-cost-group,
+.dark #view-calendar #calendarResult .calendar-markup-details,
+.dark #view-calendar #calendarResult .calendar-result-panel .calendar-cost-total,
+.dark #view-calendar #calendarResult .calendar-result-panel .calendar-sale-total { border-color: #334155; }
+.dark #view-calendar #calendarResult .calendar-result-tab:not([aria-selected="true"]) { color: #cbd5e1; }
+.dark #view-calendar #calendarResult .calendar-result-tab:hover:not([aria-selected="true"]) { background: #334155; }
+.dark #view-calendar #calendarResult .calendar-row-description,
+.dark #view-calendar #calendarResult .calendar-result-panel .detail-row > div > span { color: #94a3b8; }
+.dark #view-calendar #calendarResult .calendar-row-details > summary { color: var(--accent-text, #93c5fd); }
+@media (max-width: 640px) {
+  #view-calendar #calendarResult .calendar-result-tab { flex: 1 1 auto; padding-inline: 0.75rem; }
+  #view-calendar #calendarResult .calendar-result-panel .detail-row { gap: 0.5rem 0.75rem; }
+  #view-calendar #calendarResult .calendar-result-panel .copy-template-control { margin-left: 0; }
+  #view-calendar #calendarResult .calendar-cost-group-rows,
+  #view-calendar #calendarResult .calendar-markup-rows { padding-inline: 0.75rem; }
+}
+@media print {
+  #view-calendar #calendarResult .calendar-result-tabs { display: none; }
+  #view-calendar #calendarResult .calendar-result-panel[hidden] { display: block !important; }
+}

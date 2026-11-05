@@ -1,0 +1,168 @@
+  function applyAccess() {
+    $$('.admin-only').forEach(el => el.classList.toggle('hidden', !state.admin));
+    const btn = $('#accessButton');
+    const switchBtn = $('#modeSwitchButton');
+    if (state.adminAuthenticated) {
+      btn.textContent = 'Выйти из админки';
+      switchBtn?.classList.remove('hidden');
+      if (switchBtn) switchBtn.textContent = state.admin ? 'Режим: Администратор' : 'Режим: Менеджер';
+    } else {
+      btn.textContent = 'Менеджер · войти';
+      switchBtn?.classList.add('hidden');
+    }
+    if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
+    clearSheetAccess();
+    // Never leave administrator-only notepad numbers visible during a role switch.
+    if (!state.admin) {
+      state.notepadAutoRequestId = (state.notepadAutoRequestId || 0) + 1;
+      const panel = $('#view-notepad .v2-shared-aside');
+      panel?.classList.remove('notepad-has-cost');
+      const costBox = panel?.querySelector('.notepad-side-cost');
+      if (costBox) { costBox.hidden = true; costBox.replaceChildren(); }
+      $('#notepadResult')?.replaceChildren();
+    }
+    if (state.currentView === 'sheet' && state.sheetMeta) scheduleSheetRecalc();
+    if (state.currentView === 'notepad' && state.notepadHasCalculated && state.notepadLastParams) {
+      window.clearTimeout(state.notepadRecalcTimer);
+      state.notepadRecalcTimer = window.setTimeout(() => calculateNotepad(false), 30);
+    }
+    const brochureAssembly = $('#brochureAssemblyEnabled');
+    if (!state.admin && brochureAssembly) brochureAssembly.checked = true;
+    $('#brochureAssemblyManagerNote')?.classList.toggle('hidden', state.admin);
+    if (state.brochureMeta) updateBrochureAssemblyVisibility();
+    if (state.currentView === 'brochure' && state.brochureHasCalculated && state.brochureLastParams) {
+      window.clearTimeout(state.brochureRecalcTimer);
+      state.brochureRecalcTimer = window.setTimeout(() => calculateBrochure(false), 30);
+    }
+    const calendarAssembly = $('#calendarAssemblyEnabled');
+    if (!state.admin && calendarAssembly) calendarAssembly.checked = true;
+    $('#calendarAssemblyManagerNote')?.classList.toggle('hidden', state.admin);
+    if (state.currentView === 'calendar' && state.calendarHasCalculated && state.calendarLastParams) {
+      window.clearTimeout(state.calendarRecalcTimer);
+      state.calendarRecalcTimer = window.setTimeout(() => calculateCalendar(false), 30);
+    }
+    if (state.currentView === 'film') {
+      state.filmMeta = null;
+      loadFilmMeta(true);
+    }
+    if (state.currentView === 'banner') {
+      state.bannerMeta = null;
+      loadBannerMeta(true);
+    }
+    if (state.currentView === 'other') {
+      state.otherMeta = null;
+      loadOtherMeta(true);
+    }
+    if (state.currentView === 'stickers') {
+      state.stickerMeta = null;
+      loadStickerMeta(true);
+    }
+    renderHomeDashboard();
+  }
+
+  // Recent navigation only. No prices, parameters or client details are persisted.
+  const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
+  const HOME_ICONS = { sheet:'▤', notepad:'▣', brochure:'▥', calendar:'▦', film:'◫', banner:'▭', other:'◇', stickers:'▧' };
+  const HOME_DESCRIPTIONS = {
+    sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
+    brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
+    film:'Печать на плёнке', banner:'Баннерная продукция',
+    other:'Другие широкоформатные изделия', stickers:'Наклейки и стикеры'
+  };
+  function homeCatalog() {
+    const groups = state.modules?.groups || [];
+    const supported = new Set(Object.keys(HOME_ICONS));
+    return groups.flatMap(group => (group.modules || [])
+      .filter(m => supported.has(m.id))
+      .map(m => ({id:m.id,title:m.title,group:group.title})));
+  }
+  function homeRecentRead() {
+    try {
+      const value = JSON.parse(window.localStorage.getItem(HOME_RECENT_KEY) || '[]');
+      return Array.isArray(value) ? value.filter(id => typeof id === 'string').slice(0,4) : [];
+    } catch (_) { return []; }
+  }
+  function homeRecentSave(id) {
+    if (!Object.prototype.hasOwnProperty.call(HOME_ICONS,id)) return;
+    try { window.localStorage.setItem(HOME_RECENT_KEY,JSON.stringify([id,...homeRecentRead().filter(x=>x!==id)].slice(0,4))); } catch (_) { /* Private browsing or storage blocked. */ }
+  }
+  function priceDateLabel(raw) {
+    const match = typeof raw === 'string' ? raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T]|$)/) : null;
+    return match ? `Прайс от ${match[3]}.${match[2]}.${match[1]}` : 'Дата прайса не указана';
+  }
+
+  function renderHomeDashboard() {
+    const cards = $('#homeModuleCards');
+    if (!cards) return;
+    const catalog = homeCatalog();
+    $('#homeModuleCount').textContent = String(catalog.length);
+    const publishedAt = state.system?.config_published_at;
+    const publishedDate = typeof publishedAt === 'string' ? publishedAt.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T]|$)/) : null;
+    $('#homePriceDate').textContent = publishedDate ? `${publishedDate[3]}.${publishedDate[2]}.${publishedDate[1]}` : 'Не указана';
+    $('#homeAccessMode').textContent = state.admin ? 'Администратор' : 'Менеджер';
+    $('#homeAdminActions')?.classList.toggle('hidden', !state.admin);
+    cards.innerHTML = catalog.map(m => `<button type="button" class="home-module" data-home-module="${escapeHtml(m.id)}">
+      <span class="home-module-top"><span class="home-module-icon" aria-hidden="true">${HOME_ICONS[m.id]}</span><span class="home-module-arrow" aria-hidden="true">↗</span></span>
+      <strong>${escapeHtml(m.title)}</strong><small>${escapeHtml(HOME_DESCRIPTIONS[m.id] || m.group)}</small></button>`).join('');
+    const recent = homeRecentRead().map(id => catalog.find(m => m.id === id)).filter(Boolean);
+    $('#homeRecentModules').innerHTML = recent.length ? recent.map(m => `<button type="button" class="home-recent-item" data-home-module="${escapeHtml(m.id)}"><span>${HOME_ICONS[m.id]}</span><strong>${escapeHtml(m.title)}</strong><span aria-hidden="true">↗</span></button>`).join('')
+      : '<p class="home-empty">Здесь появятся недавно открытые калькуляторы. История самих расчётов пока не сохраняется.</p>';
+  }
+
+  function openModuleById(id) {
+    homeRecentSave(id);
+    renderHomeDashboard();
+    if (id === 'sheet') return openSheetCalculator();
+    if (id === 'notepad') return openNotepadCalculator();
+    if (id === 'brochure') return openBrochureCalculator();
+    if (id === 'calendar') return openCalendarCalculator();
+    if (id === 'film') return openFilmCalculator();
+    if (id === 'banner') return openBannerCalculator();
+    if (id === 'other') return openOtherCalculator();
+    if (id === 'stickers') return openStickerCalculator();
+  }
+
+  function renderModules(catalog) {
+    const root = $('#sidebarModules');
+    if (!root) return;
+    const groups = catalog?.groups || [];
+    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers']);
+    root.innerHTML = groups.map(group => {
+      const modules = (group.modules || []).filter(m => supported.has(m.id));
+      if (!modules.length) return '';
+      return `<div class="sidebar-module-group">
+        <div class="sidebar-module-group-title">${escapeHtml(group.title)}</div>
+        <div class="sidebar-module-list">${modules.map(m => `
+          <button class="sidebar-module-item" data-open-module="${escapeHtml(m.id)}" type="button">
+            <span class="sidebar-module-name">${escapeHtml(m.title)}</span>
+            <span class="sidebar-module-chevron">›</span>
+          </button>`).join('')}</div>
+      </div>`;
+    }).join('');
+    $$('[data-open-module]', root).forEach(b => b.addEventListener('click', () => openModuleById(b.dataset.openModule)));
+    updateSidebarActiveModule();
+  }
+
+  function updateSidebarActiveModule() {
+    const map = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers' };
+    const active = map[state.currentView] || '';
+    $$('.sidebar-module-item').forEach(b => b.classList.toggle('active', b.dataset.openModule === active));
+  }
+
+  function showView(name) {
+    if (state.configSaving) return;
+    if (name !== state.currentView && configDirty() && !confirm('Покинуть конфигурацию и сбросить несохранённые изменения?')) return;
+    state.currentView = name;
+    $$('.view').forEach(v => v.classList.add('hidden'));
+    $(`#view-${name}`)?.classList.remove('hidden');
+    $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+    updateSidebarActiveModule();
+    if (name === 'home') renderHomeDashboard();
+    if (name === 'history') loadHistory(state.historyStale ? 1 : (state.historyPage || 1));
+    if (state.admin) {
+      if (name === 'config' || name === 'versions') loadVersions();
+      if (name === 'backups') loadBackups();
+      if (name === 'system') loadSystem();
+    }
+  }
+

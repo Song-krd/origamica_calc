@@ -1,0 +1,124 @@
+/* Fields use the available form width, including beside a sticky price panel. */
+:root {
+  --form-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  --form-gap: .875rem 1rem;
+  --control-height: 2.625rem;
+  --section-title-size: 1rem;
+  --section-weight: 700;
+  --panel-radius: .75rem;
+  --panel-inset: 1rem;
+  --panel-gap: 1rem;
+  --field-radius: .5rem;
+  --field-gap: .5rem;
+  scrollbar-gutter: stable;
+}
+:where(.content, .card, .calculator-form-card, .calculator-form, .modal-card,
+       .install-form, .form-grid > *, .config-shell > *, .calendar-panel > *, label) {
+  min-inline-size: 0;
+}
+.form-grid:not(.hidden):not([hidden]) {
+  display: grid;
+  grid-template-columns: var(--form-columns);
+  align-items: start;
+  gap: var(--form-gap);
+}
+.form-panel > h2,
+.calculator-form .form-section-title,
+.install-form > h2 {
+  font-size: var(--section-title-size);
+  font-weight: var(--section-weight);
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: normal;
+  color: inherit;
+}
+form label, .config-field-row, .option-row, .config-head-actions, .hint {
+  overflow-wrap: anywhere;
+}
+input, select, textarea, .v2-number-stepper, .config-table-wrap, .table-wrap {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+}
+input:not([type=checkbox]):not([type=radio]), select, textarea {
+  min-inline-size: 0;
+}
+input:where(:not([type]), [type=text], [type=number], [type=password], [type=date], [type=search], [type=email]),
+select {
+  min-block-size: var(--control-height);
+}
+select { padding-inline-end: 2rem; }
+.modal-card { max-block-size: calc(100dvh - 2rem); overflow-y: auto; }
+@media (max-width: 48rem) {
+  .topbar { height: auto; flex-wrap: wrap; padding: .5rem 1rem; gap: .5rem; }
+  .topbar-actions { max-width: 100%; flex-wrap: wrap; }
+  .topbar-actions .topbar-metadata { justify-content: flex-start; }
+}
+
+/* Shared card geometry lives on the section, never on its containing column. */
+.calculator-form, .calendar-product-section:not(.hidden):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+}
+.form-panel {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: var(--panel-gap);
+  padding: var(--panel-inset);
+  border: 1px solid #e2e8f0;
+  border-radius: var(--panel-radius);
+  background: white;
+}
+.dark .form-panel { background: #0f172a; border-color: #334155; }
+.form-panel > h2.form-section-title, .form-panel > h2 {
+  margin: 0; padding: 0; border: 0;
+}
+.form-panel label:not(.check-label):not(.count-label):not(.option-row),
+.sheet-field-label {
+  font-size: .875rem; line-height: 1.25rem; font-weight: 600;
+  gap: var(--field-gap);
+}
+.sheet-field-label { margin-bottom: var(--field-gap); }
+.page-head > div:first-child { min-width: 0; }
+.page-head h1 { margin: 0; font-size: 1.875rem; line-height: 2.25rem; }
+.page-head .muted { margin: 0; font-size: .9375rem; line-height: 1.5rem; }
+.page-head { margin-bottom: 1.5rem; }
+.card, .installer-card, .modal-card {
+  border-radius: var(--panel-radius); padding: var(--panel-inset);
+}
+.form-panel :where(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])),
+.v2-number-stepper, .btn { border-radius: var(--field-radius); }
+
+.page-head > .btn { flex: none; white-space: nowrap; }
+.sheet-order-sidebar, .v2-shared-aside { container-type: inline-size; }
+.v2-shared-aside .v2-shared-heading { line-height: 1.35; font-weight: var(--section-weight); }
+.v2-shared-aside :is(.calc-summary-values, .calendar-summary-values) {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .25rem;
+}
+.v2-shared-aside :is(.calc-summary-values, .calendar-summary-values, .notepad-side-cost) strong {
+  font-size: 1.4rem; line-height: 1.25;
+}
+.v2-shared-aside :is(.calc-summary-label, .calendar-summary-label, .notepad-side-cost-title),
+.v2-shared-aside :is(.calc-summary-values, .calendar-summary-values, .notepad-side-cost) :is(small, span) {
+  font-size: .75rem; color: #64748b;
+}
+.dark .v2-shared-aside :is(.calc-summary-label, .calendar-summary-label, .notepad-side-cost-title),
+.dark .v2-shared-aside :is(.calc-summary-values, .calendar-summary-values, .notepad-side-cost) :is(small, span) {
+  color: #94a3b8;
+}
+.notepad-side-cost:not([hidden]) { display: grid; align-content: start; gap: .25rem; }
+.notepad-has-cost .calc-summary-info {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: .25rem;
+}
+.notepad-has-cost .notepad-side-cost { border-top: 1px solid #e2e8f0; margin-top: .5rem; padding-top: .75rem; }
+@container (min-width: 25.01rem) {
+  .notepad-has-cost .calc-summary-info { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: .875rem; }
+  .notepad-has-cost .calc-summary-info > :not(.notepad-side-cost) { grid-column: 1; }
+  .notepad-has-cost .notepad-side-cost {
+    grid-column: 2; grid-row: 1 / span 3; border-top: 0; border-left: 1px solid #e2e8f0;
+    margin: 0; padding: 0 0 0 .875rem;
+  }
+}
+.v2-number-stepper > input[type=number] { min-block-size: calc(var(--control-height) - 2px); }
+/* Admin views (settings-nav, system tabs, config tables) are styled in admin.css. */

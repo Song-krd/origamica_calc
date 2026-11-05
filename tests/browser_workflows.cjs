@@ -1,0 +1,124 @@
+/* Run against a clean disposable install with Playwright available locally. */
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright-core');
+const { CALC_TEST_URL: url, CALC_TEST_PASSWORD: password, CHROME_PATH: executablePath } = process.env;
+if (!url || !password || process.env.CALC_DISPOSABLE_TEST !== '1') {
+  throw new Error('Set CALC_DISPOSABLE_TEST=1, CALC_TEST_URL and CALC_TEST_PASSWORD for a disposable installation.');
+}
+
+async function copiedText(page, button) {
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await button.click();
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    if (text) return text;
+    await page.waitForTimeout(100);
+  }
+  throw new Error('Copy did not reach the clipboard.');
+}
+
+async function changePrice(page, value) {
+  const input = page.locator('#configStructuredEditor input[data-config-input=number]:not(:disabled)').first();
+  await input.fill(value);
+  await input.dispatchEvent('change');
+  return input;
+}
+
+async function savePrice(page) {
+  const response = page.waitForResponse(r => r.url().includes('action=config.apply_document'));
+  await page.locator('#saveConfigBtn').click();
+  return (await response).status();
+}
+
+async function openConfig(page) {
+  await page.locator('.nav-item[data-view=config]').click();
+  await page.locator('#configStructuredEditor input').first().waitFor({state:'attached'});
+}
+
+(async () => {
+  const browser = await chromium.launch({ executablePath, args: ['--no-sandbox'] });
+  try {
+    const context = await browser.newContext({permissions:['clipboard-read','clipboard-write']});
+    const external = [];
+    await context.route('**/*', route => {
+      if (new URL(route.request().url()).origin === new URL(url).origin) return route.continue();
+      external.push(route.request().url());
+      return route.abort();
+    });
+    const page = await context.newPage();
+    await page.goto(url);
+    for (const mode of ['manager', 'admin']) {
+      if (mode === 'admin') {
+        await page.evaluate(async password => {
+          const {csrf} = await (await fetch('api.php?action=auth.status')).json();
+          const reply = await fetch('api.php?action=auth.login', {
+            method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+            body:JSON.stringify({password})
+          });
+          if (!reply.ok) throw new Error('Admin login failed.');
+        }, password);
+        await page.reload();
+      }
+      for (const id of ['sheet','notepad','brochure','calendar','film','banner','other','stickers']) {
+        await page.locator(`[data-open-module="${id}"]`).click();
+        const copy = page.locator(id === 'sheet' ? '#sheetPanelClientCopy' : `#${id}SummaryCopy`);
+        if (id === 'film') {
+          await page.waitForFunction(() => !filmSummaryCopy.disabled);
+          for (const q of ['100','500','100']) {
+            await page.locator('#filmQuantity').fill(q);
+            await page.locator('#filmQuantity').dispatchEvent('change');
+          }
+          await page.waitForFunction(() => filmSummaryStatus.textContent === 'Расчёт актуален' && !filmSummaryCopy.disabled);
+        }
+        const text = await copiedText(page, copy);
+        const price = await page.locator(`#${id}SummaryTotal`).innerText();
+        assert.ok(text.replace(/\s/g, '').includes(price.replace(/\s/g, '')), id);
+        if (id === 'film') assert.match(text, /100\s*шт/);
+        if (mode === 'admin') {
+          const purchase = id === 'sheet' ? '#sheetPanelSupplierCopy' : `#view-${id} .v2-purchase-copy`;
+          await copiedText(page, page.locator(purchase));
+        }
+      }
+    }
+    await openConfig(page);
+    assert.equal(await page.locator('#publishConfigBtn').isVisible(), false);
+    const second = await context.newPage();
+    await second.goto(url);
+    await openConfig(second);
+
+    await changePrice(page, '71');
+    const local = await changePrice(second, '73');
+    assert.equal(await savePrice(page), 200);
+    assert.equal(await savePrice(second), 409);
+    await second.locator('#configConflict').waitFor();
+    assert.equal(await local.inputValue(), '73');
+    assert.match(await second.locator('#configConflict pre').innerText(), /71/);
+    // Finish on the tab that saved successfully. Keep the conflicting tab intact.
+    await page.locator('[data-config-section=calendar]').click();
+    for (const key of ['miniQuarterly','miniThreeInOne','flipA3']) {
+      await page.locator('#settingsCalendarType').selectOption(key);
+      await page.locator('[data-calendar-group=components]').click();
+      assert.ok(await page.locator('.settings-table tbody tr').count() > 0);
+    }
+    await page.locator('[data-config-section=deadlines]').click();
+    await page.locator('#settingsDeadlineModule').selectOption('calendar');
+    const bound = i => page.locator('[data-path="' + encodeURIComponent(JSON.stringify(['PRODUCTION_TIMES','calendar','base',i])) + '"]');
+    await bound(1).fill('9');
+    await bound(0).fill('7');
+    assert.equal(await savePrice(page), 200);
+    await page.waitForFunction(() => !document.querySelector('#view-config').inert);
+    const calculated = page.waitForResponse(r => r.url().includes('action=calculator.calculate'));
+    await page.locator('[data-open-module=calendar]').click();
+    const {result} = await (await calculated).json();
+    assert.deepEqual([result.production_time.min_days, result.production_time.max_days], [7,9]);
+    await page.locator('.nav-item[data-view=system]').click();
+    for (const tab of ['overview','checks','access','branding','events']) {
+      await page.locator('[data-system-tab='+tab+']').click();
+      assert.equal(await page.locator('[data-system-panel]:visible').count(), 1);
+    }
+    assert.deepEqual(external, []);
+    console.log('Browser workflows OK');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,157 @@
+/* 2.5.26: shared layout for all calculators except Sheet. */
+.content:has(> .v2-shared-layout:not(.hidden):not([hidden])) { max-width: none; }
+.v2-shared-layout .v2-shared-main {
+  display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start; gap: 1rem; margin-bottom: 1rem;
+}
+.v2-shared-layout .v2-shared-main > .calculator-form-card { min-width:0; width:100%; }
+.v2-shared-layout .v2-shared-aside {
+  min-width:0; position:sticky; top:5rem;
+  display:flex; flex-direction:column; gap:.625rem;
+  padding:1rem; border:1px solid #e2e8f0; border-top:3px solid var(--accent,#2563eb);
+  border-radius:var(--panel-radius); background:#fff; max-height:calc(100dvh - 6rem); overflow:auto;
+}
+.v2-shared-layout .v2-shared-heading { margin:0; font-size:1rem; font-weight:750; }
+.v2-shared-layout .v2-shared-summary {
+  position:static!important; inset:auto!important; bottom:auto!important; z-index:auto;
+  display:flex; flex-direction:column; align-items:stretch; gap:.8rem;
+  margin:0; padding:.8rem 0 0; border:0; border-top:1px solid #e2e8f0;
+  border-radius:0; box-shadow:none; background:transparent;
+}
+.v2-shared-layout .v2-shared-summary[hidden] { display:none!important; }
+.v2-shared-layout .v2-shared-summary .calc-summary-info,
+.v2-shared-layout .v2-shared-summary .calendar-summary-info { width:100%; }
+.v2-shared-layout .v2-shared-summary .calc-summary-actions,
+.v2-shared-layout .v2-shared-summary .calendar-summary-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; width:100%; }
+.v2-shared-layout .v2-shared-summary .calc-summary-actions > *,
+.v2-shared-layout .v2-shared-summary .calendar-summary-actions > * { min-width:0; width:100%; white-space:normal; text-align:center; justify-content:center; }
+.v2-shared-layout .v2-shared-summary .calc-summary-actions > a,
+.v2-shared-layout .v2-shared-summary .calendar-summary-actions > a { grid-column:1/-1; }
+.v2-shared-layout > .calculator-result { display:block; min-width:0; scroll-margin-top:5rem; }
+.v2-shared-layout > .calculator-result:empty { display:none; }
+.v2-shared-layout > .calculator-result .admin-result-card { padding:0; border:0; background:transparent; box-shadow:none; }
+.v2-shared-layout > .calculator-result .admin-result-card > .result-head,
+.v2-shared-layout > .calculator-result .admin-result-card > .result-stats { display:none; }
+.v2-shared-layout > .calculator-result .admin-result-card > .admin-columns.unified-financial-columns {
+  display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); align-items:start;
+  gap:1rem;
+}
+.v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns > * {
+  min-width:0; display:block!important; padding:1rem; border:1px solid #e2e8f0;
+  border-radius:var(--panel-radius); background:#fff;
+}
+.v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns > * > h3 { margin:0 0 .8rem; font-size:1rem; }
+.v2-shared-layout > .calculator-result .calc-cost-groups { gap:.6rem; }
+.v2-shared-layout > .calculator-result .sheet-cost-table-group { overflow:hidden; border-radius:.65rem; }
+.v2-shared-layout > .calculator-result .sheet-cost-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+.v2-shared-layout > .calculator-result .sheet-cost-table th,
+.v2-shared-layout > .calculator-result .sheet-cost-table td { padding:.5rem .6rem; border-bottom:1px solid #e2e8f0; text-align:left; }
+.v2-shared-layout > .calculator-result .sheet-cost-table thead th { font-size:.7rem; color:#64748b; font-weight:650; }
+.v2-shared-layout > .calculator-result .sheet-cost-table .sheet-cost-table-amount { text-align:right; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums; }
+.v2-shared-layout > .calculator-result .sheet-cost-table-tariff { color:#64748b; }
+.v2-shared-layout > .calculator-result .calc-result-panel .detail-row,
+.v2-shared-layout > .calculator-result .calendar-result-panel .detail-row { padding:.55rem 0; }
+.v2-shared-layout > .calculator-result .markup-control { margin-top:1rem; min-width:0; }
+.v2-shared-layout > .calculator-result .markup-slider-row { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.v2-shared-layout > .calculator-result .markup-slider-row input[type="range"] { flex:1 1 7rem; min-width:4rem; }
+.v2-shared-layout > .calculator-result .markup-slider-row input[type="number"] { width:4.5rem; min-width:4rem; -moz-appearance:textfield; appearance:textfield; }
+.v2-shared-layout > .calculator-result .markup-slider-row input[type="number"]::-webkit-inner-spin-button,
+.v2-shared-layout > .calculator-result .markup-slider-row input[type="number"]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+/* The sidebar is the single visible point for client copying and price. Keep
+   original result controls in DOM for the existing adapter to invoke. */
+.v2-shared-layout > .calculator-result .copy-template-control { display:none; }
+.v2-shared-layout > .calculator-result .result-final { display:none; }
+.dark .v2-shared-layout .v2-shared-aside,
+.dark .v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns > * { background:#0f172a; border-color:#334155; }
+.dark .v2-shared-layout .v2-shared-summary { border-top-color:#334155; }
+.dark .v2-shared-layout > .calculator-result .sheet-cost-table td,
+.dark .v2-shared-layout > .calculator-result .sheet-cost-table th { border-color:#334155; }
+@media (max-width:80rem) {
+  .v2-shared-layout .v2-shared-main { grid-template-columns:minmax(0,1fr); }
+  .v2-shared-layout .v2-shared-aside { position:static; max-height:none; overflow:visible; }
+}
+@media (max-width:60rem) {
+  .v2-shared-layout > .calculator-result .admin-result-card > .admin-columns.unified-financial-columns { grid-template-columns:minmax(0,1fr); }
+}
+@media print {
+  .v2-shared-layout .v2-shared-aside { position:static; max-height:none; }
+}
+
+.v2-shared-layout .v2-purchase-copy[hidden] { display:none!important; }
+
+/* 2.5.28: concise product summary, same visual vocabulary as the sheet panel. */
+.v2-shared-aside .v2-product-selection { min-width:0; font-size:.82rem; }
+.v2-shared-aside .v2-product-selection > summary { cursor:pointer; color:#64748b; padding:.15rem 0 .6rem; }
+.v2-shared-aside .v2-product-selection dl { display:grid; gap:.45rem; margin:0; }
+.v2-shared-aside .v2-product-selection dl > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr); gap:.6rem; }
+.v2-shared-aside .v2-product-selection dt { color:#64748b; overflow-wrap:anywhere; }
+.v2-shared-aside .v2-product-selection dd { margin:0; text-align:right; font-weight:600; overflow-wrap:anywhere; }
+.dark .v2-shared-aside .v2-product-selection dt,.dark .v2-shared-aside .v2-product-selection > summary { color:#94a3b8; }
+
+/* 2.5.30: consistent top/bottom layout, including the calendar's legacy markup. */
+#view-calendar.v2-shared-layout .calendar-layout.v2-shared-main,
+.v2-shared-layout .calculator-layout.v2-shared-main {
+  display:grid !important;
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr) !important;
+  align-items:start !important;
+  gap:1rem !important;
+  width:100%;
+}
+#view-calendar.v2-shared-layout .v2-shared-aside,
+.v2-shared-layout .v2-shared-aside { width:100%; max-width:100%; box-sizing:border-box; }
+#view-calendar.v2-shared-layout .v2-shared-summary,
+.v2-shared-layout .v2-shared-summary { width:100%; max-width:100%; box-sizing:border-box; }
+#view-calendar.v2-shared-layout > #calendarResult,
+.v2-shared-layout > .calculator-result { width:100%; max-width:100%; min-width:0; box-sizing:border-box; }
+#view-calendar.v2-shared-layout > #calendarResult .admin-columns.unified-financial-columns,
+.v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns {
+  display:grid !important;
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr) !important;
+  align-items:start;
+  gap:1rem;
+  width:100%;
+}
+#view-calendar.v2-shared-layout > #calendarResult .admin-columns.unified-financial-columns > *,
+.v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns > * {
+  min-width:0; width:100%; box-sizing:border-box; display:block !important;
+  padding:1rem; border:1px solid #e2e8f0; border-radius:var(--panel-radius); background:#fff;
+}
+/* A single user-facing copy location: the summary actions. */
+.v2-shared-layout > .calculator-result .copy-template-control,
+.v2-shared-layout > .calculator-result [id$="CopyBtn"],
+.v2-shared-layout > .calculator-result .result-final { display:none !important; }
+.v2-shared-layout .v2-shared-summary .calendar-summary-actions,
+.v2-shared-layout .v2-shared-summary .calc-summary-actions { display:flex; flex-wrap:wrap; gap:.5rem; }
+.v2-shared-layout .v2-shared-summary .calendar-summary-actions > button,
+.v2-shared-layout .v2-shared-summary .calc-summary-actions > button { flex:1 1 8rem; }
+.v2-shared-layout .v2-shared-summary .calendar-summary-actions [hidden],
+.v2-shared-layout .v2-shared-summary .calc-summary-actions [hidden] { display:none !important; }
+/* Do not duplicate price and navigation inside admin details. */
+.v2-shared-layout > .calculator-result .admin-result-card > .result-head,
+.v2-shared-layout > .calculator-result .admin-result-card > .result-stats,
+.v2-shared-layout > .calculator-result .calc-result-tabs,
+.v2-shared-layout > .calculator-result .calendar-result-tabs { display:none !important; }
+#view-calendar.v2-shared-layout > #calendarResult .calendar-cost-groups { display:grid; gap:.6rem; }
+#view-calendar.v2-shared-layout > #calendarResult .calendar-cost-group { margin:0; }
+.v2-shared-layout > .calculator-result .sheet-cost-table-group { border:1px solid #e2e8f0; }
+.v2-shared-layout > .calculator-result .sheet-cost-table-title {
+  margin:0; padding:.65rem .8rem; background:#f8fafc; font-size:.85rem; font-weight:700;
+}
+.v2-shared-layout > .calculator-result .sheet-cost-table th:first-child { width:32%; }
+.v2-shared-layout > .calculator-result .sheet-cost-table th:last-child { text-align:right; }
+.v2-shared-layout > .calculator-result .markup-control { display:grid; gap:.55rem; padding:.75rem; border:1px solid #e2e8f0; border-radius:.7rem; }
+.v2-shared-layout > .calculator-result .markup-slider-row { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; }
+.v2-shared-layout > .calculator-result .markup-slider-row > .v2-number-stepper { flex:0 0 7.75rem; min-width:0; }
+.v2-shared-layout > .calculator-result .markup-slider-row input[type="range"] { flex:1 1 6rem; min-width:3.5rem; }
+.dark .v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns > *,
+.dark #view-calendar.v2-shared-layout > #calendarResult .admin-columns.unified-financial-columns > * { background:#0f172a; border-color:#334155; }
+.dark .v2-shared-layout > .calculator-result .sheet-cost-table-title { background:#172238; }
+@media (max-width:80rem) {
+ #view-calendar.v2-shared-layout .calendar-layout.v2-shared-main,
+ .v2-shared-layout .calculator-layout.v2-shared-main { grid-template-columns:minmax(0,1fr) !important; }
+ .v2-shared-layout .v2-shared-aside { position:static; max-height:none; overflow:visible; }
+}
+@media (max-width:60rem) {
+ #view-calendar.v2-shared-layout > #calendarResult .admin-columns.unified-financial-columns,
+ .v2-shared-layout > .calculator-result .admin-columns.unified-financial-columns { grid-template-columns:minmax(0,1fr) !important; }
+}

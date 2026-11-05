@@ -1,0 +1,22 @@
+Options -Indexes
+RewriteEngine On
+
+# Приватные каталоги приложения не должны отдаваться веб-сервером.
+RewriteRule ^(?:app|database|storage|tools|tests|docs|frontend)(?:/|$) - [F,L,NC]
+
+<FilesMatch "^(?:version\.json|README\.md|\.htaccess|\.gitignore)$">
+    Require all denied
+</FilesMatch>
+
+# Сжатие ответов: скрипты, стили и JSON уходят в 4–6 раз меньше.
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml
+</IfModule>
+
+# Файлы из assets/ подключаются с ?v=<версия>, поэтому их можно кэшировать надолго:
+# после обновления у адреса меняется версия, и браузер скачает новый файл.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(?:css|js|svg|png|jpe?g|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>

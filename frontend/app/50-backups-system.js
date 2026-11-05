@@ -1,0 +1,159 @@
+  async function loadBackups() {
+    try {
+      const data = await api('backup.list');
+      const root = $('#backupsTable');
+      const typeLabel = { manual:'Вручную', safety_backup:'Перед восстановлением', pre_update:'Перед обновлением', update:'Перед обновлением', uploaded:'Загружена из файла' };
+      root.innerHTML = data.backups.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Создана</th><th>Причина</th><th>Состав</th><th class="is-wide">Версия приложения и прайса</th><th class="is-num">Размер</th><th class="is-actions"><span class="config-visually-hidden">Действия</span></th></tr></thead><tbody>
+      ${data.backups.map(b => `<tr><td class="is-num">${escapeHtml(adminDateTime(b.created_at))}</td><td>${escapeHtml(typeLabel[b.backup_type] || b.backup_type)}</td><td>${b.backup_scope === 'full' ? 'Файлы и база' : 'Только база'}</td><td class="is-wide">${escapeHtml(b.app_version)}, редакция прайса № ${escapeHtml(b.config_version ?? '—')}${b.schema_version ? `, схема ${escapeHtml(b.schema_version)}` : ''}</td><td class="is-num">${prettyBytes(b.size_bytes)}</td><td class="is-actions"><div class="admin-row-actions"><a class="btn small secondary" href="api.php?action=backup.download&id=${b.id}">Скачать</a><button class="btn small secondary is-danger-text" data-restore="${b.id}">Восстановить</button></div></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="admin-empty"><strong>Резервных копий пока нет</strong><span>Создайте первую копию перед тем, как менять цены или обновлять систему.</span></div>';
+      $$('[data-restore]', root).forEach(b => b.addEventListener('click', () => restoreBackup(Number(b.dataset.restore))));
+    } catch (e) { flash(e.message, 'error'); }
+  }
+  async function createBackup() {
+    try { const d = await api('backup.create', { method:'POST', body:{} }); flash(`Резервная копия создана: ${d.backup.file_name}`); await loadBackups(); }
+    catch (e) { flash(e.message, 'error'); }
+  }
+  async function restoreBackup(id) {
+    if (!confirm('Восстановить эту резервную копию? Файлы приложения и база данных вернутся к состоянию на момент копии. Перед этим система сохранит копию текущего состояния.')) return;
+    try { await api('backup.restore', { method:'POST', body:{ id } }); flash('Резервная копия восстановлена.'); await refreshStatus(); await loadBackups(); }
+    catch (e) { flash(e.message, 'error'); }
+  }
+
+
+  function systemDetailRow(label, value, extra = '') {
+    return `<div class="system-detail-row"><dt>${escapeHtml(label)}</dt><dd><span>${escapeHtml(value ?? '—')}</span>${extra ? `<small>${escapeHtml(extra)}</small>` : ''}</dd></div>`;
+  }
+
+  function adminDateTime(value) {
+    const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    return m ? `${m[3]}.${m[2]}.${m[1]}, ${m[4]}:${m[5]}` : String(value || '—');
+  }
+
+  const AUDIT_LABELS = {
+    admin_login:'Вход администратора', admin_login_failed:'Неверный пароль администратора', admin_login_remembered:'Вход администратора по сохранённой сессии', admin_logout:'Выход администратора',
+    admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_restored:'Восстановлена резервная копия',
+    backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
+    config_draft_discarded:'Удалён черновик прайса', config_imported:'Импортирована конфигурация', config_published:'Опубликована редакция прайса', config_rollback:'Возврат к прежней редакции прайса',
+    favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
+    site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
+  };
+  const AUDIT_ACTORS = { admin:'Администратор', manager:'Менеджер', system:'Система' };
+
+  function systemCheckLabel(status) {
+    return status === 'ok' ? 'В порядке' : (status === 'warn' ? 'Внимание' : 'Ошибка');
+  }
+
+  async function loadSystemDiagnostics(showFlash = false) {
+    const button = $('#runSystemCheckBtn');
+    if (button) { button.disabled = true; button.textContent = 'Проверка…'; }
+    try {
+      const data = await api('system.diagnostics');
+      const d = data.diagnostics || {};
+      const o = d.overview || {};
+      const env = d.environment || {};
+      const db = d.database || {};
+      const storage = d.storage || {};
+      const sec = d.security || {};
+      const lastBackup = o.last_backup || null;
+      const lastRelease = o.last_release || null;
+
+      if ($('#systemVersionDetails')) $('#systemVersionDetails').innerHTML = [
+        systemDetailRow('Приложение', o.app_version || '—'),
+        systemDetailRow('Схема БД', String(o.schema_version ?? '—')),
+        systemDetailRow('Опубликованные настройки', o.config_active ? `Редакция № ${o.config_active}` : '—'),
+        systemDetailRow('Черновик настроек', o.config_draft ? `Редакция № ${o.config_draft}` : 'Нет', o.config_draft_created_at ? `Создан ${adminDateTime(o.config_draft_created_at)}` : ''),
+        systemDetailRow('Последний релиз', lastRelease?.version || '—', lastRelease?.installed_at ? `Установлен ${adminDateTime(lastRelease.installed_at)}` : ''),
+      ].join('');
+
+      if ($('#systemEnvironmentDetails')) $('#systemEnvironmentDetails').innerHTML = [
+        systemDetailRow('PHP', env.php_version || '—'),
+        systemDetailRow('SAPI', env.sapi || '—'),
+        systemDetailRow('Веб-сервер', env.server_software || '—'),
+        systemDetailRow('Часовой пояс', env.timezone || '—'),
+        systemDetailRow('memory_limit', env.memory_limit || '—'),
+        systemDetailRow('upload_max_filesize', env.upload_max_filesize || '—'),
+        systemDetailRow('post_max_size', env.post_max_size || '—'),
+        systemDetailRow('max_execution_time', env.max_execution_time || '—'),
+      ].join('');
+
+      if ($('#systemDatabaseDetails')) $('#systemDatabaseDetails').innerHTML = [
+        systemDetailRow('Состояние', 'Подключено'),
+        systemDetailRow('Сервер', db.server_version || db.driver || '—'),
+        systemDetailRow('База', db.name || '—'),
+        systemDetailRow('Префикс', db.prefix || '—'),
+        systemDetailRow('Размер', db.size_bytes == null ? '—' : prettyBytes(db.size_bytes)),
+        systemDetailRow('Миграции', String(db.migration_count ?? 0), db.last_migration ? `${db.last_migration.migration} · ${db.last_migration.applied_at}` : ''),
+      ].join('');
+
+      const paths = storage.paths || {};
+      if ($('#systemStorageDetails')) $('#systemStorageDetails').innerHTML = [
+        systemDetailRow('Свободно на диске', storage.disk_free_bytes == null ? '—' : prettyBytes(storage.disk_free_bytes)),
+        systemDetailRow('Резервные копии', `${storage.backup_count ?? 0} шт., ${prettyBytes(storage.backup_total_bytes || 0)}`, lastBackup ? `Последняя: ${adminDateTime(lastBackup.created_at)}` : 'Копий пока нет'),
+        ...Object.entries(paths).map(([path, meta]) => systemDetailRow(path, `${meta?.writable ? 'Запись доступна' : 'Нет доступа на запись'}, ${prettyBytes(meta?.size_bytes || 0)}`)),
+      ].join('');
+
+      if ($('#systemSecurityDetails')) $('#systemSecurityDetails').innerHTML = [
+        systemDetailRow('Доступ по паролю', sec.site_access_enabled ? 'Включён' : 'Выключен'),
+        systemDetailRow('Сессия администратора', `${sec.admin_session_hours ?? '—'} ч.`),
+        systemDetailRow('HTTPS', sec.https ? 'Включён' : 'Не определён'),
+        systemDetailRow('Блокировка установщика', sec.install_lock ? 'Включена' : 'Нет — установщик открыт'),
+      ].join('');
+
+      const checks = Array.isArray(d.checks) ? d.checks : [];
+      if ($('#systemChecks')) $('#systemChecks').innerHTML = checks.map(ch => `<div class="system-check-row is-${escapeHtml(ch.status || 'error')}"><span class="admin-status is-${escapeHtml(ch.status || 'error')}">${systemCheckLabel(ch.status)}</span><div><strong>${escapeHtml(ch.label || '')}</strong>${ch.hint ? `<small>${escapeHtml(ch.hint)}</small>` : ''}</div><span class="system-check-value">${escapeHtml(ch.value || '')}</span></div>`).join('') || '<div class="admin-empty">Нет данных проверки.</div>';
+      const errors = checks.filter(x => x.status === 'error').length;
+      const warns = checks.filter(x => x.status === 'warn').length;
+      const summary = $('#systemCheckSummary');
+      if (summary) {
+        summary.textContent = errors ? `Ошибок: ${errors}` : (warns ? `Предупреждений: ${warns}` : 'Всё в порядке');
+        summary.className = `admin-status ${errors ? 'is-error' : (warns ? 'is-warn' : 'is-ok')}`;
+      }
+
+      const recs = Array.isArray(d.recommendations) ? d.recommendations : [];
+      if ($('#systemRecommendations')) $('#systemRecommendations').innerHTML = recs.length ? `<section class="admin-card system-attention" aria-labelledby="systemAttentionTitle"><div class="admin-card-head"><h2 id="systemAttentionTitle">Требует внимания</h2></div><ul class="system-attention-list">${recs.map(r => `<li class="is-${escapeHtml(r.level || 'info')}">${escapeHtml(r.text || '')}</li>`).join('')}</ul></section>` : '';
+      if (showFlash) flash(errors ? `Проверка завершена: ${errors} ошибок.` : (warns ? `Проверка завершена: ${warns} предупреждений.` : 'Проверка системы завершена: всё в порядке.'), errors ? 'error' : 'success');
+    } catch (e) {
+      if (showFlash) flash(e.message, 'error');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = 'Проверить снова'; }
+    }
+  }
+
+  async function loadSystem() {
+    try {
+      const status = await api('status');
+      const s = status.system;
+      const accessEnabled = !!s.site_access?.enabled;
+      if ($('#siteAccessEnabled')) $('#siteAccessEnabled').checked = accessEnabled;
+      if ($('#siteAccessStatus')) {
+        $('#siteAccessStatus').textContent = accessEnabled ? 'Включён' : 'Выключен';
+        $('#siteAccessStatus').className = `admin-status ${accessEnabled ? 'is-ok' : 'is-archived'}`;
+      }
+      const b = s.branding || {};
+      if ($('#brandingTitle')) $('#brandingTitle').value = b.title || '';
+      if ($('#brandingSubtitle')) $('#brandingSubtitle').value = b.subtitle || '';
+      if ($('#brandingTheme')) $('#brandingTheme').value = b.theme || 'light';
+      if ($('#brandingAccent')) $('#brandingAccent').value = b.accent || 'blue';
+      document.documentElement.dataset.theme = b.theme || 'light';
+      document.documentElement.dataset.accent = b.accent || 'blue';
+      window.CalculatorV2Theme?.apply();
+      if ($('#faviconPreview')) $('#faviconPreview').innerHTML = b.favicon ? `<img src="${escapeHtml(b.favicon)}" alt="Favicon">` : 'C2';
+      await loadSystemDiagnostics(false);
+      const audit = await api('audit.list', { query:'limit=50' });
+      $('#auditList').innerHTML = audit.events.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Когда</th><th>Кто</th><th class="is-wide">Событие</th></tr></thead><tbody>${audit.events.map(e => `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td class="is-wide">${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
+    } catch (e) { flash(e.message, 'error'); }
+  }
+
+  async function refreshStatus() {
+    const data = await api('status');
+    state.csrf = data.csrf;
+    state.admin = !!data.access.is_admin;
+    state.adminAuthenticated = !!data.access.admin_authenticated;
+    state.system = data.system;
+    state.modules = data.modules;
+    await loadCopyTemplates(true);
+    $('#configVersionBadge').textContent = priceDateLabel(data.system.config_published_at);
+    applyAccess(); renderModules(data.modules); renderHomeDashboard();
+  }
+
+

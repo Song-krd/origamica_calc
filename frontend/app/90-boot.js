@@ -1,0 +1,303 @@
+  function clearAdminOverrides() {
+    state.sheetMarkupOverride = null;
+    state.notepadMarkupOverride = null;
+    state.brochureMarkupOverride = null;
+    state.calendarMarkupOverride = null;
+    state.filmMarkupOverride = null;
+    state.bannerMarkupOverride = null;
+    state.otherMarkupOverride = null;
+    state.stickerMarkupOverride = null;
+  }
+
+  function openModeSwitchModal() {
+    if (!state.adminAuthenticated) return;
+    $('#switchToManager')?.classList.toggle('active', !state.admin);
+    $('#switchToAdmin')?.classList.toggle('active', state.admin);
+    $('#modeSwitchModal')?.classList.remove('hidden');
+  }
+
+  async function switchAccessMode(mode) {
+    if (!state.adminAuthenticated) return;
+    try {
+      const data = await api('auth.switch_mode', { method:'POST', body:{ mode } });
+      state.admin = !!data.access?.is_admin;
+      state.adminAuthenticated = !!data.access?.admin_authenticated;
+      if (!state.admin) clearAdminOverrides();
+      $('#modeSwitchModal')?.classList.add('hidden');
+      applyAccess();
+      flash(state.admin ? 'Режим администратора включён.' : 'Режим менеджера включён. Вход администратора сохранён.');
+    } catch (e) {
+      flash(e.message, 'error');
+    }
+  }
+
+  function systemTab(tab) {
+    for (const panel of $$('[data-system-panel]')) panel.hidden = panel.dataset.systemPanel !== tab;
+    for (const btn of $$('[data-system-tab]')) btn.setAttribute('aria-pressed', String(btn.dataset.systemTab === tab));
+  }
+
+  function bind() {
+    bindHistory();
+    window.addEventListener('beforeunload', e => { if (configDirty()) { e.preventDefault(); e.returnValue = ''; } });
+    for (const btn of $$('[data-system-tab]')) btn.addEventListener('click', () => systemTab(btn.dataset.systemTab));
+    $('#view-home')?.addEventListener('click', event => {
+      const moduleButton = event.target.closest('[data-home-module]');
+      if (moduleButton) { openModuleById(moduleButton.dataset.homeModule); return; }
+      const viewButton = event.target.closest('[data-home-view]');
+      if (viewButton && state.admin) showView(viewButton.dataset.homeView);
+    });
+    $$('.nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+    $('#accessButton').addEventListener('click', async () => {
+      if (state.adminAuthenticated) {
+        try {
+          const data = await api('auth.logout', { method:'POST', body:{} });
+          state.admin = !!data.access?.is_admin;
+          state.adminAuthenticated = !!data.access?.admin_authenticated;
+          clearAdminOverrides();
+          applyAccess();
+          flash('Вы вышли из административного режима.');
+        } catch (e) { flash(e.message, 'error'); }
+      } else {
+        $('#adminModal').classList.remove('hidden'); $('#adminPassword').focus();
+      }
+    });
+    $('#modeSwitchButton')?.addEventListener('click', () => openModeSwitchModal());
+    $('#modeSwitchModalClose')?.addEventListener('click', () => $('#modeSwitchModal').classList.add('hidden'));
+    $('#modeSwitchModal')?.addEventListener('click', e => { if (e.target.id === 'modeSwitchModal') e.currentTarget.classList.add('hidden'); });
+    $('#switchToManager')?.addEventListener('click', () => switchAccessMode('manager'));
+    $('#switchToAdmin')?.addEventListener('click', () => switchAccessMode('admin'));
+    $('#adminLogoutButton')?.addEventListener('click', async () => {
+      try {
+        const data = await api('auth.logout', { method:'POST', body:{} });
+        state.admin = !!data.access?.is_admin;
+        state.adminAuthenticated = !!data.access?.admin_authenticated;
+        clearAdminOverrides();
+        $('#modeSwitchModal').classList.add('hidden');
+        applyAccess();
+        flash('Вы вышли из административного режима.');
+      } catch (e) { flash(e.message, 'error'); }
+    });
+    $('#adminModalClose').addEventListener('click', () => $('#adminModal').classList.add('hidden'));
+    $('#adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') e.currentTarget.classList.add('hidden'); });
+    $('#adminLoginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        await api('auth.login', { method:'POST', body:{ password:$('#adminPassword').value, remember: !!$('#adminRemember')?.checked } });
+        state.admin = true; state.adminAuthenticated = true; $('#adminPassword').value=''; $('#adminRemember').checked=false; $('#adminModal').classList.add('hidden'); applyAccess(); flash('Режим администратора включён.');
+      } catch (err) { flash(err.message, 'error'); }
+    });
+    $('#sheetBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#sheetCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateSheet(true); });
+    $('#sheetFormat')?.addEventListener('change', updateSheetFormat);
+    bindSheetWorkspace();
+
+    // Universal autosave-independent automatic pricing: all form changes trigger
+    // existing module scheduler. Calculations are performed on the PHP backend.
+    const autoSchedulers = {
+      notepad: scheduleNotepadRecalc, brochure: scheduleBrochureRecalc,
+      calendar: scheduleCalendarRecalc, film: scheduleFilmRecalc,
+      banner: scheduleBannerRecalc, other: scheduleOtherRecalc,
+      stickers: scheduleStickerRecalc,
+    };
+    Object.entries(autoSchedulers).forEach(([id, schedule]) => {
+      const form = document.getElementById(id + 'CalculatorForm');
+      if (!form) return;
+      form.addEventListener('input', event => {
+        if (event.target.matches('input[type="number"],input[type="text"],input[type="range"]')) schedule();
+      });
+      form.addEventListener('change', () => {
+        // Leaving a numeric input can emit change after its input event was already priced.
+        if (!window.CalculatorQuote.current(id)) schedule();
+      });
+    });
+    $('#notepadBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#notepadCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateNotepad(true); });
+    $('#notepadFormat')?.addEventListener('change', updateNotepadFormat);
+    ['#notepadQuantity','#notepadPages','#notepadWidth','#notepadHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleNotepadRecalc));
+    ['#notepadOrientation','#notepadBinding','#notepadCoverPaper','#notepadCoverPrint','#notepadCoverLamination','#notepadBlockPaper','#notepadBlockPrint'].forEach(sel => $(sel)?.addEventListener('change', scheduleNotepadRecalc));
+    $('#brochureBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#brochureCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateBrochure(true); });
+    $('#brochureFormat')?.addEventListener('change', updateBrochureFormat);
+    $('#brochureHasCover')?.addEventListener('change', updateBrochureCover);
+    $('#brochureBinding')?.addEventListener('change', () => { updateBrochureAssemblyVisibility(); scheduleBrochureRecalc(); });
+    $('#brochureAssemblyEnabled')?.addEventListener('change', scheduleBrochureRecalc);
+    ['#brochureQuantity','#brochureTotalPages','#brochureWidth','#brochureHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleBrochureRecalc));
+    ['#brochureBindingSide','#brochureBlockPaper','#brochureBlockPrint','#brochureBlockLamination','#brochureCoverPaper','#brochureCoverPrint','#brochureCoverLamination'].forEach(sel => $(sel)?.addEventListener('change', scheduleBrochureRecalc));
+    $('#calendarBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#calendarCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateCalendar(true); });
+    $('#calendarProductType')?.addEventListener('change', updateCalendarProductSections);
+    $('#calendarQuantity')?.addEventListener('input', scheduleCalendarRecalc);
+    $('#calendarQuarterlyBlockType')?.addEventListener('change', updateCalendarQuarterlyBlock);
+    $('#calendarMini3BlockType')?.addEventListener('change', updateCalendarMini3Block);
+    $('#calendarMini3BackingMode')?.addEventListener('change', updateCalendarMini3Backing);
+    $('#calendarFlipHasCover')?.addEventListener('change', updateCalendarFlipCover);
+    $('#calendarAssemblyEnabled')?.addEventListener('change', scheduleCalendarRecalc);
+    $('#filmBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#filmCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateFilm(true); });
+    $('#filmSupplierMode')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
+    $('#filmSupplier')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
+    $('#filmMaterial')?.addEventListener('change', () => { populateFilmQualities(); populateFilmLaminations(); updateFilmLakVisibility(); scheduleFilmRecalc(); });
+    $('#filmQuality')?.addEventListener('change', () => { updateFilmLakVisibility(); scheduleFilmRecalc(); });
+    ['#filmWidth','#filmHeight','#filmQuantity'].forEach(sel => $(sel)?.addEventListener('input', scheduleFilmRecalc));
+    ['#filmRezka','#filmLamination','#filmLakFolga'].forEach(sel => $(sel)?.addEventListener('change', scheduleFilmRecalc));
+    $('#bannerBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#bannerCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateBanner(true); });
+    $('#bannerSupplierMode')?.addEventListener('change', () => { updateBannerContext(); scheduleBannerRecalc(); });
+    $('#bannerSupplier')?.addEventListener('change', () => { updateBannerContext(); scheduleBannerRecalc(); });
+    $('#bannerMaterial')?.addEventListener('change', () => { populateBannerQualities(); scheduleBannerRecalc(); });
+    $('#bannerQuality')?.addEventListener('change', scheduleBannerRecalc);
+    ['#bannerWidth','#bannerHeight','#bannerQuantity','#bannerLuversStep','#bannerLuversManual'].forEach(sel => $(sel)?.addEventListener('input', scheduleBannerRecalc));
+    ['#bannerRezka','#bannerSkleyka'].forEach(sel => $(sel)?.addEventListener('change', scheduleBannerRecalc));
+    $$('.banner-prokleyka-side').forEach(el => el.addEventListener('change', scheduleBannerRecalc));
+    $('#bannerLuvers')?.addEventListener('change', () => { updateBannerLuversVisibility(); scheduleBannerRecalc(); });
+    $('#bannerLuversMode')?.addEventListener('change', () => { updateBannerLuversVisibility(); scheduleBannerRecalc(); });
+    $('#bannerProkleykaPerimeter')?.addEventListener('click', () => { const rows=$$('.banner-prokleyka-side'); const all=rows.length&&rows.every(x=>x.checked); rows.forEach(x=>x.checked=!all); scheduleBannerRecalc(); });
+    $('#otherBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#otherCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateOther(true); });
+    $('#otherSupplierMode')?.addEventListener('change', () => { updateOtherContext(); scheduleOtherRecalc(); });
+    $('#otherSupplier')?.addEventListener('change', () => { updateOtherContext(); scheduleOtherRecalc(); });
+    $('#otherMaterial')?.addEventListener('change', () => { populateOtherQualities(); scheduleOtherRecalc(); });
+    $('#otherQuality')?.addEventListener('change', scheduleOtherRecalc);
+    ['#otherWidth','#otherHeight','#otherQuantity'].forEach(sel => $(sel)?.addEventListener('input', scheduleOtherRecalc));
+    $('#otherRezka')?.addEventListener('change', scheduleOtherRecalc);
+    $('#stickersBackBtn')?.addEventListener('click', () => showView('home'));
+    $('#stickersCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateStickers(true); });
+    $('#stickersMaterial')?.addEventListener('change', () => { populateStickerQualities(); updateStickerExtraVisibility(); scheduleStickerRecalc(); });
+    $('#stickersQuality')?.addEventListener('change', () => { updateStickerExtraVisibility(); scheduleStickerRecalc(); });
+    $('#stickersMode')?.addEventListener('change', scheduleStickerRecalc);
+    ['#stickersArea','#stickersRequiredQuantity','#stickersWidth','#stickersHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleStickerRecalc));
+    ['#stickersExtraLamination','#stickersLakFolga'].forEach(sel => $(sel)?.addEventListener('change', scheduleStickerRecalc));
+    [
+      '#calendarQuarterlyHeaderPaper','#calendarQuarterlyHeaderPrint','#calendarQuarterlyHeaderLamination','#calendarQuarterlyBlockStock','#calendarQuarterlyBlockPricingMode','#calendarQuarterlyBlockPaper','#calendarQuarterlyBlockBackground','#calendarQuarterlyHanger',
+      '#calendarMini3HeaderPaper','#calendarMini3HeaderPrint','#calendarMini3HeaderLamination','#calendarMini3BackingPaper','#calendarMini3BackingPrint','#calendarMini3BackingLamination','#calendarMini3BlockStock','#calendarMini3BlockPricingMode','#calendarMini3BlockPaper','#calendarMini3Cursor',
+      '#calendarFlipBlockPaper','#calendarFlipCoverPaper','#calendarFlipCoverLamination'
+    ].forEach(sel => {
+      const el = $(sel); if (!el) return;
+      el.addEventListener(el.matches('input[type=number]') ? 'input' : 'change', scheduleCalendarRecalc);
+    });
+
+    $('#configEditorVersion').addEventListener('change', async () => {
+      state.configEditorData = null;
+      state.configEditorOriginal = null;
+      state.configEditorScope = '';
+      $('#configEditor').value=''; $('#configScope').innerHTML=''; $('#configSearch').value='';
+      $('#configStructuredEditor').innerHTML='<div class="result-empty"><strong>Загрузка конфигурации…</strong></div>';
+      await loadConfigDocument(true);
+      await loadConfigDiff();
+    });
+    $('#configScope').addEventListener('change', async () => { state.configEditorData=null; state.configEditorOriginal=null; $('#configSearch').value=''; await loadConfigDocument(); });
+    $('#configSearch').addEventListener('input', configApplySearch);
+    $('#loadConfigBtn').addEventListener('click', () => loadConfigDocument());
+    $('#reloadConflict').addEventListener('click', () => {
+      if (confirm('Загрузить сохранённый раздел и заменить правки этой вкладки?')) loadVersions();
+    });
+    $('#saveConfigBtn').addEventListener('click', saveConfigDocument);
+    $('#refreshConfigDiffBtn').addEventListener('click', async () => { $('#configDiffCard')?.classList.remove('hidden'); await loadConfigDiff(); $('#configDiffCard')?.scrollIntoView({behavior:'smooth',block:'start'}); });
+    $('#closeConfigDiffBtn')?.addEventListener('click', () => $('#configDiffCard')?.classList.add('hidden'));
+    $('#publishConfigBtn')?.addEventListener('click', () => { const draft=state.versions?.draft; if (draft) publishDraft(Number(draft.id)); else flash('Сначала создайте черновик.', 'error'); });
+    $$('[data-config-scope]').forEach(btn => btn.addEventListener('click', async () => {
+      const scope = btn.dataset.configScope || 'digital';
+      if (scope === state.configEditorScope) return;
+      if (configDirty() && !confirm('Перейти в другой раздел и сбросить несохранённые изменения?')) return;
+      $$('[data-config-scope]').forEach(x => x.classList.toggle('active', x === btn));
+      const select = $('#configScope'); if (select) select.value = scope;
+      state.configUiSection = CONFIG_UI_SECTIONS[scope]?.[0]?.[0] || '';
+      state.configEditorData=null; state.configEditorOriginal=null; $('#configSearch').value='';
+      await loadConfigDocument();
+    }));
+    $('#configEditor')?.addEventListener('change', () => {
+      if (!state.configEditorEditable) return;
+      try { state.configEditorData = JSON.parse($('#configEditor').value); renderStructuredConfig(); configMarkDirty(); }
+      catch (e) { flash('Некорректный JSON: ' + e.message, 'error'); }
+    });
+    $('#createBackupBtn').addEventListener('click', createBackup);
+    for (const input of $$('.admin-file input[type=file]')) input.addEventListener('change', () => {
+      const name = input.closest('.admin-file')?.querySelector('.admin-file-name');
+      if (!name) return;
+      const file = input.files?.[0];
+      name.textContent = file ? `${file.name} (${prettyBytes(file.size)})` : name.dataset.empty || '';
+      name.classList.toggle('has-file', !!file);
+    });
+    $('#runSystemCheckBtn')?.addEventListener('click', () => { systemTab('checks'); loadSystemDiagnostics(true); });
+    $('#backupRestoreUploadForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const file = $('#backupRestoreArchive')?.files?.[0];
+      if (!file) return;
+      if (!confirm(`Восстановить проект из архива ${file.name}? Файлы приложения и база данных будут заменены содержимым архива. Перед этим система сохранит копию текущего состояния.`)) return;
+      const fd = new FormData(); fd.append('backup', file);
+      const submit = e.currentTarget.querySelector('button[type=submit]');
+      if (submit) { submit.disabled = true; submit.textContent = 'Восстановление…'; }
+      try {
+        const d = await api('backup.restore_upload', { method:'POST', body:fd });
+        alert(`Восстановление завершено из ${d.restored?.file_name || file.name}. Страница будет перезагружена.`);
+        location.reload();
+      } catch (err) {
+        flash(err.message, 'error');
+        if (submit) { submit.disabled = false; submit.textContent = 'Восстановить'; }
+      }
+    });
+    $('#updateForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const file = $('#updatePackage').files[0]; if (!file) return;
+      if (!confirm(`Установить пакет ${file.name}? Перед установкой система создаст резервную копию.`)) return;
+      const fd = new FormData(); fd.append('package', file);
+      try { const d = await api('update.apply', { method:'POST', body:fd }); flash(`Обновление до ${d.update.version} установлено.`); setTimeout(() => location.reload(), 900); }
+      catch (err) { flash(err.message, 'error'); }
+    });
+    $('#siteAccessForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const fd = new FormData(form);
+      const body = Object.fromEntries(fd.entries());
+      body.enabled = !!$('#siteAccessEnabled')?.checked;
+      try {
+        await api('system.save_access', { method:'POST', body });
+        form.querySelector('input[name=password]').value='';
+        form.querySelector('input[name=password_confirm]').value='';
+        flash(body.enabled ? 'Защита калькулятора включена.' : 'Защита калькулятора выключена.');
+        await loadSystem();
+      } catch (err) { flash(err.message, 'error'); }
+    });
+    $('#brandingTheme')?.addEventListener('change', e => {
+      document.documentElement.dataset.theme = e.currentTarget.value || 'light';
+      window.CalculatorV2Theme?.apply();
+    });
+    $('#brandingAccent')?.addEventListener('change', e => {
+      document.documentElement.dataset.accent = e.currentTarget.value || 'blue';
+      window.CalculatorV2Theme?.apply();
+    });
+
+    $('#brandingForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+      try {
+        await api('system.save_branding', { method:'POST', body });
+        flash('Оформление сохранено. Страница будет обновлена.');
+        window.setTimeout(()=>location.reload(), 650);
+      } catch (err) { flash(err.message, 'error'); }
+    });
+    $('#faviconInput')?.addEventListener('change', async e => {
+      const file=e.currentTarget.files?.[0]; if(!file) return;
+      const fd=new FormData(); fd.append('favicon',file);
+      try { await api('system.upload_favicon',{method:'POST',body:fd}); flash('Favicon обновлён.'); window.setTimeout(()=>location.reload(),650); }
+      catch(err){ flash(err.message,'error'); }
+      finally { e.currentTarget.value=''; }
+    });
+    $('#removeFaviconBtn')?.addEventListener('click', async () => {
+      try { await api('system.remove_favicon',{method:'POST',body:{}}); flash('Favicon удалён.'); window.setTimeout(()=>location.reload(),650); }
+      catch(err){ flash(err.message,'error'); }
+    });
+    $('#passwordForm').addEventListener('submit', async e => {
+      e.preventDefault(); const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+      try { await api('system.change_admin_password', { method:'POST', body }); e.currentTarget.reset(); flash('Пароль администратора изменён.'); }
+      catch (err) { flash(err.message, 'error'); }
+    });
+  }
+
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    bind();
+    try { await refreshStatus(); if (new URLSearchParams(location.search).get('installed') === '1') flash('Установка завершена. Импортирована первая версия конфигурации.'); }
+    catch (e) { flash(e.message, 'error'); }
+  });
+})();

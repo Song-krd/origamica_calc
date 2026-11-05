@@ -1,0 +1,800 @@
+{
+  "PRINTABLE_AREA": {
+    "width": 312,
+    "height": 440,
+    "unit": "mm",
+    "bleed": 2
+  },
+  "version": "1.0.1",
+  "TAX_RATE": 0.07,
+  "SERVICES": {
+    "PRODUCT_FORMATS": {
+      "A3": {
+        "pieces": 1,
+        "minQuantity": 1,
+        "width": 297,
+        "height": 420,
+        "unit": "mm",
+        "modules": [
+          "sheet",
+          "notepad"
+        ],
+        "defaultPaperType": "Мелованная 150г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "A4": {
+        "pieces": 2,
+        "minQuantity": 2,
+        "width": 210,
+        "height": 297,
+        "unit": "mm",
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "defaultPaperType": "Мелованная 115г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "A5": {
+        "pieces": 4,
+        "minQuantity": 12,
+        "width": 148,
+        "height": 210,
+        "unit": "mm",
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "defaultPaperType": "Мелованная 115г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "A6": {
+        "pieces": 8,
+        "minQuantity": 40,
+        "width": 105,
+        "height": 148,
+        "unit": "mm",
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "defaultPaperType": "Мелованная 200г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "A7": {
+        "pieces": 16,
+        "minQuantity": 64,
+        "width": 74,
+        "height": 105,
+        "unit": "mm",
+        "modules": [
+          "sheet",
+          "notepad"
+        ],
+        "defaultPaperType": "Мелованная 200г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "Визитка": {
+        "pieces": 24,
+        "minQuantity": 24,
+        "width": 90,
+        "height": 50,
+        "unit": "mm",
+        "modules": [
+          "sheet"
+        ],
+        "defaultPaperType": "Мелованная 300г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "Евро": {
+        "pieces": 6,
+        "minQuantity": 30,
+        "width": 99,
+        "height": 210,
+        "unit": "mm",
+        "modules": [
+          "sheet"
+        ],
+        "defaultPaperType": "Мелованная 115г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "Квадрат 200×200": {
+        "pieces": 1,
+        "minQuantity": 1,
+        "width": 200,
+        "height": 200,
+        "unit": "mm",
+        "modules": [
+          "brochure"
+        ],
+        "defaultPaperType": "Мелованная 150г",
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      },
+      "Кастомный": {
+        "pieces": null,
+        "minQuantity": 1,
+        "width": null,
+        "height": null,
+        "unit": "mm",
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "defaultPaperType": null,
+        "allowedPaperTypes": [
+          "Офсетная 80г",
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г",
+          "Мелованная 300г",
+          "DNS 300г",
+          "ColorCopy 160г",
+          "Лён",
+          "Крафт",
+          "Пёрл",
+          "ТачПепер",
+          "Верже",
+          "Самоклейка",
+          "Пластик",
+          "Полиэстер"
+        ]
+      }
+    },
+    "POST_PROCESSING": {
+      "Ламинация софт тач": {
+        "price": 80,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Ламинация глянец (30 мкм)": {
+        "price": 50,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Ламинация матовая (30 мкм)": {
+        "price": 50,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Ламинация матовая (150 мкм)": {
+        "price": 130,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Пак. ламинация глянец (30 мкм)": {
+        "price": 35,
+        "modules": [
+          "sheet"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Пак. ламинация матовая (150 мкм)": {
+        "price": 70,
+        "modules": [
+          "sheet"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Пак. ламинация матовая (150 мкм) А3": {
+        "price": 130,
+        "modules": [
+          "sheet"
+        ],
+        "type": "per_sheet",
+        "unit": "лист",
+        "group": "lamination"
+      },
+      "Люверс": {
+        "price": 5,
+        "modules": [
+          "sheet",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "inputRequired": true,
+        "defaultPerPiece": 1,
+        "unit": "шт",
+        "maxPerPiece": 10
+      },
+      "Биговка": {
+        "price": 1,
+        "modules": [
+          "sheet",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "inputRequired": true,
+        "defaultPerPiece": 1,
+        "unit": "шт",
+        "maxPerPiece": 4
+      },
+      "Отверстие": {
+        "price": 0.5,
+        "modules": [
+          "sheet",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "inputRequired": true,
+        "defaultPerPiece": 1,
+        "unit": "шт",
+        "maxPerPiece": 4
+      },
+      "Перфорация": {
+        "price": 0.5,
+        "modules": [
+          "sheet",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "inputRequired": true,
+        "defaultPerPiece": 1,
+        "unit": "шт",
+        "maxPerPiece": 2
+      },
+      "Нумерация": {
+        "price": 0.5,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "inputRequired": true,
+        "defaultPerPiece": 1,
+        "unit": "стр",
+        "maxPerPiece": 1
+      },
+      "Клеевая точка": {
+        "price": 5,
+        "modules": [
+          "sheet",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "inputRequired": true,
+        "defaultPerPiece": 1,
+        "unit": "шт",
+        "maxPerPiece": 10
+      },
+      "Скругление углов": {
+        "price": 1,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_corner",
+        "inputRequired": true,
+        "defaultCorners": 4,
+        "unit": "угол",
+        "maxCorners": 4
+      },
+      "Пружина пластиковая": {
+        "price": 15,
+        "modules": [
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "unit": "шт"
+      },
+      "Пружина металлическая": {
+        "price": 35,
+        "modules": [
+          "notepad",
+          "brochure"
+        ],
+        "type": "per_piece",
+        "unit": "шт"
+      },
+      "Скоба (брошюровка)": {
+        "price": 4,
+        "modules": [
+          "brochure"
+        ],
+        "type": "per_piece",
+        "unit": "экз"
+      }
+    },
+    "LOGISTICS": {
+      "Доставка": {
+        "price": 500,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "fixed",
+        "unit": "заказ"
+      },
+      "Дизайн-макет": {
+        "price": 1000,
+        "modules": [
+          "sheet",
+          "notepad",
+          "brochure"
+        ],
+        "type": "fixed",
+        "unit": "заказ"
+      }
+    }
+  },
+  "PRINT_PRICES": {
+    "4+0": {
+      "0-10": 45,
+      "10-50": 40,
+      "50-100": 35,
+      "100-200": 35,
+      ">200": 35
+    },
+    "4+4": {
+      "0-10": 60,
+      "10-50": 55,
+      "50-100": 50,
+      "100-200": 50,
+      ">200": 50
+    }
+  },
+  "PRINT_COEFFICIENTS": {
+    "1+0": 0.8,
+    "1+1": 0.8,
+    "0+0": 0
+  },
+  "PAPER_TYPES": {
+    "Офсетная 80г": 6,
+    "Мелованная 115г": 7,
+    "Мелованная 150г": 10,
+    "Мелованная 200г": 12,
+    "Мелованная 300г": 20,
+    "DNS 300г": 40,
+    "ColorCopy 160г": 22,
+    "Лён": 85,
+    "Крафт": 85,
+    "Пёрл": 130,
+    "ТачПепер": 200,
+    "Верже": 65,
+    "Самоклейка": 65,
+    "Пластик": 210,
+    "Полиэстер": 200
+  },
+  "CALENDAR": {
+    "assemblyMarkup": 0.15,
+    "miniQuarterly": {
+      "title": "Квартальный календарь Мини — 3 блока",
+      "header": {
+        "width": 210,
+        "height": 297
+      },
+      "adFields": [
+        {
+          "name": "Рекламное поле 1",
+          "width": 210,
+          "height": 297
+        },
+        {
+          "name": "Рекламное поле 2",
+          "width": 210,
+          "height": 297
+        },
+        {
+          "name": "Рекламное поле 3",
+          "width": 200,
+          "height": 297
+        }
+      ],
+      "blankBacking": {
+        "width": 155,
+        "height": 297
+      },
+      "standardBlocks": {
+        "cost": 65,
+        "markup": 0.5,
+        "purchaseStep": 50,
+        "blocksPerSet": 3,
+        "blockWidth": 297,
+        "blockHeight": 145
+      },
+      "individualBlocks": {
+        "blocksPerCalendar": 3,
+        "sheetsPerBlock": 12,
+        "width": 297,
+        "height": 145,
+        "printType": "4+0",
+        "piecesPerSheetByBackground": {
+          "white": 3,
+          "filled": 2
+        },
+        "allowedPaperTypes": [
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г"
+        ]
+      },
+      "components": {
+        "cursor": {
+          "price": 10,
+          "quantityPerCalendar": 1
+        },
+        "spring": {
+          "cost": 15,
+          "markup": 0.5,
+          "quantityPerCalendar": 3
+        },
+        "eyelet": {
+          "cost": 5,
+          "markup": 0.5,
+          "quantityPerCalendar": 1
+        },
+        "rigel": {
+          "price": 15,
+          "quantityPerCalendar": 1
+        }
+      }
+    },
+    "miniThreeInOne": {
+      "title": "Календарь Мини 3 в одном",
+      "header": {
+        "width": 210,
+        "height": 297
+      },
+      "backing": {
+        "ad": {
+          "width": 297,
+          "height": 265
+        },
+        "blank": {
+          "width": 297,
+          "height": 210
+        }
+      },
+      "standardBlocks": {
+        "cost": 0,
+        "markup": 0.5,
+        "purchaseStep": 50,
+        "pagesPerSet": 12,
+        "width": 297,
+        "height": 207
+      },
+      "individualBlocks": {
+        "pagesPerCalendar": 12,
+        "width": 297,
+        "height": 207,
+        "printType": "4+0",
+        "piecesPerSheet": 2,
+        "allowedPaperTypes": [
+          "Мелованная 115г",
+          "Мелованная 150г",
+          "Мелованная 200г"
+        ]
+      },
+      "components": {
+        "cursor": {
+          "price": 10,
+          "quantityPerCalendar": 1
+        },
+        "spring": {
+          "cost": 15,
+          "markup": 0.5,
+          "quantityPerCalendar": 1
+        },
+        "eyelet": {
+          "cost": 5,
+          "markup": 0.5,
+          "quantityPerCalendar": 1
+        }
+      }
+    },
+    "flipA3": {
+      "title": "Перекидной календарь А3 с ригелем",
+      "width": 297,
+      "height": 420,
+      "printType": "4+0",
+      "blockSheetsPerCalendar": 12,
+      "coverSheetsPerCalendar": 1,
+      "components": {
+        "spring": {
+          "cost": 15,
+          "markup": 0.5,
+          "quantityPerCalendar": 1
+        },
+        "rigel": {
+          "price": 15,
+          "quantityPerCalendar": 1
+        }
+      }
+    }
+  },
+  "MARKUP_THRESHOLDS": [
+    {
+      "max": 500,
+      "markup": 0.99
+    },
+    {
+      "max": 1000,
+      "markup": 0.9
+    },
+    {
+      "max": 3000,
+      "markup": 0.8
+    },
+    {
+      "max": 5000,
+      "markup": 0.65
+    },
+    {
+      "max": 8000,
+      "markup": 0.6
+    },
+    {
+      "max": 10000,
+      "markup": 0.5
+    },
+    {
+      "max": null,
+      "markup": 0.3
+    }
+  ],
+  "PRODUCTION_TIMES": {
+    "sheet": {
+      "base": [
+        2,
+        3
+      ],
+      "lamination": [
+        3,
+        4
+      ],
+      "small": [
+        3,
+        4
+      ],
+      "large": [
+        4,
+        5
+      ],
+      "smallLimit": 100,
+      "growthStart": 200,
+      "growthStep": 100,
+      "operations": [
+        "Люверс",
+        "Биговка",
+        "Отверстие",
+        "Перфорация",
+        "Нумерация",
+        "Клеевая точка",
+        "Скругление углов"
+      ]
+    },
+    "notepad": {
+      "base": [
+        2,
+        3
+      ],
+      "lamination": [
+        3,
+        4
+      ],
+      "small": [
+        3,
+        4
+      ],
+      "large": [
+        4,
+        5
+      ],
+      "smallLimit": 100,
+      "growthStart": 200,
+      "growthStep": 100,
+      "operations": [
+        "Люверс",
+        "Биговка",
+        "Отверстие",
+        "Перфорация",
+        "Нумерация",
+        "Клеевая точка",
+        "Скругление углов"
+      ]
+    },
+    "brochure": {
+      "base": [
+        2,
+        3
+      ],
+      "lamination": [
+        3,
+        4
+      ],
+      "small": [
+        3,
+        4
+      ],
+      "large": [
+        4,
+        5
+      ],
+      "smallLimit": 100,
+      "growthStart": 200,
+      "growthStep": 100,
+      "operations": [
+        "Люверс",
+        "Биговка",
+        "Отверстие",
+        "Перфорация",
+        "Нумерация",
+        "Клеевая точка",
+        "Скругление углов"
+      ]
+    },
+    "calendar": {
+      "base": [
+        2,
+        3
+      ],
+      "lamination": [
+        3,
+        4
+      ]
+    }
+  }
+}

@@ -1,0 +1,1317 @@
+{
+  "version": "0.9.8-stickers",
+  "ui": {
+    "title": "Калькулятор широкоформатной печати",
+    "active_modules": [
+      "plenka",
+      "banner",
+      "other",
+      "stickers"
+    ],
+    "modules": {
+      "plenka": {
+        "name": "Плёнка",
+        "icon": "🖨️",
+        "container_id": "film-calculator",
+        "class_name": "FilmModule",
+        "script": "assets/calc/shirka/modules/film-module.js",
+        "enabled": true
+      },
+      "banner": {
+        "name": "Баннеры",
+        "icon": "🧱",
+        "container_id": "banner-calculator",
+        "class_name": "BannerModule",
+        "script": "assets/calc/shirka/modules/banner-module.js",
+        "enabled": true
+      },
+      "other": {
+        "name": "Прочее",
+        "icon": "📦",
+        "container_id": "other-calculator",
+        "class_name": "OtherModule",
+        "script": "assets/calc/shirka/modules/other-module.js",
+        "enabled": true
+      },
+      "stickers": {
+        "name": "Стикеры",
+        "icon": "🏷️",
+        "container_id": "stickers-calculator",
+        "class_name": "StickerModule",
+        "script": "assets/calc/shirka/modules/sticker-module.js",
+        "enabled": true
+      }
+    },
+    "supplier_modes": [
+      {
+        "id": "auto_cheapest",
+        "label": "Авто: приоритет → цена"
+      },
+      {
+        "id": "auto_fastest",
+        "label": "Авто: приоритет → срок"
+      },
+      {
+        "id": "compare",
+        "label": "Сравнить варианты"
+      },
+      {
+        "id": "manual",
+        "label": "Выбрать поставщика"
+      }
+    ],
+    "sections": {
+      "main": "Основные параметры",
+      "material": "Материал и поставщик",
+      "postpress": "Постобработка",
+      "result": "Расчёт"
+    },
+    "fields": {
+      "supplier_mode": "Подбор поставщика",
+      "supplier": "Поставщик",
+      "material": "Материал",
+      "quality": "Качество / технология печати",
+      "width": "Ширина, мм",
+      "height": "Высота, мм",
+      "quantity": "Количество, шт",
+      "laminaciya": "Ламинация",
+      "rezka_pryamaya": "Резка в размер",
+      "prokleyka": "Проклейка края",
+      "luvers": "Люверсы",
+      "luvers_step": "Шаг люверсов, мм",
+      "luvers_manual": "Люверсы вручную, шт",
+      "skleyka_image": "Склейка по изображению",
+      "sticker_area": "Площадь печати, м²",
+      "sticker_width": "Ширина стикера, мм",
+      "sticker_height": "Высота стикера, мм"
+    },
+    "help": {
+      "supplier_mode": "В автоматическом режиме калькулятор проверяет все активные предложения М2 и Диас по выбранному материалу.",
+      "dimensions": "Размер готового изделия без технических припусков, подворотов и запасов под люверсы.",
+      "admin": "В клиентском режиме поставщики и техническая детализация скрыты. Полная детализация видна после входа администратора."
+    },
+    "empty_options": {
+      "supplier": "Выберите поставщика",
+      "material": "Выберите материал",
+      "quality": "Выберите качество",
+      "laminaciya": "Без ламинации"
+    }
+  },
+  "calculation": {
+    "currency": "₽",
+    "cost_round_step": 5,
+    "selling_round_step": 50,
+    "round_step": 50,
+    "tax_rate": 0.07,
+    "markup_thresholds": [
+      {
+        "max": 500,
+        "markup": 0.99
+      },
+      {
+        "max": 1000,
+        "markup": 0.9
+      },
+      {
+        "max": 3000,
+        "markup": 0.8
+      },
+      {
+        "max": 5000,
+        "markup": 0.65
+      },
+      {
+        "max": 8000,
+        "markup": 0.6
+      },
+      {
+        "max": 10000,
+        "markup": 0.5
+      },
+      {
+        "max": null,
+        "markup": 0.3
+      }
+    ],
+    "markup_slider": {
+      "min": 0,
+      "max": 150,
+      "step": 1
+    },
+    "default_width_mm": 1000,
+    "default_height_mm": 1000,
+    "default_quantity": 1,
+    "min_width_mm": 1,
+    "min_height_mm": 1,
+    "max_width_mm": 100000,
+    "max_height_mm": 100000,
+    "max_quantity": 10000
+  },
+  "suppliers": {
+    "print_dias": {
+      "name": "Диас",
+      "short_name": "Диас",
+      "enabled": true,
+      "priority": 20,
+      "default_lead_time_days": 2,
+      "margin_percent": 0,
+      "comment": "Поставщик Диас"
+    },
+    "print_m2": {
+      "name": "М2",
+      "short_name": "М2",
+      "enabled": true,
+      "priority": 10,
+      "default_lead_time_days": 3,
+      "margin_percent": 0,
+      "comment": "Поставщик М2"
+    },
+    "print_altair": {
+      "name": "Альтаир",
+      "short_name": "Альтаир",
+      "enabled": true,
+      "priority": 30,
+      "default_lead_time_days": 3,
+      "margin_percent": 0,
+      "comment": "Поставщик Альтаир"
+    }
+  },
+  "operations": {
+    "laminaciya": {
+      "name": "Ламинация",
+      "unit": "м²",
+      "input_type": "select",
+      "module": [
+        "plenka"
+      ]
+    },
+    "luvers": {
+      "name": "Люверсы",
+      "unit": "шт.",
+      "input_type": "checkbox_number",
+      "module": [
+        "banner"
+      ]
+    },
+    "prokleyka": {
+      "name": "Проклейка края",
+      "unit": "м/п",
+      "input_type": "checkbox_sides",
+      "module": [
+        "banner"
+      ]
+    },
+    "rezka_pryamaya": {
+      "name": "Резка в размер",
+      "unit": "м/п",
+      "input_type": "checkbox",
+      "module": [
+        "plenka",
+        "banner",
+        "other"
+      ]
+    },
+    "skleyka_image": {
+      "name": "Склейка по изображению",
+      "unit": "м/п",
+      "input_type": "checkbox",
+      "module": [
+        "banner"
+      ]
+    },
+    "lak_folga": {
+      "name": "Лак / фольга",
+      "unit": "м²",
+      "input_type": "checkbox",
+      "module": [
+        "plenka"
+      ]
+    }
+  },
+  "price_profiles": {
+    "plenka_default": {
+      "laminaciya": {
+        "mat_gloss": {
+          "name": "Мат/глянец",
+          "variants": [
+            {
+              "supplier_id": "print_dias",
+              "name": "Диас: ламинация мат/глянец",
+              "price_m2": 600,
+              "roll_width_source": "print_layout"
+            },
+            {
+              "supplier_id": "print_m2",
+              "name": "М2: ламинация мат/глянец Китай 80 мкм",
+              "price_m2": 310,
+              "roll_widths": [
+                1070,
+                1270,
+                1370,
+                1520
+              ],
+              "offer_codes": [
+                "m2_plenka_white_china",
+                "m2_plenka_clear_china"
+              ]
+            },
+            {
+              "supplier_id": "print_m2",
+              "name": "М2: ламинация мат/глянец Европа 80 мкм",
+              "price_m2": 480,
+              "roll_widths": [
+                1050,
+                1260,
+                1370,
+                1600
+              ],
+              "offer_codes": [
+                "m2_plenka_white",
+                "m2_plenka_clear"
+              ]
+            }
+          ]
+        },
+        "floor": {
+          "name": "Напольная",
+          "variants": [
+            {
+              "supplier_id": "print_m2",
+              "name": "М2: напольная ламинация 200 мкм, песок",
+              "price_m2": 750,
+              "roll_widths": [
+                1370
+              ]
+            }
+          ]
+        }
+      },
+      "rezka_pryamaya": {
+        "perimeter_base": "production",
+        "price_by_supplier": {
+          "print_dias": 10,
+          "print_m2": 10,
+          "print_altair": 10
+        }
+      },
+      "lak_folga": {
+        "price_by_supplier": {
+          "print_dias": 1000
+        }
+      }
+    },
+    "other_default": {
+      "laminaciya": {},
+      "rezka_pryamaya": {
+        "perimeter_base": "production",
+        "price_by_supplier": {
+          "print_dias": 10,
+          "print_m2": 10,
+          "print_altair": 10
+        }
+      }
+    },
+    "stickers_default": {},
+    "banner_m2": {
+      "prokleyka": {
+        "reserve_mm": 0,
+        "affects_layout": false,
+        "price_by_supplier": {
+          "print_dias": 80,
+          "print_m2": 70,
+          "print_altair": 50
+        }
+      },
+      "skleyka_image": {
+        "price_by_supplier": {
+          "print_dias": 100,
+          "print_m2": 130,
+          "print_altair": 0
+        }
+      },
+      "luvers": {
+        "default_step_mm": 300,
+        "reserve_mm": 0,
+        "affects_layout": false,
+        "edge_offset_mm": 0,
+        "price_by_supplier": {
+          "print_dias": 12,
+          "print_m2": 15,
+          "print_altair": 15
+        }
+      },
+      "rezka_pryamaya": {
+        "perimeter_base": "order",
+        "price_by_supplier": {
+          "print_dias": 10,
+          "print_m2": 10,
+          "print_altair": 10
+        }
+      }
+    }
+  },
+  "modules": {
+    "plenka": {
+      "id": "plenka",
+      "container_id": "film-calculator",
+      "result_container_id": "resultDetails",
+      "price_profile": "plenka_default",
+      "postprocessing_sides": [
+        {
+          "id": "top",
+          "label": "Верх"
+        },
+        {
+          "id": "right",
+          "label": "Право"
+        },
+        {
+          "id": "bottom",
+          "label": "Низ"
+        },
+        {
+          "id": "left",
+          "label": "Лево"
+        }
+      ],
+      "name": "Печать на плёнке",
+      "icon": "🖨️",
+      "quality_labels": {
+        "interior": "Интерьерная",
+        "uv": "УФ печать",
+        "uv_white": "УФ белым",
+        "uv_cmyk_white": "УФ CMYK + белый",
+        "wideformat": "Широкоформатная"
+      },
+      "defaults": {
+        "quantity": 1,
+        "supplier_mode": "auto_cheapest"
+      },
+      "materials": {
+        "plenka_white": {
+          "name": "Белая",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_plenka_white",
+              "name": "Белая",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1060,
+                  1270,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 160,
+                "price_m2": {
+                  "interior": 420,
+                  "uv": 850
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_white",
+              "name": "Белая",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1050,
+                  1260,
+                  1370,
+                  1600
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 320,
+                "price_m2": {
+                  "interior": 590,
+                  "wideformat": 472,
+                  "uv": 1050
+                }
+              }
+            }
+          ]
+        },
+        "plenka_white_china": {
+          "name": "Белая Китай",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_white_china",
+              "name": "Белая Китай",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1070,
+                  1270,
+                  1370,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 130,
+                "price_m2": {
+                  "interior": 470,
+                  "wideformat": 376,
+                  "uv": 950
+                },
+                "waste_price_m2_by_quality": {
+                  "uv": 290
+                }
+              }
+            }
+          ]
+        },
+        "plenka_clear": {
+          "name": "Прозрачная",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_plenka_clear",
+              "name": "Прозрачная",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1270
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 250,
+                "price_m2": {
+                  "interior": 510,
+                  "uv_white": 1100,
+                  "uv_cmyk_white": 1700
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_clear",
+              "name": "Прозрачная",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1050,
+                  1260,
+                  1370,
+                  1600
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 320,
+                "price_m2": {
+                  "interior": 590,
+                  "wideformat": 472,
+                  "uv_cmyk_white": 1050
+                }
+              }
+            }
+          ]
+        },
+        "plenka_clear_matte": {
+          "name": "Прозрачная матовая",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_plenka_clear_matte",
+              "name": "Прозрачная матовая",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1270
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 250,
+                "price_m2": {
+                  "interior": 510,
+                  "uv_white": 1100,
+                  "uv_cmyk_white": 1700
+                }
+              }
+            }
+          ]
+        },
+        "plenka_clear_china": {
+          "name": "Прозрачная Китай",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_clear_china",
+              "name": "Прозрачная Китай",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1070,
+                  1270,
+                  1370,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 130,
+                "price_m2": {
+                  "interior": 470,
+                  "wideformat": 376,
+                  "uv_cmyk_white": 950
+                },
+                "waste_price_m2_by_quality": {
+                  "uv_cmyk_white": 290
+                }
+              }
+            }
+          ]
+        },
+        "plenka_perforated": {
+          "name": "Перфорированная",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_plenka_perforated",
+              "name": "Перфорированная",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 250,
+                "price_m2": {
+                  "interior": 550,
+                  "uv": 850
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_perforated",
+              "name": "Перфорированная",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  980,
+                  1370,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 290,
+                "price_m2": {
+                  "interior": 570,
+                  "wideformat": 456
+                }
+              }
+            }
+          ]
+        },
+        "plenka_blackout": {
+          "name": "Блэкаут",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_blackout",
+              "name": "Блэкаут",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1050,
+                  1270,
+                  1370,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 170,
+                "price_m2": {
+                  "interior": 550,
+                  "wideformat": 440,
+                  "uv": 1100
+                }
+              }
+            }
+          ]
+        },
+        "plenka_metallic": {
+          "name": "Золото / Серебро",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_plenka_metallic",
+              "name": "Золото / Серебро",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1000
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 610,
+                "price_m2": {
+                  "interior": 1020,
+                  "wideformat": 816
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "banner": {
+      "id": "banner",
+      "container_id": "banner-calculator",
+      "result_container_id": "resultDetails",
+      "price_profile": "banner_m2",
+      "postprocessing_sides": [
+        {
+          "id": "top",
+          "label": "Верх"
+        },
+        {
+          "id": "right",
+          "label": "Право"
+        },
+        {
+          "id": "bottom",
+          "label": "Низ"
+        },
+        {
+          "id": "left",
+          "label": "Лево"
+        }
+      ],
+      "name": "Печать на баннере",
+      "icon": "🧱",
+      "quality_labels": {
+        "interior": "Интерьерная",
+        "uv": "УФ печать",
+        "wideformat": "Широкоформатная"
+      },
+      "defaults": {
+        "quantity": 1,
+        "supplier_mode": "auto_cheapest",
+        "quality_id": "interior",
+        "luvers_step_mm": 300
+      },
+      "materials": {
+        "banner_330": {
+          "name": "Баннер 330 г/м²",
+          "group": "Баннер",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_banner_330",
+              "name": "Баннер 330 г/м²",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 100,
+                "roll_widths": [
+                  3200
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 110,
+                "price_m2": {
+                  "wideformat": 270,
+                  "interior": 380,
+                  "uv": 850
+                }
+              }
+            }
+          ]
+        },
+        "banner_440": {
+          "name": "Баннер 440 г/м²",
+          "group": "Баннер",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_banner_440",
+              "name": "Баннер 440 г/м²",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 100,
+                "roll_widths": [
+                  2200
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 180,
+                "price_m2": {
+                  "interior": 410,
+                  "uv": 850
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_banner_440",
+              "name": "Баннер 440 г/м²",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 100,
+                "roll_widths": [
+                  1100,
+                  1370,
+                  1600,
+                  2200,
+                  3200
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 130,
+                "price_m2": {
+                  "wideformat": 310,
+                  "interior": 440,
+                  "uv": 850
+                }
+              }
+            },
+            {
+              "supplier_id": "print_altair",
+              "code": "altair_banner_440",
+              "name": "Баннер 440 г/м²",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 100,
+                "roll_widths": [
+                  3200
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 125,
+                "price_m2": {
+                  "wideformat": 236
+                }
+              }
+            }
+          ]
+        },
+        "banner_440L": {
+          "name": "Баннер 440 г/м² литой",
+          "group": "Баннер",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_altair",
+              "code": "altair_banner_440L",
+              "name": "Баннер 440 г/м² литой",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 100,
+                "roll_widths": [
+                  3200
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 170,
+                "price_m2": {
+                  "wideformat": 315
+                }
+              }
+            }
+          ]
+        },
+        "banner_500L": {
+          "name": "Баннер 500 г/м² литой",
+          "group": "Баннер",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_banner_500L",
+              "name": "Баннер 500 г/м² литой",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 100,
+                "roll_widths": [
+                  1370,
+                  1600,
+                  2200,
+                  3200
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 230,
+                "price_m2": {
+                  "wideformat": 360,
+                  "interior": 500,
+                  "uv": 850
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "other": {
+      "id": "other",
+      "container_id": "other-calculator",
+      "result_container_id": "resultDetails",
+      "price_profile": "other_default",
+      "postprocessing_sides": [
+        {
+          "id": "top",
+          "label": "Верх"
+        },
+        {
+          "id": "right",
+          "label": "Право"
+        },
+        {
+          "id": "bottom",
+          "label": "Низ"
+        },
+        {
+          "id": "left",
+          "label": "Лево"
+        }
+      ],
+      "name": "Прочее",
+      "icon": "📦",
+      "quality_labels": {
+        "interior": "Интерьерная",
+        "uv": "УФ печать"
+      },
+      "defaults": {
+        "quantity": 1,
+        "supplier_mode": "auto_cheapest",
+        "quality_id": "interior"
+      },
+      "materials": {
+        "other_poster_paper": {
+          "name": "Постерная бумага",
+          "group": "Прочее",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_other_poster_paper",
+              "name": "Постерная бумага",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1270
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 160,
+                "price_m2": {
+                  "interior": 420,
+                  "uv": 850
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_other_poster_paper",
+              "name": "Постерная бумага",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1270,
+                  1600
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 190,
+                "price_m2": {
+                  "interior": 450
+                }
+              }
+            }
+          ]
+        },
+        "other_canvas_natural": {
+          "name": "Холст натуральный",
+          "group": "Прочее",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_other_canvas_natural",
+              "name": "Холст натуральный",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 600,
+                "price_m2": {
+                  "interior": 1500
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_other_canvas_natural",
+              "name": "Холст натуральный",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  910,
+                  1270,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 705,
+                "price_m2": {
+                  "interior": 1140
+                }
+              }
+            }
+          ]
+        },
+        "other_canvas_synthetic": {
+          "name": "Холст синтетический",
+          "group": "Прочее",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_other_canvas_synthetic",
+              "name": "Холст синтетический",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1070,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 400,
+                "price_m2": {
+                  "interior": 1200
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_other_canvas_synthetic",
+              "name": "Холст синтетический",
+              "enabled": false,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": []
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 0,
+                "price_m2": {}
+              }
+            }
+          ]
+        },
+        "other_backlit": {
+          "name": "Бэклит",
+          "group": "Прочее",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_other_backlit",
+              "name": "Бэклит",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1270
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 300,
+                "price_m2": {
+                  "interior": 1150
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_other_backlit",
+              "name": "Бэклит",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1070,
+                  1270,
+                  1520
+                ]
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 485,
+                "price_m2": {
+                  "interior": 740
+                }
+              }
+            }
+          ]
+        },
+        "other_polypropylene": {
+          "name": "Полипропилен",
+          "group": "Прочее",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_other_polypropylene",
+              "name": "Полипропилен",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  910
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 300,
+                "price_m2": {
+                  "interior": 1100
+                }
+              }
+            },
+            {
+              "supplier_id": "print_m2",
+              "code": "m2_other_polypropylene",
+              "name": "Полипропилен",
+              "enabled": false,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": []
+              },
+              "print": {
+                "lead_time_days": 3,
+                "waste_price_m2": 0,
+                "price_m2": {}
+              }
+            }
+          ]
+        }
+      }
+    },
+    "stickers": {
+      "id": "stickers",
+      "container_id": "stickers-calculator",
+      "result_container_id": "resultDetails",
+      "price_profile": "stickers_default",
+      "postprocessing_sides": [
+        {
+          "id": "top",
+          "label": "Верх"
+        },
+        {
+          "id": "right",
+          "label": "Право"
+        },
+        {
+          "id": "bottom",
+          "label": "Низ"
+        },
+        {
+          "id": "left",
+          "label": "Лево"
+        }
+      ],
+      "name": "Печать стикеров",
+      "icon": "🏷️",
+      "quality_labels": {
+        "eco": "Экосольвент",
+        "uv_cmyk": "УФ CMYK",
+        "uv_white": "УФ белым",
+        "uv_cmyk_white": "УФ CMYK + белый",
+        "uv_cmyk_white_lac": "УФ CMYK + белый + лак"
+      },
+      "defaults": {
+        "quantity": 1,
+        "supplier_mode": "auto_cheapest",
+        "quality_id": "eco",
+        "print_area_m2": 1,
+        "min_area_m2": 0.5,
+        "required_quantity": 100,
+        "sticker_width_mm": 50,
+        "sticker_height_mm": 50,
+        "sticker_gap_mm": 2.5,
+        "roll_width_mm": 1000,
+        "extra_lamination_price_m2": 600,
+        "small_sticker_limit_mm": 20,
+        "small_sticker_surcharge_m2": 200,
+        "lak_folga_price_m2": 1000
+      },
+      "materials": {
+        "sticker_white": {
+          "name": "Стикеры на белой плёнке",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_sticker_white",
+              "name": "Стикеры на белой плёнке",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1000
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 0,
+                "price_m2": {
+                  "eco": 950,
+                  "uv_cmyk": 1500
+                }
+              }
+            }
+          ]
+        },
+        "sticker_clear": {
+          "name": "Стикеры на прозрачной плёнке",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_sticker_clear",
+              "name": "Стикеры на прозрачной плёнке",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1000
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 0,
+                "price_m2": {
+                  "eco": 1000,
+                  "uv_white": 1700,
+                  "uv_cmyk_white": 2100
+                }
+              }
+            }
+          ]
+        },
+        "stickerpack": {
+          "name": "Стикерпак",
+          "group": "Плёнка",
+          "enabled": true,
+          "offers": [
+            {
+              "supplier_id": "print_dias",
+              "code": "dias_stickerpack",
+              "name": "Стикерпак",
+              "enabled": true,
+              "tech": {
+                "side_margin_mm": 20,
+                "roll_widths": [
+                  1000
+                ]
+              },
+              "print": {
+                "lead_time_days": 2,
+                "waste_price_m2": 0,
+                "price_m2": {
+                  "eco": 1100,
+                  "uv_cmyk_white_lac": 3100
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "output": {
+    "result_container_id": "resultDetails",
+    "result_wrapper_id": "result",
+    "visibility": {
+      "client": {
+        "show_supplier_controls": false,
+        "show_supplier_names": false,
+        "show_offer_name": false,
+        "show_supplier_comparison": false,
+        "show_cost_price": false,
+        "show_technical_details": false,
+        "show_unavailable_variants": false,
+        "show_postprocessing_details": false
+      },
+      "admin": {
+        "show_supplier_controls": true,
+        "show_supplier_names": true,
+        "show_offer_name": true,
+        "show_supplier_comparison": true,
+        "show_cost_price": true,
+        "show_technical_details": true,
+        "show_unavailable_variants": true,
+        "show_postprocessing_details": true
+      }
+    }
+  }
+}

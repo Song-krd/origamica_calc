@@ -1,0 +1,134 @@
+/* Calendar workspace only. Keep other calculators and the system dashboard intact. */
+.content:has(> #view-calendar:not(.hidden):not([hidden])) {
+  max-width: none;
+}
+#view-calendar .calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+#view-calendar .calculator-form-card {
+  position: static;
+  min-width: 0;
+}
+#calendarCalculatorForm .calendar-panel:not(.hidden):not([hidden]) {
+  display: grid;
+  grid-template-columns: var(--form-columns);
+  align-items: start;
+  gap: var(--form-gap);
+  margin-bottom: 0;
+}
+#calendarCalculatorForm .calendar-panel > :not(label) { grid-column: 1 / -1; }
+#calendarCalculatorForm .calendar-panel-head:not(.hidden):not([hidden]) {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  gap: .25rem .75rem; margin-bottom: 0;
+}
+#view-calendar #calendarQuarterlyPanels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+#view-calendar #calendarQuarterlyPanels .calendar-panel:not(.hidden):not([hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  align-content: start;
+}
+#view-calendar .calendar-block-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+#view-calendar .calendar-block-grid > * { min-width: 0; }
+#view-calendar #calendarLogistics:not(.hidden):not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.5rem;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+}
+#view-calendar #calendarLogistics .option-row {
+  justify-content: flex-start;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--field-radius);
+  gap: 0.625rem;
+}
+#view-calendar #calendarLogistics label {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.625rem;
+  text-align: left;
+}
+#view-calendar #calendarLogistics input[type="checkbox"] { flex: 0 0 auto; }
+#view-calendar #calendarLogistics label > span { margin-left: 0; }
+#view-calendar #calendarCalculateBtn { width: auto; min-width: 14rem; }
+#view-calendar #calendarResult {
+  scroll-margin-top: 5rem;
+}
+#view-calendar #calendarResult .result-head { flex-wrap: wrap; }
+#view-calendar #calendarResult .result-final {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.25rem 0.5rem;
+}
+#view-calendar #calendarResult .result-final > small {
+  flex-basis: 100%;
+  margin-top: 0;
+}
+#view-calendar #calendarResult .admin-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+}
+#view-calendar .calendar-summary-bar {
+  position: sticky;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.875rem;
+  background: #fff;
+  box-shadow: 0 -4px 20px rgb(15 23 42 / 10%);
+}
+#view-calendar .calendar-summary-info { min-width: 0; }
+#view-calendar .calendar-summary-label { font-size: 0.75rem; color: #64748b; }
+#view-calendar .calendar-summary-values {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+#view-calendar #calendarSummaryTotal { font-size: 1.375rem; font-weight: 800; }
+#view-calendar #calendarSummaryUnit { font-size: 0.875rem; color: #64748b; }
+#view-calendar .calendar-summary-status { display: block; font-size: 0.75rem; color: #64748b; }
+#view-calendar .calendar-summary-bar[data-stale="true"] .calendar-summary-status { color: #b45309; }
+#view-calendar .calendar-summary-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#view-calendar .calendar-summary-actions .btn { text-decoration: none; white-space: nowrap; }
+#view-calendar .calendar-summary-actions .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+#view-calendar [hidden] { display: none !important; }
+.dark #view-calendar .calendar-summary-bar { background: #0f172a; border-color: #334155; }
+.dark #view-calendar #calendarLogistics .option-row { border-color: #334155; }
+.dark #view-calendar .calendar-summary-label,
+.dark #view-calendar #calendarSummaryUnit,
+.dark #view-calendar .calendar-summary-status { color: #94a3b8; }
+.dark #view-calendar .calendar-summary-bar[data-stale="true"] .calendar-summary-status { color: #fbbf24; }
+@media (max-width: 640px) {
+  #view-calendar #calendarCalculatorForm .form-grid.calendar-order-fields:not(.hidden):not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  #view-calendar .calendar-summary-bar { bottom: 0; border-radius: 0.75rem 0.75rem 0 0; }
+  #view-calendar .calendar-summary-actions { width: 100%; }
+  #view-calendar .calendar-summary-actions .btn { flex: 1 1 auto; padding: 0.625rem 0.75rem; font-size: 0.75rem; }
+  #view-calendar #calendarSummaryDetails { display: none; }
+  #view-calendar #calendarCalculateBtn { width: 100%; min-width: 0; }
+}
+@media print {
+  #view-calendar .calendar-summary-bar { display: none; }
+}
