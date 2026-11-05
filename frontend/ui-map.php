@@ -50,8 +50,6 @@ return [
     ['.toolbar', 'mb-4 flex flex-wrap items-end gap-3'],
     ['.result-empty', 'flex min-h-48 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400'],
     ['.admin-result-card', 'rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900'],
-    ['.flash-message', 'relative mb-4 rounded-xl border px-4 py-3 text-sm font-semibold shadow-sm'],
-    ['.flash-close', 'absolute right-3 top-2 rounded-md p-1 text-current opacity-60 hover:opacity-100'],
     ['.table-wrap', 'overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800'],
     ['.hint', 'text-xs leading-5 text-slate-500 dark:text-slate-400'],
 

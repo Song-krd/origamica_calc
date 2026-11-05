@@ -237,6 +237,43 @@ html.dark {
   /* Пустое состояние. */
   .ds-empty { display: grid; gap: var(--sp-1); justify-items: center; padding: var(--sp-8) var(--sp-5); text-align: center; color: var(--c-muted); }
   .ds-empty strong { color: var(--c-ink); font-weight: 600; }
+
+  /* Уведомление (flash): плавающий тост над всем содержимым, включая модальные окна.
+     #flash — фиксированный контейнер (см. index.php), сам ничего не занимает в потоке. */
+  #flash {
+    position: fixed; z-index: 80; top: var(--sp-4); left: 50%; transform: translateX(-50%);
+    width: min(420px, calc(100vw - 2 * var(--sp-4))); pointer-events: none;
+  }
+  #flash:empty { display: none; }
+  #flash .alert {
+    position: relative; overflow: hidden; display: flex; align-items: flex-start; gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-8) var(--sp-3) var(--sp-4);
+    border: 1px solid transparent; border-radius: var(--r-md); box-shadow: var(--shadow-float);
+    pointer-events: auto; animation: ds-toast-in .18s ease-out;
+  }
+  #flash .alert-success { border-color: color-mix(in srgb, var(--c-ok) 35%, transparent); }
+  #flash .alert-error { border-color: color-mix(in srgb, var(--c-danger) 35%, transparent); }
+  #flash .alert.is-hiding { animation: ds-toast-out .18s ease-in forwards; }
+  @keyframes ds-toast-in { from { opacity: 0; transform: translateY(-8px); } }
+  @keyframes ds-toast-out { to { opacity: 0; transform: translateY(-8px); } }
+  .flash-message { flex: 1; min-width: 0; padding-top: 1px; }
+  .flash-close {
+    position: absolute; top: var(--sp-2); right: var(--sp-2); width: 24px; height: 24px;
+    display: grid; place-items: center; border: 0; border-radius: var(--r-sm);
+    background: transparent; color: currentColor; opacity: .6; font-size: 16px; line-height: 1; cursor: pointer;
+  }
+  .flash-close:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+  .flash-progress {
+    position: absolute; left: 0; bottom: 0; height: 2px; width: 100%;
+    background: currentColor; opacity: .35; transform-origin: left;
+    animation: ds-toast-progress 4.2s linear forwards;
+  }
+  .alert-error .flash-progress { animation-duration: 7s; }
+  @media (prefers-reduced-motion: reduce) { .flash-progress { animation: none; } }
+  @keyframes ds-toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @media (max-width: 639px) {
+    #flash { left: var(--sp-4); right: var(--sp-4); top: var(--sp-3); width: auto; transform: none; }
+  }
 }
 /* ── Оболочка: шапка, боковое меню, область содержимого ──────────────────── */
 @layer ds-shell {
