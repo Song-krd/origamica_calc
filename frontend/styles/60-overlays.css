@@ -1,0 +1,92 @@
+/* ── Модальные окна, страница пароля доступа, форма установщика ──────────── */
+@layer ds-views {
+  /* Модальное окно (вход администратора) */
+  .modal {
+    position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+    padding: var(--sp-4); background: var(--c-backdrop); backdrop-filter: blur(2px);
+  }
+  .modal-card {
+    position: relative; width: 100%; max-width: 420px; max-height: calc(100dvh - var(--sp-8));
+    overflow-y: auto; padding: var(--sp-6); display: grid; gap: var(--sp-4);
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg);
+    box-shadow: var(--shadow-float);
+  }
+  .modal-close {
+    position: absolute; top: var(--sp-3); right: var(--sp-3); width: 32px; height: 32px;
+    display: grid; place-items: center; border: 0; border-radius: var(--r-md);
+    background: transparent; color: var(--c-muted); font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .modal-card h2 { margin: 0; color: var(--c-ink); font-size: var(--t-lg); line-height: var(--t-lg-lh); font-weight: 700; }
+  .modal-close:hover { background: var(--c-hover); color: var(--c-ink); }
+
+  .stack-form { display: grid; gap: var(--sp-4); }
+  .stack-form label:not(.remember-login-row) {
+    display: grid; gap: var(--sp-2); color: var(--c-ink); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500;
+  }
+  .stack-form :is(input, select, textarea) {
+    box-sizing: border-box; width: 100%; min-height: var(--h-control); padding: 0 var(--sp-3);
+    border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink);
+    font: 400 var(--t-base)/var(--t-base-lh) var(--font-sans); outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .stack-form :is(input, select, textarea):focus { border-color: var(--accent); box-shadow: var(--ring); }
+
+  .remember-login-row {
+    display: flex; align-items: flex-start; gap: var(--sp-3); margin: 0; padding: var(--sp-3);
+    border: 1px solid var(--c-line); border-radius: var(--r-md); cursor: pointer;
+  }
+  .remember-login-row input { width: 16px; height: 16px; margin-top: 2px; flex: none; accent-color: var(--accent); }
+  .remember-login-row strong { display: block; color: var(--c-ink); font-size: var(--t-sm); font-weight: 600; }
+  .remember-login-row small { display: block; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); }
+
+  .alert { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; }
+  .alert-error { background: var(--c-danger-soft); color: var(--c-danger); }
+  .alert-success { background: var(--c-ok-soft); color: var(--c-ok); }
+
+  /* Страница входа по паролю доступа */
+  .access-gate-shell { display: grid; min-height: 100dvh; place-items: center; padding: var(--sp-6); background: var(--c-bg); }
+  .access-gate-card {
+    width: 100%; max-width: 420px; padding: var(--sp-8); display: grid; gap: var(--sp-5);
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--shadow-float);
+  }
+  .access-gate-brand { display: flex; align-items: center; gap: var(--sp-3); padding-bottom: var(--sp-5); border-bottom: 1px solid var(--c-line); }
+  .access-gate-card h1 { margin: 0; color: var(--c-ink); font-size: var(--t-xl); line-height: var(--t-xl-lh); font-weight: 700; }
+  .access-gate-card .muted { margin: 0; color: var(--c-muted); }
+
+  /* Установщик */
+  .installer-body { background: var(--c-bg); margin: 0; }
+  .installer-shell { display: grid; min-height: 100dvh; place-items: start center; padding: var(--sp-8) var(--sp-4); }
+  .installer-card {
+    width: 100%; max-width: 680px; padding: var(--sp-8); display: grid; gap: var(--sp-6);
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); box-shadow: var(--shadow-float);
+  }
+  .brand-line { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+  .brand-line h1 { margin: var(--sp-1) 0; color: var(--c-ink); font-size: var(--t-xl); line-height: var(--t-xl-lh); font-weight: 700; }
+  .version-pill {
+    flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 var(--sp-3);
+    border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-xs); font-weight: 600;
+  }
+  .installer-card h2 { margin: 0; color: var(--c-ink); font-size: var(--t-md); line-height: var(--t-md-lh); font-weight: 600; }
+  .requirements-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-2); }
+  .requirement { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md); font-size: var(--t-sm); background: var(--c-surface-2); }
+  .requirement.ok { color: var(--c-ok); }
+  .requirement.bad { color: var(--c-danger); background: var(--c-danger-soft); }
+  .requirement span:first-child { font-weight: 700; }
+  .install-form { display: grid; gap: var(--sp-5); }
+  .install-form h2 { padding-top: var(--sp-2); border-top: 1px solid var(--c-line); }
+  .install-form h2:first-child { padding-top: 0; border-top: 0; }
+  .install-form label { display: grid; gap: var(--sp-2); color: var(--c-ink); font-size: var(--t-sm); font-weight: 500; }
+  .install-form :is(input, select) {
+    box-sizing: border-box; width: 100%; min-height: var(--h-control); padding: 0 var(--sp-3);
+    border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink);
+    font: 400 var(--t-base)/var(--t-base-lh) var(--font-sans); outline: none;
+  }
+  .install-form :is(input, select):focus { border-color: var(--accent); box-shadow: var(--ring); }
+  .form-grid.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+  .hint { margin: calc(-1 * var(--sp-3)) 0 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); }
+
+  @media (max-width: 639px) {
+    .installer-card, .access-gate-card { padding: var(--sp-5); }
+    .brand-line { flex-direction: column; }
+    .form-grid.two { grid-template-columns: 1fr; }
+  }
+}
