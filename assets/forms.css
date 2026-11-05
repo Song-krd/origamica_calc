@@ -48,11 +48,6 @@ select {
 }
 select { padding-inline-end: 2rem; }
 .modal-card { max-block-size: calc(100dvh - 2rem); overflow-y: auto; }
-@media (max-width: 48rem) {
-  .topbar { height: auto; flex-wrap: wrap; padding: .5rem 1rem; gap: .5rem; }
-  .topbar-actions { max-width: 100%; flex-wrap: wrap; }
-  .topbar-actions .topbar-metadata { justify-content: flex-start; }
-}
 
 /* Shared card geometry lives on the section, never on its containing column. */
 .calculator-form, .calendar-product-section:not(.hidden):not([hidden]) {
@@ -80,17 +75,12 @@ select { padding-inline-end: 2rem; }
   gap: var(--field-gap);
 }
 .sheet-field-label { margin-bottom: var(--field-gap); }
-.page-head > div:first-child { min-width: 0; }
-.page-head h1 { margin: 0; font-size: 1.875rem; line-height: 2.25rem; }
-.page-head .muted { margin: 0; font-size: .9375rem; line-height: 1.5rem; }
-.page-head { margin-bottom: 1.5rem; }
 .card, .installer-card, .modal-card {
   border-radius: var(--panel-radius); padding: var(--panel-inset);
 }
 .form-panel :where(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])),
-.v2-number-stepper, .btn { border-radius: var(--field-radius); }
+.v2-number-stepper { border-radius: var(--field-radius); }
 
-.page-head > .btn { flex: none; white-space: nowrap; }
 .sheet-order-sidebar, .v2-shared-aside { container-type: inline-size; }
 .v2-shared-aside .v2-shared-heading { line-height: 1.35; font-weight: var(--section-weight); }
 .v2-shared-aside :is(.calc-summary-values, .calendar-summary-values) {
@@ -122,5 +112,3 @@ select { padding-inline-end: 2rem; }
 }
 .v2-number-stepper > input[type=number] { min-block-size: calc(var(--control-height) - 2px); }
 /* Admin views (settings-nav, system tabs, config tables) are styled in admin.css. */
-/* Mode switch dialog: hover follows the accent colour chosen in «Оформление». */
-.mode-choice:not(.active):hover { border-color: var(--accent-ring); background: var(--accent-soft); }

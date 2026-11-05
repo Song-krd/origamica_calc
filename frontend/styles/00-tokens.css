@@ -1,0 +1,106 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   Дизайн-система «Калькулятор V2». Единственный источник стилей интерфейса.
+
+   Слои (порядок = сила): ds-base < ds-components < ds-shell < ds-views.
+   Все слои сильнее старого assets/ui.css (Tailwind, слой utilities) и слабее
+   старых ручных файлов (*-workspace.css, admin.css …), пока те не удалены.
+
+   Правила:
+   1. Цвета — только переменные ниже (--c-*, --accent*). Hex в компонентах не пишем.
+   2. Отступы — только шкала --sp-*: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40.
+   3. Радиусы: --r-sm 6 (мелкие элементы), --r-md 8 (поля, кнопки), --r-lg 12 (карточки).
+   4. Шрифт один — Inter; начертания 400 · 500 · 600 · 700.
+   5. Цвет интерфейса (--accent*) — только действие и выбор: главная кнопка,
+      выбранный вариант, активный пункт меню, фокус.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+@layer ds-base, ds-components, ds-shell, ds-views;
+
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-cyrillic-wght-normal.woff2) format("woff2-variations"), url(fonts/inter-cyrillic-wght-normal.woff2) format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2-variations"), url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter"; font-style: normal; font-display: swap; font-weight: 100 900;
+  src: url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations"), url(fonts/inter-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Поверхности и текст (slate). */
+  --c-bg:          #f8fafc;
+  --c-surface:     #ffffff;
+  --c-surface-2:   #f8fafc;
+  --c-hover:       #f1f5f9;
+  --c-line:        #e2e8f0;
+  --c-line-strong: #cbd5e1;
+  --c-ink:         #0f172a;
+  --c-text:        #334155;
+  --c-muted:       #64748b;
+  --c-faint:       #94a3b8;
+  --c-on-accent:   #ffffff;
+  --c-backdrop:    rgb(15 23 42 / .45);
+
+  /* Статусы. */
+  --c-ok: #047857;     --c-ok-soft: #ecfdf5;
+  --c-warn: #b45309;   --c-warn-soft: #fffbeb;
+  --c-danger: #be123c; --c-danger-soft: #fff1f2;
+
+  /* Шкала отступов. */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* Радиусы, размеры, тени. */
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-full: 999px;
+  --h-control: 40px; --h-control-sm: 32px; --h-topbar: 56px; --w-sidebar: 248px; --w-content: 1280px;
+  --shadow-float: 0 12px 32px -12px rgb(15 23 42 / .28), 0 1px 2px rgb(15 23 42 / .06);
+  --ring: 0 0 0 3px var(--accent-ring, #bfdbfe);
+
+  /* Типографика: размер / межстрочный интервал. */
+  --t-xs: 12px; --t-xs-lh: 16px;
+  --t-sm: 13px; --t-sm-lh: 20px;
+  --t-base: 14px; --t-base-lh: 20px;
+  --t-md: 16px; --t-md-lh: 24px;
+  --t-lg: 18px; --t-lg-lh: 28px;
+  --t-xl: 24px; --t-xl-lh: 32px;
+  --t-price: 36px; --t-price-lh: 40px;
+
+  /* Старые имена для ещё не переведённых экранов (удалятся вместе с ними). */
+  --ui-ink: #0f172a; --ui-text: #334155; --ui-muted: #64748b; --ui-faint: #94a3b8;
+  --ui-line: #e2e8f0; --ui-line-strong: #cbd5e1; --ui-surface: #ffffff; --ui-wash: #f8fafc; --ui-hover: #f1f5f9;
+  --ui-inverse-bg: #0f172a; --ui-inverse-fg: #f8fafc; --ui-inverse-muted: #94a3b8;
+  --ui-ok: #047857; --ui-ok-soft: #d1fae5; --ui-warn: #b45309; --ui-warn-soft: #fef3c7; --ui-danger: #be123c; --ui-danger-soft: #ffe4e6;
+}
+
+html.dark {
+  --c-bg:          #020617;
+  --c-surface:     #0f172a;
+  --c-surface-2:   #1e293b;
+  --c-hover:       #1e293b;
+  --c-line:        #1e293b;
+  --c-line-strong: #334155;
+  --c-ink:         #f8fafc;
+  --c-text:        #cbd5e1;
+  --c-muted:       #94a3b8;
+  --c-faint:       #64748b;
+  --c-backdrop:    rgb(2 6 23 / .7);
+
+  --c-ok: #6ee7b7;     --c-ok-soft: rgb(2 44 34 / .7);
+  --c-warn: #fcd34d;   --c-warn-soft: rgb(66 32 6 / .7);
+  --c-danger: #fda4af; --c-danger-soft: rgb(76 5 25 / .7);
+
+  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / .7), 0 0 0 1px rgb(51 65 85 / .6);
+
+  --ui-ink: #ffffff; --ui-text: #e2e8f0; --ui-muted: #94a3b8; --ui-faint: #64748b;
+  --ui-line: #334155; --ui-line-strong: #475569; --ui-surface: #0f172a; --ui-wash: #1e293b; --ui-hover: #1e293b;
+  --ui-inverse-bg: #f1f5f9; --ui-inverse-fg: #0f172a; --ui-inverse-muted: #475569;
+  --ui-ok: #6ee7b7; --ui-ok-soft: rgb(2 44 34 / .6); --ui-warn: #fcd34d; --ui-warn-soft: rgb(69 26 3 / .6); --ui-danger: #fda4af; --ui-danger-soft: rgb(76 5 25 / .6);
+}

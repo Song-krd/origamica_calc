@@ -1,15 +1,16 @@
   function applyAccess() {
     $$('.admin-only').forEach(el => el.classList.toggle('hidden', !state.admin));
+    // Плашка режима: гость — «Менеджер · Войти» (открывает вход), после входа — меню режима.
     const btn = $('#accessButton');
-    const switchBtn = $('#modeSwitchButton');
-    if (state.adminAuthenticated) {
-      btn.textContent = 'Выйти из админки';
-      switchBtn?.classList.remove('hidden');
-      if (switchBtn) switchBtn.textContent = state.admin ? 'Режим: Администратор' : 'Режим: Менеджер';
-    } else {
-      btn.textContent = 'Менеджер · войти';
-      switchBtn?.classList.add('hidden');
-    }
+    btn.dataset.mode = state.adminAuthenticated ? (state.admin ? 'admin' : 'manager') : 'guest';
+    $('#accessButtonLabel').innerHTML = state.admin ? '<span class="mode-pill-long">Администратор</span><span class="mode-pill-short">Админ</span>' : 'Менеджер';
+    $('#accessButtonAction').hidden = state.adminAuthenticated;
+    $('#accessButtonChevron').hidden = !state.adminAuthenticated;
+    btn.setAttribute('aria-haspopup', state.adminAuthenticated ? 'menu' : 'false');
+    btn.setAttribute('aria-label', state.adminAuthenticated ? `Режим: ${state.admin ? 'администратор' : 'менеджер'}. Открыть меню режима` : 'Режим: менеджер. Войти как администратор');
+    $('#switchToManager')?.setAttribute('aria-checked', String(!state.admin));
+    $('#switchToAdmin')?.setAttribute('aria-checked', String(state.admin));
+    if (!state.adminAuthenticated) closeModeMenu();
     if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
     clearSheetAccess();
     // Never leave administrator-only notepad numbers visible during a role switch.
@@ -62,7 +63,7 @@
 
   // Recent navigation only. No prices, parameters or client details are persisted.
   const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
-  const HOME_ICONS = { sheet:'▤', notepad:'▣', brochure:'▥', calendar:'▦', film:'◫', banner:'▭', other:'◇', stickers:'▧' };
+  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers'];
   const HOME_DESCRIPTIONS = {
     sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
     brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
@@ -71,7 +72,7 @@
   };
   function homeCatalog() {
     const groups = state.modules?.groups || [];
-    const supported = new Set(Object.keys(HOME_ICONS));
+    const supported = new Set(HOME_MODULES);
     return groups.flatMap(group => (group.modules || [])
       .filter(m => supported.has(m.id))
       .map(m => ({id:m.id,title:m.title,group:group.title})));
@@ -83,7 +84,7 @@
     } catch (_) { return []; }
   }
   function homeRecentSave(id) {
-    if (!Object.prototype.hasOwnProperty.call(HOME_ICONS,id)) return;
+    if (!HOME_MODULES.includes(id)) return;
     try { window.localStorage.setItem(HOME_RECENT_KEY,JSON.stringify([id,...homeRecentRead().filter(x=>x!==id)].slice(0,4))); } catch (_) { /* Private browsing or storage blocked. */ }
   }
   function priceDateLabel(raw) {
@@ -102,10 +103,10 @@
     $('#homeAccessMode').textContent = state.admin ? 'Администратор' : 'Менеджер';
     $('#homeAdminActions')?.classList.toggle('hidden', !state.admin);
     cards.innerHTML = catalog.map(m => `<button type="button" class="home-module" data-home-module="${escapeHtml(m.id)}">
-      <span class="home-module-top"><span class="home-module-icon" aria-hidden="true">${HOME_ICONS[m.id]}</span><span class="home-module-arrow" aria-hidden="true">↗</span></span>
+      <span class="home-module-top"><span class="home-module-icon">${icon(m.id, 20)}</span><span class="home-module-arrow">${icon('arrowUpRight')}</span></span>
       <strong>${escapeHtml(m.title)}</strong><small>${escapeHtml(HOME_DESCRIPTIONS[m.id] || m.group)}</small></button>`).join('');
     const recent = homeRecentRead().map(id => catalog.find(m => m.id === id)).filter(Boolean);
-    $('#homeRecentModules').innerHTML = recent.length ? recent.map(m => `<button type="button" class="home-recent-item" data-home-module="${escapeHtml(m.id)}"><span>${HOME_ICONS[m.id]}</span><strong>${escapeHtml(m.title)}</strong><span aria-hidden="true">↗</span></button>`).join('')
+    $('#homeRecentModules').innerHTML = recent.length ? recent.map(m => `<button type="button" class="home-recent-item" data-home-module="${escapeHtml(m.id)}">${icon(m.id)}<strong>${escapeHtml(m.title)}</strong>${icon('arrowUpRight', 16)}</button>`).join('')
       : '<p class="home-empty">Здесь появятся недавно открытые калькуляторы. История самих расчётов пока не сохраняется.</p>';
   }
 
@@ -134,8 +135,7 @@
         <div class="sidebar-module-group-title">${escapeHtml(group.title)}</div>
         <div class="sidebar-module-list">${modules.map(m => `
           <button class="sidebar-module-item" data-open-module="${escapeHtml(m.id)}" type="button">
-            <span class="sidebar-module-name">${escapeHtml(m.title)}</span>
-            <span class="sidebar-module-chevron">›</span>
+            ${icon(m.id)}<span class="sidebar-module-name">${escapeHtml(m.title)}</span>
           </button>`).join('')}</div>
       </div>`;
     }).join('');
@@ -153,6 +153,7 @@
     if (state.configSaving) return;
     if (name !== state.currentView && configDirty() && !confirm('Покинуть конфигурацию и сбросить несохранённые изменения?')) return;
     state.currentView = name;
+    closeSidebar();
     $$('.view').forEach(v => v.classList.add('hidden'));
     $(`#view-${name}`)?.classList.remove('hidden');
     $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
@@ -166,3 +167,42 @@
     }
   }
 
+
+  // Меню режима у плашки в шапке.
+  function openModeMenu() {
+    if (!state.adminAuthenticated) return;
+    const menu = $('#modeMenu');
+    menu.hidden = false;
+    $('#accessButton').setAttribute('aria-expanded', 'true');
+    (menu.querySelector('[aria-checked="true"]') || menu.querySelector('.ds-menu-item'))?.focus();
+  }
+  function closeModeMenu(returnFocus = false) {
+    const menu = $('#modeMenu');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    $('#accessButton')?.setAttribute('aria-expanded', 'false');
+    if (returnFocus) $('#accessButton')?.focus();
+  }
+
+  // Боковое меню на планшете и телефоне выезжает слева.
+  function openSidebar() {
+    $('#appSidebar').classList.add('is-open');
+    const backdrop = $('#sidebarBackdrop'); backdrop.hidden = false; backdrop.classList.add('is-open');
+    $('#navToggle').setAttribute('aria-expanded', 'true');
+    $('#navToggle').setAttribute('aria-label', 'Закрыть меню');
+    ($('#appSidebar .nav-item.active, #appSidebar .sidebar-module-item.active') || $('#appSidebar .nav-item'))?.focus();
+  }
+  function closeSidebar(returnFocus = false) {
+    const sidebar = $('#appSidebar');
+    if (!sidebar?.classList.contains('is-open')) return;
+    sidebar.classList.remove('is-open');
+    const backdrop = $('#sidebarBackdrop'); backdrop.hidden = true; backdrop.classList.remove('is-open');
+    $('#navToggle').setAttribute('aria-expanded', 'false');
+    $('#navToggle').setAttribute('aria-label', 'Открыть меню');
+    if (returnFocus) $('#navToggle').focus();
+  }
+
+  // Дата прайса показана в шапке и в мобильном меню.
+  function setPriceBadge(text) {
+    for (const el of $$('[data-price-badge]')) el.textContent = text;
+  }

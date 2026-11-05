@@ -1,0 +1,39 @@
+/* ── База: страница, текст, фокус, скрытие ─────────────────────────────────── */
+@layer ds-base {
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums; /* цифры одной ширины — суммы в колонках не прыгают */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    background: var(--c-bg);
+  }
+  body {
+    margin: 0;
+    font-size: var(--t-base);
+    line-height: var(--t-base-lh);
+    color: var(--c-text);
+    background: var(--c-bg);
+  }
+
+  /* Скрытое остаётся скрытым, какой бы display ни задал компонент. */
+  .hidden, [hidden]:not([hidden="until-found"]) { display: none !important; }
+
+  /* Фокус с клавиатуры виден всегда; мышью — нет. */
+  :where(a, button, summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  [data-icon] { display: inline-flex; flex: none; }
+  [data-icon] > svg { display: block; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
+  }
+}

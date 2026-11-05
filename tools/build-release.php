@@ -196,7 +196,7 @@ function openZip(string $path): ZipArchive
 function verifyFull(string $path): void
 {
     $names = array_keys(zipContents($path));
-    $required = ['index.php', 'api.php', 'install.php', 'version.json', 'README.md', '.htaccess', 'assets/app.js', 'assets/ui.css', 'assets/theme.js', 'assets/tailwind.css', 'assets/admin.css', 'assets/tokens.css',
+    $required = ['index.php', 'api.php', 'install.php', 'version.json', 'README.md', '.htaccess', 'assets/app.js', 'assets/ui.css', 'assets/theme.js', 'assets/tailwind.css', 'assets/admin.css', 'assets/app.css',
         'app/.htaccess', 'database/.htaccess', 'docs/.htaccess', 'storage/.htaccess', 'tests/.htaccess', 'tools/.htaccess', 'frontend/.htaccess',
         'storage/backups/.keep', 'storage/updates/.keep', 'storage/tmp/.keep', 'app/config.example.php'];
     foreach ($required as $file) {

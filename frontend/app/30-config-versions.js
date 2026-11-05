@@ -2,7 +2,7 @@
     try {
       const data = await api('config.versions');
       state.versions = data;
-      $('#configVersionBadge').textContent = priceDateLabel(data.active?.published_at);
+      setPriceBadge(priceDateLabel(data.active?.published_at));
       renderVersionSelectors(data);
       renderVersionsTable(data);
       if (state.currentView === 'config') {

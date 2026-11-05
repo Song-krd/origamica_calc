@@ -1,0 +1,94 @@
+/* ── Компоненты: кнопки, карточки, бейджи, меню ───────────────────────────── */
+@layer ds-components {
+  /* Кнопки. Вид: .primary (главное действие экрана), .secondary (обычная), .ghost (тихая), .danger. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+    min-height: var(--h-control); padding: 0 var(--sp-4);
+    border: 1px solid var(--c-line-strong); border-radius: var(--r-md);
+    background: var(--c-surface); color: var(--c-ink);
+    font: 600 var(--t-base)/var(--t-base-lh) var(--font-sans); text-align: center; white-space: nowrap;
+    cursor: pointer; transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+  }
+  .btn:hover { background: var(--c-hover); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: none; }
+  .btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; opacity: .5; }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--c-on-accent); }
+  .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--c-muted); }
+  .btn.ghost:hover:not(:disabled) { background: var(--c-hover); color: var(--c-ink); }
+  .btn.danger { background: var(--c-danger); border-color: var(--c-danger); color: #fff; }
+  html.dark .btn.danger { background: #e11d48; border-color: #e11d48; }
+  .btn.danger:hover:not(:disabled) { filter: brightness(.92); }
+  .btn.small { min-height: var(--h-control-sm); padding: 0 var(--sp-3); font-size: var(--t-sm); }
+  .btn.wide { width: 100%; }
+  .btn.is-busy { position: relative; color: transparent !important; pointer-events: none; }
+  .btn.is-busy::after {
+    content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid currentColor; border-color: var(--c-muted) transparent var(--c-muted) var(--c-muted);
+    animation: ds-spin .7s linear infinite;
+  }
+  .btn.primary.is-busy::after { border-color: #fff transparent #fff #fff; }
+  @keyframes ds-spin { to { transform: rotate(360deg); } }
+
+  /* Квадратная кнопка с иконкой. Подпись — в aria-label. */
+  .icon-btn {
+    display: inline-grid; place-items: center; width: var(--h-control); height: var(--h-control);
+    border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink);
+    cursor: pointer; padding: 0;
+  }
+  .icon-btn:hover { background: var(--c-hover); }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  /* Карточка. */
+  .ds-card { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); overflow: clip; }
+  .ds-card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+    padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--c-line);
+  }
+  .ds-card-head h2 { margin: 0; font-size: var(--t-md); line-height: var(--t-md-lh); font-weight: 600; color: var(--c-ink); }
+  .ds-card-head p, .ds-card-head small { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); }
+  .ds-card-body { padding: var(--sp-5); }
+
+  /* Бейдж статуса. */
+  .ds-badge {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 var(--sp-2);
+    border-radius: var(--r-full); background: var(--c-hover); color: var(--c-text);
+    font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 500; white-space: nowrap;
+  }
+  .ds-badge.is-ok { background: var(--c-ok-soft); color: var(--c-ok); }
+  .ds-badge.is-warn { background: var(--c-warn-soft); color: var(--c-warn); }
+  .ds-badge.is-danger { background: var(--c-danger-soft); color: var(--c-danger); }
+  .ds-badge.is-accent { background: var(--accent-soft); color: var(--accent-text); }
+  .ds-badge.has-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* Выпадающее меню (role="menu"). */
+  .ds-menu {
+    position: absolute; z-index: 60; min-width: 288px; padding: var(--sp-1);
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg);
+    box-shadow: var(--shadow-float);
+  }
+  .ds-menu-label { padding: var(--sp-2) var(--sp-3) var(--sp-1); color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 600; }
+  .ds-menu-item {
+    display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: 40px; padding: var(--sp-2) var(--sp-3);
+    border: 0; border-radius: var(--r-md); background: transparent; color: var(--c-ink);
+    font: 500 var(--t-base)/var(--t-base-lh) var(--font-sans); text-align: left; cursor: pointer;
+  }
+  .ds-menu-item:hover, .ds-menu-item:focus-visible { background: var(--c-hover); outline: none; }
+  .ds-menu-item svg { width: 18px; height: 18px; color: var(--c-muted); flex: none; }
+  .ds-menu-item small { display: block; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 400; }
+  .ds-menu-item[aria-checked="true"] { color: var(--accent-text); }
+  .ds-menu-item[aria-checked="true"] svg { color: var(--accent); }
+  .ds-menu-item .ds-menu-check { margin-left: auto; visibility: hidden; }
+  .ds-menu-item[aria-checked="true"] .ds-menu-check { visibility: visible; }
+  .ds-menu-item.is-danger { color: var(--c-danger); }
+  .ds-menu-item.is-danger svg { color: var(--c-danger); }
+  .ds-menu-sep { height: 1px; margin: var(--sp-1) 0; background: var(--c-line); }
+
+  /* Надзаголовок: раздел или контекст над заголовком. */
+  .eyebrow { margin: 0 0 var(--sp-1); color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+  /* Пустое состояние. */
+  .ds-empty { display: grid; gap: var(--sp-1); justify-items: center; padding: var(--sp-8) var(--sp-5); text-align: center; color: var(--c-muted); }
+  .ds-empty strong { color: var(--c-ink); font-weight: 600; }
+}

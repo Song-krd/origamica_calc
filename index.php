@@ -45,17 +45,15 @@ $favicon = (string)($branding['favicon'] ?? '');
     <style>html{background:#f8fafc}html[data-theme="dark"]{background:#020617}</style>
     <script src="assets/theme.js?v=<?= $assetVersion ?>"></script>
     <link rel="preload" href="assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/tokens.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/tailwind.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/ui.css?v=<?= $assetVersion ?>">
+    <link rel="stylesheet" href="assets/app.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/calendar-workspace.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/calendar-results.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/modules-workspace.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/modules-results.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/sheet-workspace.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/unified-workspaces.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/home-dashboard.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/topbar-metadata.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/number-stepper.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/forms.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/admin.css?v=<?= $assetVersion ?>">
@@ -89,52 +87,71 @@ $favicon = (string)($branding['favicon'] ?? '');
 <?php exit; endif; ?>
 <div id="app" class="app-shell">
     <header class="topbar">
+        <button id="navToggle" class="icon-btn nav-toggle" type="button" aria-controls="appSidebar" aria-expanded="false" aria-label="Открыть меню"><span data-icon="menu" data-icon-size="20"></span></button>
         <div class="brand">
-            <div class="brand-mark">C2</div>
+            <div class="brand-mark" aria-hidden="true">C2</div>
             <div>
                 <div class="brand-title"><?= $brandTitle ?></div>
                 <?php if ($brandSubtitle !== ''): ?><div class="brand-subtitle"><?= $brandSubtitle ?></div><?php endif; ?>
             </div>
         </div>
         <div class="topbar-actions">
-            <div class="topbar-metadata" aria-label="Дата, время, прайс и версия">
-                <span class="topbar-meta-item"><span class="topbar-meta-label">Дата:</span> <time id="topbarCurrentDate">--.--.----</time></span>
-                <span class="topbar-meta-item"><span class="topbar-meta-label">Время:</span> <time id="topbarCurrentTime">--:--:--</time></span>
-                <span id="configVersionBadge" class="topbar-meta-item">Дата прайса не указана</span>
-                <span class="topbar-meta-item"><span class="topbar-meta-label">Версия:</span> <?= htmlspecialchars((string)($version['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
+            <div class="topbar-metadata" aria-label="Прайс, дата, время и версия">
+                <span id="configVersionBadge" class="topbar-meta-item" data-price-badge>Дата прайса не указана</span>
+                <span class="topbar-meta-item"><time id="topbarCurrentTime">--:--:--</time> · <time id="topbarCurrentDate">--.--.----</time></span>
+                <span class="topbar-meta-item">v<?= htmlspecialchars((string)($version['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
-            <button id="modeSwitchButton" class="btn secondary hidden" type="button">Переключение режима</button>
-            <button id="accessButton" class="btn secondary" type="button">Менеджер · войти</button>
+            <div class="mode-control">
+                <button id="accessButton" class="mode-pill" type="button" data-mode="guest" aria-haspopup="false">
+                    <span class="mode-pill-dot" aria-hidden="true"></span>
+                    <span id="accessButtonLabel">Менеджер</span>
+                    <span id="accessButtonAction" class="mode-pill-action">· Войти</span>
+                    <span id="accessButtonChevron" data-icon="chevronDown" data-icon-size="16" hidden></span>
+                </button>
+                <div id="modeMenu" class="ds-menu mode-menu" role="menu" aria-labelledby="accessButton" hidden>
+                    <div class="ds-menu-label">Режим работы</div>
+                    <button id="switchToManager" class="ds-menu-item" type="button" role="menuitemradio" aria-checked="false">
+                        <span data-icon="user"></span><span><span>Менеджер</span><small>Без себестоимости и настроек</small></span><span class="ds-menu-check" data-icon="check"></span>
+                    </button>
+                    <button id="switchToAdmin" class="ds-menu-item" type="button" role="menuitemradio" aria-checked="false">
+                        <span data-icon="shield"></span><span><span>Администратор</span><small>Детализация и доступ к настройкам</small></span><span class="ds-menu-check" data-icon="check"></span>
+                    </button>
+                    <div class="ds-menu-sep" role="separator"></div>
+                    <button id="adminLogoutButton" class="ds-menu-item is-danger" type="button" role="menuitem"><span data-icon="logout"></span>Выйти из админки</button>
+                </div>
+            </div>
         </div>
     </header>
 
     <div class="layout">
-        <aside class="sidebar">
+        <div id="sidebarBackdrop" class="sidebar-backdrop" hidden></div>
+        <aside id="appSidebar" class="sidebar" aria-label="Меню">
+            <div class="sidebar-head">
+                <div class="brand"><div class="brand-mark" aria-hidden="true">C2</div><div class="brand-title"><?= $brandTitle ?></div></div>
+                <button id="navClose" class="icon-btn" type="button" aria-label="Закрыть меню"><span data-icon="close" data-icon-size="20"></span></button>
+            </div>
             <div class="sidebar-main">
-                <nav id="nav" class="sidebar-nav">
-                    <button class="nav-item active" data-view="home">Главная</button>
-                    <button class="nav-item" data-view="history">История расчётов</button>
+                <nav id="nav" class="sidebar-nav" aria-label="Основное">
+                    <button class="nav-item active" data-view="home" type="button"><span data-icon="home"></span>Главная</button>
+                    <button class="nav-item" data-view="history" type="button"><span data-icon="history"></span>История расчётов</button>
                 </nav>
 
-                <div class="sidebar-section">
-                    <div class="sidebar-section-title">Калькуляторы</div>
-                    <div id="sidebarModules" class="sidebar-modules"></div>
-                </div>
+                <div id="sidebarModules" class="sidebar-modules" aria-label="Калькуляторы"></div>
 
                 <div class="sidebar-section admin-only hidden">
                     <div class="sidebar-section-title">Администрирование</div>
-                    <nav class="sidebar-nav">
-                        <button class="nav-item" data-view="config">Конфигурация</button>
-                        <button class="nav-item" data-view="versions">Версии</button>
-                        <button class="nav-item" data-view="backups">Резервные копии</button>
-                        <button class="nav-item" data-view="updates">Обновление</button>
-                        <button class="nav-item" data-view="system">Система</button>
+                    <nav class="sidebar-nav" aria-label="Администрирование">
+                        <button class="nav-item" data-view="config" type="button"><span data-icon="config"></span>Конфигурация</button>
+                        <button class="nav-item" data-view="versions" type="button"><span data-icon="versions"></span>Версии</button>
+                        <button class="nav-item" data-view="backups" type="button"><span data-icon="backups"></span>Резервные копии</button>
+                        <button class="nav-item" data-view="updates" type="button"><span data-icon="updates"></span>Обновление</button>
+                        <button class="nav-item" data-view="system" type="button"><span data-icon="system"></span>Система</button>
                     </nav>
                 </div>
             </div>
-            <div class="sidebar-note">
-                <strong>Calculator V2</strong>
-                <span>Расчёты выполняются по опубликованной конфигурации.</span>
+            <div class="sidebar-footer">
+                <span data-price-badge>Дата прайса не указана</span>
+                <span>Версия <strong><?= htmlspecialchars((string)($version['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></strong></span>
             </div>
         </aside>
 
@@ -143,18 +160,19 @@ $favicon = (string)($branding['favicon'] ?? '');
 
             <section class="view" id="view-home" aria-labelledby="homeTitle">
                 <div class="home-dashboard">
-                    <header class="home-hero">
-                        <div><div class="home-eyebrow"><?= $brandTitle ?></div>
+                    <header class="page-head">
+                        <div>
+                            <div class="eyebrow"><?= $brandTitle ?></div>
                             <h1 id="homeTitle">Рабочая панель</h1>
-                            <p>Быстрый доступ к калькуляторам полиграфии. Выберите направление, чтобы начать расчёт.</p>
+                            <p>Калькуляторы полиграфии. Выберите изделие, чтобы начать расчёт.</p>
                         </div>
                     </header>
                     <div class="home-stats" aria-label="Сведения о системе">
                         <div class="home-stat"><span>Доступные калькуляторы</span><strong id="homeModuleCount">—</strong><small>Цифровая и широкоформатная печать</small></div>
-                        <div class="home-stat"><span>Дата актуального прайса</span><strong id="homePriceDate">—</strong><small>Дата публикации настроек расчёта</small></div>
+                        <div class="home-stat"><span>Дата прайса</span><strong id="homePriceDate">—</strong><small>Дата публикации настроек расчёта</small></div>
                         <div class="home-stat"><span>Режим работы</span><strong id="homeAccessMode">Менеджер</strong><small>Права текущего сеанса</small></div>
                     </div>
-                    <div class="home-section-heading"><div><h2>Новый расчёт</h2><p>Откройте нужный калькулятор одним нажатием</p></div></div>
+                    <div class="home-section-heading"><h2>Новый расчёт</h2><p>Откройте калькулятор одним нажатием</p></div>
                     <div id="homeModuleCards" class="home-module-grid" aria-label="Калькуляторы"></div>
                     <div class="home-bottom-grid">
                         <section class="home-panel" aria-labelledby="homeRecentTitle">
@@ -163,11 +181,11 @@ $favicon = (string)($branding['favicon'] ?? '');
                         </section>
                         <section class="home-panel" aria-labelledby="homeInfoTitle">
                             <div class="home-panel-title"><h2 id="homeInfoTitle">Рабочая информация</h2></div>
-                            <p class="home-info-text">Цены рассчитываются сервером по активной конфигурации. Изменения в справочниках влияют на новые расчёты после публикации.</p>
+                            <p class="home-info-text">Цены рассчитываются сервером по опубликованной конфигурации. Изменения в справочниках влияют на новые расчёты после публикации.</p>
                             <div id="homeAdminActions" class="home-admin-actions hidden">
-                                <button type="button" data-home-view="config">Конфигурация <span>↗</span></button>
-                                <button type="button" data-home-view="system">Состояние системы <span>↗</span></button>
-                                <button type="button" data-home-view="updates">Обновления <span>↗</span></button>
+                                <button type="button" data-home-view="config"><span data-icon="config"></span><span>Конфигурация</span><span data-icon="arrowUpRight" data-icon-size="16"></span></button>
+                                <button type="button" data-home-view="system"><span data-icon="system"></span><span>Состояние системы</span><span data-icon="arrowUpRight" data-icon-size="16"></span></button>
+                                <button type="button" data-home-view="updates"><span data-icon="updates"></span><span>Обновления</span><span data-icon="arrowUpRight" data-icon-size="16"></span></button>
                             </div>
                         </section>
                     </div>
@@ -1315,28 +1333,6 @@ $favicon = (string)($branding['favicon'] ?? '');
     </div>
 </div>
 
-
-<div id="modeSwitchModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modeSwitchTitle">
-    <div class="modal-card mode-switch-card">
-        <button class="modal-close" id="modeSwitchModalClose" aria-label="Закрыть">×</button>
-        <div class="eyebrow">Быстрое переключение</div>
-        <h2 id="modeSwitchTitle">Переключение режима</h2>
-        <p class="muted">Вход администратора сохраняется. Можно временно работать как менеджер и вернуться в административный режим без повторного ввода пароля.</p>
-        <div class="mode-switch-grid">
-            <button id="switchToManager" class="mode-choice" type="button">
-                <strong>Менеджер</strong>
-                <span>Коммерческий вид без себестоимости и административных разделов.</span>
-            </button>
-            <button id="switchToAdmin" class="mode-choice" type="button">
-                <strong>Администратор</strong>
-                <span>Полная детализация расчётов и доступ к настройкам.</span>
-            </button>
-        </div>
-        <div class="mode-switch-footer">
-            <button id="adminLogoutButton" class="btn secondary wide" type="button">Выйти из админки</button>
-        </div>
-    </div>
-</div>
 
 <script src="assets/app.js?v=<?= $assetVersion ?>"></script>
 <script src="assets/number-stepper.js?v=<?= $assetVersion ?>"></script>

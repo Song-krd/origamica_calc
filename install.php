@@ -34,9 +34,9 @@ function h(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Установка — Калькулятор V2</title>
-    <link rel="stylesheet" href="assets/tokens.css?v=<?= h(rawurlencode((string)(AppConfig::version()['version'] ?? 'dev'))) ?>">
     <link rel="stylesheet" href="assets/tailwind.css?v=<?= h(rawurlencode((string)(AppConfig::version()['version'] ?? 'dev'))) ?>">
     <link rel="stylesheet" href="assets/ui.css?v=<?= h(rawurlencode((string)(AppConfig::version()['version'] ?? 'dev'))) ?>">
+    <link rel="stylesheet" href="assets/app.css?v=<?= h(rawurlencode((string)(AppConfig::version()['version'] ?? 'dev'))) ?>">
     <link rel="stylesheet" href="assets/forms.css?v=<?= h(rawurlencode((string)(AppConfig::version()['version'] ?? 'dev'))) ?>">
     <script src="assets/theme.js?v=<?= h(rawurlencode((string)(AppConfig::version()['version'] ?? 'dev'))) ?>"></script>
 </head>

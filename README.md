@@ -5,7 +5,7 @@
 материалы, стикеры). Цены считает сервер по опубликованному прайсу. Менеджер видит только
 клиентскую цену, администратор — ещё себестоимость, наценки и закупку.
 
-Текущая версия — **2.8.2**, схема базы данных — **5** (см. `version.json`).
+Текущая версия — **2.9.0**, схема базы данных — **5** (см. `version.json`).
 
 Проект работает на обычном PHP-хостинге, без фреймворков и без Node.js на сервере. Он
 рассчитан на установку в локальной сети типографии, например на Synology NAS.
@@ -216,15 +216,16 @@ Node.js и Composer на сервере **не нужны**.
 │   └── config.example.php      пример app/config/local.php
 ├── assets/                 Всё, что загружает браузер
 │   ├── app.js                  собран из frontend/app/ — не править вручную
-│   ├── ui.css                  собран из frontend/ui-map.php — не править вручную
+│   ├── app.css                 собран из frontend/styles/ — дизайн-система, не править вручную
+│   ├── ui.css                  собран из frontend/ui-map.php — старые стили, уходят
 │   ├── tailwind.css            собранный Tailwind (только используемые утилиты)
-│   ├── tokens.css              общие шрифт и палитра (подключается первым)
 │   ├── fonts/                  шрифт Inter (OFL), без внешних запросов
 │   ├── admin.css               разделы администрирования и история расчётов
 │   ├── theme.js                тема и акцентный цвет
 │   └── *-workspace.css, *-results.css, forms.css …  стили отдельных калькуляторов
 ├── frontend/               Исходники интерфейса (закрыты от браузера)
 │   ├── app/                    части app.js: 00-core … 68-calc-stickers, 90-boot
+│   ├── styles/                 части app.css: токены, база, компоненты, оболочка, экраны
 │   └── ui-map.php              карта «селектор → утилиты Tailwind» для ui.css
 ├── database/
 │   ├── migrations/             SQL-миграции (0001_initial … 0005_history_login_throttle)
@@ -280,7 +281,8 @@ php -S 127.0.0.1:8080          # из корня проекта
 | Что меняете | Где правите | Чем собираете |
 |---|---|---|
 | Логику интерфейса | `frontend/app/*.js` | `php tools/build-assets.php` → `assets/app.js` |
-| Оформление калькуляторов, главной, шапки | `frontend/ui-map.php` | `php tools/build-ui-css.php` → `assets/ui.css` |
+| Оформление (дизайн-система, шапка, меню, главная) | `frontend/styles/*.css` | `php tools/build-assets.php` → `assets/app.css` |
+| Старое оформление калькуляторов | `frontend/ui-map.php` | `php tools/build-ui-css.php` → `assets/ui.css` |
 | Оформление админки и истории | `assets/admin.css` | ничем, правится напрямую |
 | Набор утилит Tailwind | `assets/tailwind.source.css` + классы в коде | `npx @tailwindcss/cli@4.3.3 -i assets/tailwind.source.css -o assets/tailwind.css --minify` |
 

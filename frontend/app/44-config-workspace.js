@@ -189,7 +189,7 @@
       const versions = await api('config.versions');
       state.versions = versions;
       renderVersionSelectors(versions);
-      $('#configVersionBadge').textContent = priceDateLabel(versions.active?.published_at);
+      setPriceBadge(priceDateLabel(versions.active?.published_at));
       const select = $('#configEditorVersion');
       if (select) select.value = String((versions.draft || versions.active).id);
       if ($('#configScope')) $('#configScope').value = scope;

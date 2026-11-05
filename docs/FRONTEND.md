@@ -50,36 +50,47 @@ film: { module:'film', dom:'film', key:'film',
 
 ## Стили
 
-- **Общие токены** — `assets/tokens.css`, подключается первым. В нём шрифт Inter (файлы в
-  `assets/fonts`, без внешних запросов) и переменные палитры для светлой и тёмной темы:
-  `--ui-ink`, `--ui-text`, `--ui-muted`, `--ui-faint`, `--ui-line`, `--ui-line-strong`,
-  `--ui-surface`, `--ui-wash`, `--ui-hover`, статусы `--ui-ok`, `--ui-warn`, `--ui-danger`
-  (и `*-soft`). Правила:
-  - нейтральные цвета — только шкала slate (в `ui-map.php` — утилиты `slate-*`, в ручном CSS —
-    `var(--ui-…)` вместо hex);
-  - всё «цветное» — через `var(--accent*)`, иначе при другом цвете в «Оформлении» элемент
-    останется синим;
-  - начертания шрифта — только 400 · 500 · 600 · 700 (`font-normal` … `font-bold`).
-- **Разделы администрирования и «История расчётов»** (`.admin-view`) — только `assets/admin.css`.
-- **Всё остальное** (калькуляторы, главная, шапка, меню, окна входа, установщик) — `assets/ui.css`.
-  Он собирается из карты `frontend/ui-map.php`: «селектор → утилиты Tailwind»:
+### Дизайн-система: `frontend/styles/` → `assets/app.css`
 
-  ```php
-  ['.quote-card', 'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900'],
-  ```
+С 2.9.0 оформление собирается в один файл `assets/app.css` из частей `frontend/styles/*.css`
+(склейка по порядку имён той же командой, что и `app.js`; Node.js не нужен):
 
-  ```bash
-  php tools/build-ui-css.php          # пересобрать assets/ui.css
-  php tools/build-ui-css.php --check  # убедиться, что ui.css соответствует карте
-  ```
+```bash
+php tools/build-assets.php          # пересобрать assets/app.js и assets/app.css
+php tools/build-assets.php --check  # убедиться, что собранные файлы совпадают с исходниками
+```
 
-  Объявления берутся из уже собранного `assets/tailwind.css`. Если нужной утилиты там нет,
-  её сначала надо добавить в `tailwind.css` (пересборка Tailwind, см. README) — иначе
-  `build-ui-css.php` выведет её в списке «нет в tailwind.css».
-- Файлы `assets/*-workspace.css`, `*-results.css`, `forms.css` — ручные правила отдельных
-  калькуляторов поверх этого. Они не в слое и поэтому сильнее утилит из `ui.css`.
-- **Тема и акцентный цвет** — `assets/theme.js` (подключается в `<head>`): ставит класс `.dark`
-  и переменные `--accent*` по атрибутам `data-theme` и `data-accent` у `<html>`.
+| Часть | Что внутри |
+|---|---|
+| `00-tokens.css` | шрифт Inter (`assets/fonts`), цвета `--c-*`, отступы `--sp-*`, радиусы `--r-*`, размеры, типографика `--t-*`; светлая и тёмная тема |
+| `10-base.css` | страница, видимый фокус с клавиатуры, `.hidden`, `.sr-only`, уменьшение анимации |
+| `20-components.css` | кнопки `.btn` (`.primary`, `.secondary`, `.ghost`, `.danger`, `.small`, `.wide`, `.is-busy`), `.icon-btn`, `.ds-card`, `.ds-badge`, меню `.ds-menu`, `.eyebrow`, `.ds-empty` |
+| `30-shell.css` | шапка, плашка режима, боковое меню (на ширине < 1024 px выезжает слева), `.content`, `.page-head` |
+| `40-home.css` | главная |
+
+Правила:
+- цвета — только переменные `--c-*` и `--accent*`; hex в компонентах не пишем. Цвет
+  интерфейса (`--accent*`, его задаёт `assets/theme.js`) — только для действия и выбора;
+- отступы — только шкала `--sp-*`: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40;
+- радиусы: 6 — мелкие элементы, 8 — поля и кнопки, 12 — карточки;
+- шрифт один, начертания 400 · 500 · 600 · 700;
+- иконки — только из `frontend/app/05-icons.js`: `icon('имя')` в JS или
+  `<span data-icon="имя"></span>` в разметке.
+
+Части лежат в слоях `@layer ds-base, ds-components, ds-shell, ds-views`. Слои сильнее
+старого `assets/ui.css` (Tailwind, слой `utilities`), но слабее старых ручных файлов без слоя.
+Поэтому `app.css` подключается **после** `tailwind.css` и `ui.css`.
+
+### Старые стили (уходят по мере переделки экранов)
+
+- `assets/ui.css` — собирается из карты `frontend/ui-map.php` («селектор → утилиты Tailwind»)
+  командой `php tools/build-ui-css.php`; объявления берутся из готового `assets/tailwind.css`.
+- `assets/*-workspace.css`, `*-results.css`, `forms.css`, `number-stepper.css` — калькуляторы
+  (уйдут в 2.10.0).
+- `assets/admin.css` — разделы администрирования и «История расчётов» (`.admin-view`).
+
+Оболочка и главная из карты и ручных файлов уже убраны. Новые правила в старые файлы
+не добавляем.
 
 До 2.8.0 утилиты навешивал во время работы `assets/ui-tailwind.js` (страница была скрыта,
 пока он не отработает, и он следил за каждым изменением DOM). Его больше нет.

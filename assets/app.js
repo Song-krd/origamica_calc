@@ -488,18 +488,57 @@
     return `${(n / 1024 / 1024).toFixed(1)} МБ`;
   }
 
+  // Иконки интерфейса (линейные, 24×24, цвет — currentColor). Единственный источник:
+  // меню, главная и шапка берут их отсюда; в разметке — <span data-icon="имя"></span>.
+  const ICON_PATHS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v12h14V9"/><path d="M10 21v-6h4v6"/>',
+    history: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
+    sheet: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    notepad: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2v4M15 2v4M9 11h6M9 15h4"/>',
+    brochure: '<path d="M12 6c-2-1.5-5-2-8-2v15c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v15"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/>',
+    banner: '<rect x="2" y="6" width="20" height="11" rx="2"/><path d="M6 17v4M18 17v4"/><circle cx="5" cy="9" r=".5"/><circle cx="19" cy="9" r=".5"/>',
+    other: '<path d="m12 3 9 9-9 9-9-9z"/>',
+    stickers: '<path d="M15 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h7l8-8V6a3 3 0 0 0-3-3z"/><path d="M13 21v-5a3 3 0 0 1 3-3h5"/>',
+    config: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    versions: '<path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+    backups: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    updates: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    system: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    chevronDown: '<path d="m6 9 6 6 6-6"/>',
+    arrowUpRight: '<path d="M7 17 17 7M8 7h9v9"/>',
+    check: '<path d="m5 12 5 5 9-10"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/>',
+    logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
+    login: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/>',
+  };
+  function icon(name, size = 18) {
+    const paths = ICON_PATHS[name];
+    if (!paths) return '';
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+  }
+  function renderIcons(root = document) {
+    for (const el of root.querySelectorAll('[data-icon]')) {
+      if (!el.firstElementChild) el.innerHTML = icon(el.dataset.icon, Number(el.dataset.iconSize) || 18);
+    }
+  }
   function applyAccess() {
     $$('.admin-only').forEach(el => el.classList.toggle('hidden', !state.admin));
+    // Плашка режима: гость — «Менеджер · Войти» (открывает вход), после входа — меню режима.
     const btn = $('#accessButton');
-    const switchBtn = $('#modeSwitchButton');
-    if (state.adminAuthenticated) {
-      btn.textContent = 'Выйти из админки';
-      switchBtn?.classList.remove('hidden');
-      if (switchBtn) switchBtn.textContent = state.admin ? 'Режим: Администратор' : 'Режим: Менеджер';
-    } else {
-      btn.textContent = 'Менеджер · войти';
-      switchBtn?.classList.add('hidden');
-    }
+    btn.dataset.mode = state.adminAuthenticated ? (state.admin ? 'admin' : 'manager') : 'guest';
+    $('#accessButtonLabel').innerHTML = state.admin ? '<span class="mode-pill-long">Администратор</span><span class="mode-pill-short">Админ</span>' : 'Менеджер';
+    $('#accessButtonAction').hidden = state.adminAuthenticated;
+    $('#accessButtonChevron').hidden = !state.adminAuthenticated;
+    btn.setAttribute('aria-haspopup', state.adminAuthenticated ? 'menu' : 'false');
+    btn.setAttribute('aria-label', state.adminAuthenticated ? `Режим: ${state.admin ? 'администратор' : 'менеджер'}. Открыть меню режима` : 'Режим: менеджер. Войти как администратор');
+    $('#switchToManager')?.setAttribute('aria-checked', String(!state.admin));
+    $('#switchToAdmin')?.setAttribute('aria-checked', String(state.admin));
+    if (!state.adminAuthenticated) closeModeMenu();
     if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
     clearSheetAccess();
     // Never leave administrator-only notepad numbers visible during a role switch.
@@ -552,7 +591,7 @@
 
   // Recent navigation only. No prices, parameters or client details are persisted.
   const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
-  const HOME_ICONS = { sheet:'▤', notepad:'▣', brochure:'▥', calendar:'▦', film:'◫', banner:'▭', other:'◇', stickers:'▧' };
+  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers'];
   const HOME_DESCRIPTIONS = {
     sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
     brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
@@ -561,7 +600,7 @@
   };
   function homeCatalog() {
     const groups = state.modules?.groups || [];
-    const supported = new Set(Object.keys(HOME_ICONS));
+    const supported = new Set(HOME_MODULES);
     return groups.flatMap(group => (group.modules || [])
       .filter(m => supported.has(m.id))
       .map(m => ({id:m.id,title:m.title,group:group.title})));
@@ -573,7 +612,7 @@
     } catch (_) { return []; }
   }
   function homeRecentSave(id) {
-    if (!Object.prototype.hasOwnProperty.call(HOME_ICONS,id)) return;
+    if (!HOME_MODULES.includes(id)) return;
     try { window.localStorage.setItem(HOME_RECENT_KEY,JSON.stringify([id,...homeRecentRead().filter(x=>x!==id)].slice(0,4))); } catch (_) { /* Private browsing or storage blocked. */ }
   }
   function priceDateLabel(raw) {
@@ -592,10 +631,10 @@
     $('#homeAccessMode').textContent = state.admin ? 'Администратор' : 'Менеджер';
     $('#homeAdminActions')?.classList.toggle('hidden', !state.admin);
     cards.innerHTML = catalog.map(m => `<button type="button" class="home-module" data-home-module="${escapeHtml(m.id)}">
-      <span class="home-module-top"><span class="home-module-icon" aria-hidden="true">${HOME_ICONS[m.id]}</span><span class="home-module-arrow" aria-hidden="true">↗</span></span>
+      <span class="home-module-top"><span class="home-module-icon">${icon(m.id, 20)}</span><span class="home-module-arrow">${icon('arrowUpRight')}</span></span>
       <strong>${escapeHtml(m.title)}</strong><small>${escapeHtml(HOME_DESCRIPTIONS[m.id] || m.group)}</small></button>`).join('');
     const recent = homeRecentRead().map(id => catalog.find(m => m.id === id)).filter(Boolean);
-    $('#homeRecentModules').innerHTML = recent.length ? recent.map(m => `<button type="button" class="home-recent-item" data-home-module="${escapeHtml(m.id)}"><span>${HOME_ICONS[m.id]}</span><strong>${escapeHtml(m.title)}</strong><span aria-hidden="true">↗</span></button>`).join('')
+    $('#homeRecentModules').innerHTML = recent.length ? recent.map(m => `<button type="button" class="home-recent-item" data-home-module="${escapeHtml(m.id)}">${icon(m.id)}<strong>${escapeHtml(m.title)}</strong>${icon('arrowUpRight', 16)}</button>`).join('')
       : '<p class="home-empty">Здесь появятся недавно открытые калькуляторы. История самих расчётов пока не сохраняется.</p>';
   }
 
@@ -624,8 +663,7 @@
         <div class="sidebar-module-group-title">${escapeHtml(group.title)}</div>
         <div class="sidebar-module-list">${modules.map(m => `
           <button class="sidebar-module-item" data-open-module="${escapeHtml(m.id)}" type="button">
-            <span class="sidebar-module-name">${escapeHtml(m.title)}</span>
-            <span class="sidebar-module-chevron">›</span>
+            ${icon(m.id)}<span class="sidebar-module-name">${escapeHtml(m.title)}</span>
           </button>`).join('')}</div>
       </div>`;
     }).join('');
@@ -643,6 +681,7 @@
     if (state.configSaving) return;
     if (name !== state.currentView && configDirty() && !confirm('Покинуть конфигурацию и сбросить несохранённые изменения?')) return;
     state.currentView = name;
+    closeSidebar();
     $$('.view').forEach(v => v.classList.add('hidden'));
     $(`#view-${name}`)?.classList.remove('hidden');
     $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
@@ -656,6 +695,45 @@
     }
   }
 
+
+  // Меню режима у плашки в шапке.
+  function openModeMenu() {
+    if (!state.adminAuthenticated) return;
+    const menu = $('#modeMenu');
+    menu.hidden = false;
+    $('#accessButton').setAttribute('aria-expanded', 'true');
+    (menu.querySelector('[aria-checked="true"]') || menu.querySelector('.ds-menu-item'))?.focus();
+  }
+  function closeModeMenu(returnFocus = false) {
+    const menu = $('#modeMenu');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    $('#accessButton')?.setAttribute('aria-expanded', 'false');
+    if (returnFocus) $('#accessButton')?.focus();
+  }
+
+  // Боковое меню на планшете и телефоне выезжает слева.
+  function openSidebar() {
+    $('#appSidebar').classList.add('is-open');
+    const backdrop = $('#sidebarBackdrop'); backdrop.hidden = false; backdrop.classList.add('is-open');
+    $('#navToggle').setAttribute('aria-expanded', 'true');
+    $('#navToggle').setAttribute('aria-label', 'Закрыть меню');
+    ($('#appSidebar .nav-item.active, #appSidebar .sidebar-module-item.active') || $('#appSidebar .nav-item'))?.focus();
+  }
+  function closeSidebar(returnFocus = false) {
+    const sidebar = $('#appSidebar');
+    if (!sidebar?.classList.contains('is-open')) return;
+    sidebar.classList.remove('is-open');
+    const backdrop = $('#sidebarBackdrop'); backdrop.hidden = true; backdrop.classList.remove('is-open');
+    $('#navToggle').setAttribute('aria-expanded', 'false');
+    $('#navToggle').setAttribute('aria-label', 'Открыть меню');
+    if (returnFocus) $('#navToggle').focus();
+  }
+
+  // Дата прайса показана в шапке и в мобильном меню.
+  function setPriceBadge(text) {
+    for (const el of $$('[data-price-badge]')) el.textContent = text;
+  }
   // ───────── Calculation history ─────────
   const historyModuleLabel = id => COPY_TEMPLATE_MODULES[id]?.label || id;
   const historyMoney = value => value === null || value === undefined ? '—' : `${formatMoney(value)} ₽`;
@@ -764,7 +842,7 @@
     try {
       const data = await api('config.versions');
       state.versions = data;
-      $('#configVersionBadge').textContent = priceDateLabel(data.active?.published_at);
+      setPriceBadge(priceDateLabel(data.active?.published_at));
       renderVersionSelectors(data);
       renderVersionsTable(data);
       if (state.currentView === 'config') {
@@ -2125,7 +2203,7 @@
       const versions = await api('config.versions');
       state.versions = versions;
       renderVersionSelectors(versions);
-      $('#configVersionBadge').textContent = priceDateLabel(versions.active?.published_at);
+      setPriceBadge(priceDateLabel(versions.active?.published_at));
       const select = $('#configEditorVersion');
       if (select) select.value = String((versions.draft || versions.active).id);
       if ($('#configScope')) $('#configScope').value = scope;
@@ -2326,7 +2404,7 @@
     state.system = data.system;
     state.modules = data.modules;
     await loadCopyTemplates(true);
-    $('#configVersionBadge').textContent = priceDateLabel(data.system.config_published_at);
+    setPriceBadge(priceDateLabel(data.system.config_published_at));
     applyAccess(); renderModules(data.modules); renderHomeDashboard();
   }
 
@@ -4555,13 +4633,6 @@
     state.stickerMarkupOverride = null;
   }
 
-  function openModeSwitchModal() {
-    if (!state.adminAuthenticated) return;
-    $('#switchToManager')?.classList.toggle('active', !state.admin);
-    $('#switchToAdmin')?.classList.toggle('active', state.admin);
-    $('#modeSwitchModal')?.classList.remove('hidden');
-  }
-
   async function switchAccessMode(mode) {
     if (!state.adminAuthenticated) return;
     try {
@@ -4569,7 +4640,7 @@
       state.admin = !!data.access?.is_admin;
       state.adminAuthenticated = !!data.access?.admin_authenticated;
       if (!state.admin) clearAdminOverrides();
-      $('#modeSwitchModal')?.classList.add('hidden');
+      closeModeMenu(true);
       applyAccess();
       flash(state.admin ? 'Режим администратора включён.' : 'Режим менеджера включён. Вход администратора сохранён.');
     } catch (e) {
@@ -4593,36 +4664,45 @@
       if (viewButton && state.admin) showView(viewButton.dataset.homeView);
     });
     $$('.nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-    $('#accessButton').addEventListener('click', async () => {
+    renderIcons();
+    // Плашка режима: до входа открывает окно входа, после — меню режима.
+    $('#accessButton').addEventListener('click', () => {
       if (state.adminAuthenticated) {
-        try {
-          const data = await api('auth.logout', { method:'POST', body:{} });
-          state.admin = !!data.access?.is_admin;
-          state.adminAuthenticated = !!data.access?.admin_authenticated;
-          clearAdminOverrides();
-          applyAccess();
-          flash('Вы вышли из административного режима.');
-        } catch (e) { flash(e.message, 'error'); }
+        if ($('#modeMenu').hidden) openModeMenu(); else closeModeMenu();
       } else {
         $('#adminModal').classList.remove('hidden'); $('#adminPassword').focus();
       }
     });
-    $('#modeSwitchButton')?.addEventListener('click', () => openModeSwitchModal());
-    $('#modeSwitchModalClose')?.addEventListener('click', () => $('#modeSwitchModal').classList.add('hidden'));
-    $('#modeSwitchModal')?.addEventListener('click', e => { if (e.target.id === 'modeSwitchModal') e.currentTarget.classList.add('hidden'); });
-    $('#switchToManager')?.addEventListener('click', () => switchAccessMode('manager'));
-    $('#switchToAdmin')?.addEventListener('click', () => switchAccessMode('admin'));
+    $('#modeMenu').addEventListener('keydown', e => {
+      const items = $$('#modeMenu .ds-menu-item');
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      } else if (e.key === 'Escape') { e.preventDefault(); closeModeMenu(true); }
+      else if (e.key === 'Tab') closeModeMenu();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.mode-control')) closeModeMenu(); });
+    $('#switchToManager')?.addEventListener('click', () => { if (!state.admin) return closeModeMenu(true); switchAccessMode('manager'); });
+    $('#switchToAdmin')?.addEventListener('click', () => { if (state.admin) return closeModeMenu(true); switchAccessMode('admin'); });
     $('#adminLogoutButton')?.addEventListener('click', async () => {
       try {
         const data = await api('auth.logout', { method:'POST', body:{} });
         state.admin = !!data.access?.is_admin;
         state.adminAuthenticated = !!data.access?.admin_authenticated;
         clearAdminOverrides();
-        $('#modeSwitchModal').classList.add('hidden');
+        closeModeMenu(true);
         applyAccess();
         flash('Вы вышли из административного режима.');
       } catch (e) { flash(e.message, 'error'); }
     });
+    // Мобильное меню.
+    $('#navToggle').addEventListener('click', () => $('#appSidebar').classList.contains('is-open') ? closeSidebar(true) : openSidebar());
+    $('#sidebarBackdrop').addEventListener('click', () => closeSidebar(true));
+    $('#navClose').addEventListener('click', () => closeSidebar(true));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#appSidebar').classList.contains('is-open')) closeSidebar(true); });
+    $('#sidebarModules').addEventListener('click', e => { if (e.target.closest('[data-open-module]')) closeSidebar(); });
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', e => { if (e.matches) closeSidebar(); });
     $('#adminModalClose').addEventListener('click', () => $('#adminModal').classList.add('hidden'));
     $('#adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') e.currentTarget.classList.add('hidden'); });
     $('#adminLoginForm').addEventListener('submit', async e => {
