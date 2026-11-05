@@ -13,17 +13,9 @@
   :where(:is(.modal-card):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.copy-template-control):not(.admin-view *)) {
     position: relative;
   }
-  /* sticky */
-  :where(:is(.topbar):not(.admin-view *)) {
-    position: sticky;
-  }
   /* inset-0 */
   :where(:is(.modal):not(.admin-view *), :is(.file-button input[type="file"]):not(.admin-view *)) {
     inset: 0px;
-  }
-  /* top-0 */
-  :where(:is(.topbar):not(.admin-view *)) {
-    top: 0px;
   }
   /* top-2 */
   :where(:is(.modal-close):not(.admin-view *), :is(.flash-close):not(.admin-view *)) {
@@ -42,7 +34,7 @@
     right: calc(var(--spacing) * 3);
   }
   /* z-40 */
-  :where(:is(.topbar):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *)) {
+  :where(:is(.copy-template-menu):not(.admin-view *)) {
     z-index: 40;
   }
   /* z-50 */
@@ -50,7 +42,7 @@
     z-index: 50;
   }
   /* mx-auto */
-  :where(:is(.content):not(.admin-view *), :is(.installer-shell):not(.admin-view *)) {
+  :where(:is(.installer-shell):not(.admin-view *)) {
     margin-inline: auto;
   }
   /* my-2 */
@@ -74,20 +66,16 @@
     margin-top: calc(var(--spacing) * 2);
   }
   /* mt-4 */
-  :where(:is(.quote-options):not(.admin-view *), :is(.mode-switch-footer):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *)) {
+  :where(:is(.quote-options):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *)) {
     margin-top: calc(var(--spacing) * 4);
   }
   /* mt-5 */
-  :where(:is(.sidebar-section):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.quote-card .copy-template-control):not(.admin-view *)) {
+  :where(:is(.quote-card .copy-template-control):not(.admin-view *)) {
     margin-top: calc(var(--spacing) * 5);
   }
   /* mt-6 */
   :where(:is(.install-form):not(.admin-view *)) {
     margin-top: calc(var(--spacing) * 6);
-  }
-  /* mb-2 */
-  :where(:is(.sidebar-section-title):not(.admin-view *)) {
-    margin-bottom: calc(var(--spacing) * 2);
   }
   /* mb-3 */
   :where(:is(.admin-column-heading):not(.admin-view *)) {
@@ -98,7 +86,7 @@
     margin-bottom: calc(var(--spacing) * 4);
   }
   /* mb-6 */
-  :where(:is(.page-head):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *)) {
+  :where(:is(.access-gate-brand):not(.admin-view *)) {
     margin-bottom: calc(var(--spacing) * 6);
   }
   /* -ml-px */
@@ -110,11 +98,11 @@
     display: block;
   }
   /* flex */
-  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(.topbar):not(.admin-view *), :is(.brand):not(.admin-view *), :is(.topbar-actions):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.page-head):not(.admin-view *), :is(.toolbar):not(.admin-view *), :is(.stack-form):not(.admin-view *), :is(.calculator-form):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-product-section):not(.admin-view *), :is(.calendar-stack):not(.admin-view *), :is(.calendar-panel-head):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.markup-slider-row):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.banner-prokleyka-side):not(.admin-view *), :is(.brochure-logistic-check):not(.admin-view *), :is(.brochure-service-check):not(.admin-view *), :is(.calendar-logistic-check):not(.admin-view *), :is(.notepad-service-check):not(.admin-view *), :is(.sheet-logistic-check):not(.admin-view *), :is(.sheet-service-check):not(.admin-view *), :is(.brand-line):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.result-stats > div):not(.admin-view *), :is(.detail-row > div):not(.admin-view *), :is(.markup-control > div:first-child):not(.admin-view *), :is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
+  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(.toolbar):not(.admin-view *), :is(.stack-form):not(.admin-view *), :is(.calculator-form):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-product-section):not(.admin-view *), :is(.calendar-stack):not(.admin-view *), :is(.calendar-panel-head):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.markup-slider-row):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.banner-prokleyka-side):not(.admin-view *), :is(.brochure-logistic-check):not(.admin-view *), :is(.brochure-service-check):not(.admin-view *), :is(.calendar-logistic-check):not(.admin-view *), :is(.notepad-service-check):not(.admin-view *), :is(.sheet-logistic-check):not(.admin-view *), :is(.sheet-service-check):not(.admin-view *), :is(.brand-line):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.result-stats > div):not(.admin-view *), :is(.detail-row > div):not(.admin-view *), :is(.markup-control > div:first-child):not(.admin-view *), :is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
     display: flex;
   }
   /* grid */
-  :where(:is(.brand-mark):not(.admin-view *), :is(.layout):not(.admin-view *), :is(.form-grid):not(.admin-view *), :is(.calculator-layout):not(.admin-view *), :is(.quote-pricing):not(.admin-view *), :is(.quote-grid):not(.admin-view *), :is(.quote-options):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.result-stats):not(.admin-view *), :is(.modal):not(.admin-view *), :is(.mode-switch-grid):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *), :is(.admin-columns):not(.admin-view *), :is(.calendar-layout):not(.admin-view *), :is(.calendar-panel):not(.admin-view *), :is(.sticker-preview-grid):not(.admin-view *), :is(.requirements-grid):not(.admin-view *)) {
+  :where(:is(.form-grid):not(.admin-view *), :is(.calculator-layout):not(.admin-view *), :is(.quote-pricing):not(.admin-view *), :is(.quote-grid):not(.admin-view *), :is(.quote-options):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.result-stats):not(.admin-view *), :is(.modal):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *), :is(.admin-columns):not(.admin-view *), :is(.calendar-layout):not(.admin-view *), :is(.calendar-panel):not(.admin-view *), :is(.sticker-preview-grid):not(.admin-view *), :is(.requirements-grid):not(.admin-view *)) {
     display: grid;
   }
   /* inline-flex */
@@ -125,15 +113,6 @@
   :where(:is(input[type="checkbox"]):not(.admin-view *), :is(input[type="radio"]):not(.admin-view *)) {
     width: calc(var(--spacing) * 4);
     height: calc(var(--spacing) * 4);
-  }
-  /* size-9 */
-  :where(:is(.brand-mark):not(.admin-view *)) {
-    width: calc(var(--spacing) * 9);
-    height: calc(var(--spacing) * 9);
-  }
-  /* h-16 */
-  :where(:is(.topbar):not(.admin-view *)) {
-    height: calc(var(--spacing) * 16);
   }
   /* h-full */
   :where(:is(.file-button input[type="file"]):not(.admin-view *)) {
@@ -147,12 +126,8 @@
   :where(:is(.result-empty):not(.admin-view *)) {
     min-height: calc(var(--spacing) * 48);
   }
-  /* min-h-[calc(100vh-4rem)] */
-  :where(:is(.layout):not(.admin-view *)) {
-    min-height: calc(100vh - 4rem);
-  }
   /* min-h-screen */
-  :where(:is(.app-shell):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *), :is(.installer-body):not(.admin-view *)) {
+  :where(:is(.access-gate-shell):not(.admin-view *), :is(.installer-body):not(.admin-view *)) {
     min-height: 100vh;
   }
   /* w-20 */
@@ -160,16 +135,12 @@
     width: calc(var(--spacing) * 20);
   }
   /* w-full */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(table):not(.admin-view *), :is(.wide):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.content):not(.admin-view *), :is(.detail-table):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.file-button input[type="file"]):not(.admin-view *), :is(.stack-form > .form-grid):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(table):not(.admin-view *), :is(.wide):not(.admin-view *), :is(.detail-table):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.file-button input[type="file"]):not(.admin-view *), :is(.stack-form > .form-grid):not(.admin-view *)) {
     width: 100%;
   }
   /* max-w-4xl */
   :where(:is(.installer-shell):not(.admin-view *)) {
     max-width: var(--container-4xl);
-  }
-  /* max-w-[1500px] */
-  :where(:is(.content):not(.admin-view *)) {
-    max-width: 1500px;
   }
   /* max-w-full */
   :where(:is(.copy-template-control):not(.admin-view *)) {
@@ -179,12 +150,8 @@
   :where(:is(.modal-card):not(.admin-view *), :is(.access-gate-card):not(.admin-view *)) {
     max-width: var(--container-md);
   }
-  /* max-w-xl */
-  :where(:is(.mode-switch-card):not(.admin-view *)) {
-    max-width: var(--container-xl);
-  }
   /* min-w-0 */
-  :where(:is(.sidebar-main):not(.admin-view *), :is(.calculator-result):not(.admin-view *), :is(.detail-row > div):not(.admin-view *), :is(.markup-control > div:first-child):not(.admin-view *), :is(.form-grid > label, .stack-form > label:not(.system-toggle-row):not(.remember-login-row)):not(.admin-view *), :is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
+  :where(:is(.calculator-result):not(.admin-view *), :is(.detail-row > div):not(.admin-view *), :is(.markup-control > div:first-child):not(.admin-view *), :is(.form-grid > label, .stack-form > label:not(.system-toggle-row):not(.remember-login-row)):not(.admin-view *), :is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
     min-width: 0px;
   }
   /* min-w-56 */
@@ -216,16 +183,12 @@
     resize: vertical;
   }
   /* grid-cols-2 */
-  :where(:is(.two):not(.admin-view *), :is(.quote-grid):not(.admin-view *), :is(.quote-options):not(.admin-view *), :is(.mode-switch-grid):not(.admin-view *), :is(.admin-columns):not(.admin-view *), :is(.calendar-layout):not(.admin-view *), :is(.sticker-preview-grid):not(.admin-view *), :is(.result-stats:not(:has(> :nth-child(3):last-child))):not(.admin-view *)) {
+  :where(:is(.two):not(.admin-view *), :is(.quote-grid):not(.admin-view *), :is(.quote-options):not(.admin-view *), :is(.admin-columns):not(.admin-view *), :is(.calendar-layout):not(.admin-view *), :is(.sticker-preview-grid):not(.admin-view *), :is(.result-stats:not(:has(> :nth-child(3):last-child))):not(.admin-view *)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   /* grid-cols-3 */
   :where(:is(.requirements-grid):not(.admin-view *), :is(.result-stats:has(> :nth-child(3):last-child)):not(.admin-view *)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  /* grid-cols-[16rem_minmax(0,1fr)] */
-  :where(:is(.layout):not(.admin-view *)) {
-    grid-template-columns: 16rem minmax(0,1fr);
   }
   /* grid-cols-[minmax(0,1.35fr)_minmax(13rem,0.65fr)] */
   :where(:is(.quote-pricing):not(.admin-view *)) {
@@ -240,7 +203,7 @@
     grid-template-columns: minmax(22rem,32rem) minmax(0,1fr);
   }
   /* flex-col */
-  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.stack-form):not(.admin-view *), :is(.calculator-form):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.calendar-product-section):not(.admin-view *), :is(.calendar-stack):not(.admin-view *), :is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
+  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(.stack-form):not(.admin-view *), :is(.calculator-form):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.calendar-product-section):not(.admin-view *), :is(.calendar-stack):not(.admin-view *), :is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
     flex-direction: column;
   }
   /* flex-row */
@@ -252,7 +215,7 @@
     flex-wrap: wrap;
   }
   /* place-items-center */
-  :where(:is(.brand-mark):not(.admin-view *), :is(.modal):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *)) {
+  :where(:is(.modal):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *)) {
     place-items: center;
   }
   /* items-baseline */
@@ -260,7 +223,7 @@
     align-items: baseline;
   }
   /* items-center */
-  :where(:is(.btn):not(.admin-view *), :is(.topbar):not(.admin-view *), :is(.brand):not(.admin-view *), :is(.topbar-actions):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.copy-template-control):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.markup-slider-row):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.banner-prokleyka-side):not(.admin-view *), :is(.brochure-logistic-check):not(.admin-view *), :is(.brochure-service-check):not(.admin-view *), :is(.calendar-logistic-check):not(.admin-view *), :is(.notepad-service-check):not(.admin-view *), :is(.sheet-logistic-check):not(.admin-view *), :is(.sheet-service-check):not(.admin-view *), :is(.requirement):not(.admin-view *)) {
+  :where(:is(.btn):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.copy-template-control):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.markup-slider-row):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.banner-prokleyka-side):not(.admin-view *), :is(.brochure-logistic-check):not(.admin-view *), :is(.brochure-service-check):not(.admin-view *), :is(.calendar-logistic-check):not(.admin-view *), :is(.notepad-service-check):not(.admin-view *), :is(.sheet-logistic-check):not(.admin-view *), :is(.sheet-service-check):not(.admin-view *), :is(.requirement):not(.admin-view *)) {
     align-items: center;
   }
   /* items-end */
@@ -268,7 +231,7 @@
     align-items: flex-end;
   }
   /* items-start */
-  :where(:is(.page-head):not(.admin-view *), :is(.calculator-layout):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.calendar-panel):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
+  :where(:is(.calculator-layout):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.calendar-panel):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
     align-items: flex-start;
   }
   /* items-stretch */
@@ -276,7 +239,7 @@
     align-items: stretch;
   }
   /* justify-between */
-  :where(:is(.topbar):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.page-head):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-panel-head):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
+  :where(:is(.option-row):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-panel-head):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
     justify-content: space-between;
   }
   /* justify-center */
@@ -295,16 +258,12 @@
   :where(:is(.system-toggle-row > span, .remember-login-row > span):not(.admin-view *)) {
     gap: calc(var(--spacing) * 0.5);
   }
-  /* gap-1 */
-  :where(:is(.sidebar-note):not(.admin-view *), :is(.mode-choice):not(.admin-view *)) {
-    gap: var(--spacing);
-  }
   /* gap-2 */
-  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.topbar-actions):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.markup-slider-row):not(.admin-view *), :is(.banner-prokleyka-side):not(.admin-view *), :is(.brochure-logistic-check):not(.admin-view *), :is(.brochure-service-check):not(.admin-view *), :is(.calendar-logistic-check):not(.admin-view *), :is(.notepad-service-check):not(.admin-view *), :is(.sheet-logistic-check):not(.admin-view *), :is(.sheet-service-check):not(.admin-view *), :is(.requirement):not(.admin-view *)) {
+  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.markup-slider-row):not(.admin-view *), :is(.banner-prokleyka-side):not(.admin-view *), :is(.brochure-logistic-check):not(.admin-view *), :is(.brochure-service-check):not(.admin-view *), :is(.calendar-logistic-check):not(.admin-view *), :is(.notepad-service-check):not(.admin-view *), :is(.sheet-logistic-check):not(.admin-view *), :is(.sheet-service-check):not(.admin-view *), :is(.requirement):not(.admin-view *)) {
     gap: calc(var(--spacing) * 2);
   }
   /* gap-3 */
-  :where(:is(.brand):not(.admin-view *), :is(.toolbar):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.quote-pricing):not(.admin-view *), :is(.quote-grid):not(.admin-view *), :is(.quote-options):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.result-stats):not(.admin-view *), :is(.mode-switch-grid):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.calendar-stack):not(.admin-view *), :is(.calendar-panel):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.sticker-preview-grid):not(.admin-view *), :is(.requirements-grid):not(.admin-view *)) {
+  :where(:is(.toolbar):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.quote-pricing):not(.admin-view *), :is(.quote-grid):not(.admin-view *), :is(.quote-options):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.result-head):not(.admin-view *), :is(.result-stats):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.calendar-stack):not(.admin-view *), :is(.calendar-panel):not(.admin-view *), :is(.service-row):not(.admin-view *), :is(.sticker-preview-grid):not(.admin-view *), :is(.requirements-grid):not(.admin-view *)) {
     gap: calc(var(--spacing) * 3);
   }
   /* gap-4 */
@@ -312,20 +271,8 @@
     gap: calc(var(--spacing) * 4);
   }
   /* gap-5 */
-  :where(:is(.page-head):not(.admin-view *), :is(.stack-form):not(.admin-view *), :is(.form-grid):not(.admin-view *), :is(.calculator-layout):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
+  :where(:is(.stack-form):not(.admin-view *), :is(.form-grid):not(.admin-view *), :is(.calculator-layout):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
     gap: calc(var(--spacing) * 5);
-  }
-  /* space-y-1 */
-  :where(:where(:is(.sidebar-nav):not(.admin-view *), :is(.sidebar-module-group):not(.admin-view *), :is(.sidebar-module-list):not(.admin-view *)) > :not(:last-child)) {
-    --tw-space-y-reverse: 0;
-    margin-block-start: calc(var(--spacing) * var(--tw-space-y-reverse));
-    margin-block-end: calc(var(--spacing) * calc(1 - var(--tw-space-y-reverse)));
-  }
-  /* space-y-3 */
-  :where(:where(:is(.sidebar-modules):not(.admin-view *)) > :not(:last-child)) {
-    --tw-space-y-reverse: 0;
-    margin-block-start: calc(calc(var(--spacing) * 3) * var(--tw-space-y-reverse));
-    margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--tw-space-y-reverse)));
   }
   /* gap-x-2 */
   :where(:is(.result-stats > div):not(.admin-view *), :is(.detail-row > div):not(.admin-view *), :is(.markup-control > div:first-child):not(.admin-view *)) {
@@ -342,12 +289,6 @@
   /* gap-y-1 */
   :where(:is(.calendar-panel-head):not(.admin-view *), :is(.markup-control > div:first-child):not(.admin-view *)) {
     row-gap: var(--spacing);
-  }
-  /* truncate */
-  :where(:is(.sidebar-module-name):not(.admin-view *)) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   /* overflow-hidden */
   :where(:is(.option-list):not(.admin-view *)) {
@@ -370,7 +311,7 @@
     border-radius: calc(infinity * 1px);
   }
   /* rounded-lg */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div):not(.admin-view *)) {
     border-radius: var(--radius-lg);
   }
   /* rounded-md */
@@ -378,7 +319,7 @@
     border-radius: var(--radius-md);
   }
   /* rounded-xl */
-  :where(:is(.brand-mark):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.quote-total):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
+  :where(:is(.quote-total):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
     border-radius: var(--radius-xl);
   }
   /* rounded-l-none */
@@ -387,22 +328,17 @@
     border-bottom-left-radius: 0;
   }
   /* border */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="checkbox"]):not(.admin-view *), :is(input[type="radio"]):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.installer-card):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="checkbox"]):not(.admin-view *), :is(input[type="radio"]):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.installer-card):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
     border-style: var(--tw-border-style);
     border-width: 1px;
   }
   /* border-t */
-  :where(:is(.sidebar-section):not(.admin-view *), :is(.form-section-title):not(.admin-view *)) {
+  :where(:is(.form-section-title):not(.admin-view *)) {
     border-top-style: var(--tw-border-style);
     border-top-width: 1px;
   }
-  /* border-r */
-  :where(:is(.sidebar):not(.admin-view *)) {
-    border-right-style: var(--tw-border-style);
-    border-right-width: 1px;
-  }
   /* border-b */
-  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.topbar):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *)) {
+  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *)) {
     border-bottom-style: var(--tw-border-style);
     border-bottom-width: 1px;
   }
@@ -410,10 +346,6 @@
   :where(:is(.result-empty):not(.admin-view *)) {
     --tw-border-style: dashed;
     border-style: dashed;
-  }
-  /* border-[var(--accent)] */
-  :where(:is(.mode-choice.active):not(.admin-view *)) {
-    border-color: var(--accent);
   }
   /* border-emerald-200 */
   :where(:is(.ok):not(.admin-view *), :is(.alert-success):not(.admin-view *)) {
@@ -428,7 +360,7 @@
     border-color: var(--color-slate-100);
   }
   /* border-slate-200 */
-  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.topbar):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.sidebar-section):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.card):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.installer-card):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
+  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.card):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.installer-card):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
     border-color: var(--color-slate-200);
   }
   /* border-slate-300 */
@@ -444,7 +376,7 @@
     background-color: var(--accent);
   }
   /* bg-[var(--accent-soft)] */
-  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.mode-choice.active):not(.admin-view *), :is(.info):not(.admin-view *), :is(.quote-total):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
+  :where(:is(.info):not(.admin-view *), :is(.quote-total):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
     background-color: var(--accent-soft);
   }
   /* bg-amber-100 */
@@ -468,16 +400,12 @@
     background-color: var(--color-rose-700);
   }
   /* bg-slate-50 */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(th):not(.admin-view *), :is(.app-shell):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *), :is(.installer-body):not(.admin-view *), :is(.result-stats > div):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(th):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *), :is(.installer-body):not(.admin-view *), :is(.result-stats > div):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)) {
     background-color: var(--color-slate-50);
   }
   /* bg-slate-100 */
   :where(:is(input[type="checkbox"]):not(.admin-view *), :is(input[type="radio"]):not(.admin-view *), :is(.archived):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *)) {
     background-color: var(--color-slate-100);
-  }
-  /* bg-slate-900 */
-  :where(:is(.brand-mark):not(.admin-view *)) {
-    background-color: var(--color-slate-900);
   }
   /* bg-slate-950/60 */
   :where(:is(.modal):not(.admin-view *)) {
@@ -487,15 +415,8 @@
     }
   }
   /* bg-white */
-  :where(:is(.secondary):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.installer-card):not(.admin-view *)) {
+  :where(:is(.secondary):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.installer-card):not(.admin-view *)) {
     background-color: var(--color-white);
-  }
-  /* bg-white/95 */
-  :where(:is(.topbar):not(.admin-view *)) {
-    background-color: color-mix(in srgb, #fff 95%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-white) 95%, transparent);
-    }
   }
   /* p-1 */
   :where(:is(.flash-close):not(.admin-view *)) {
@@ -514,11 +435,11 @@
     padding: calc(var(--spacing) * 2.5);
   }
   /* p-3 */
-  :where(:is(.sidebar-note):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *)) {
+  :where(:is(.remember-login-row):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *)) {
     padding: calc(var(--spacing) * 3);
   }
   /* p-4 */
-  :where(:is(.modal):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *)) {
+  :where(:is(.modal):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.sticker-layout-preview):not(.admin-view *)) {
     padding: calc(var(--spacing) * 4);
   }
   /* p-5 */
@@ -530,23 +451,19 @@
     padding: calc(var(--spacing) * 6);
   }
   /* p-7 */
-  :where(:is(.content):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.installer-card):not(.admin-view *)) {
+  :where(:is(.access-gate-card):not(.admin-view *), :is(.installer-card):not(.admin-view *)) {
     padding: calc(var(--spacing) * 7);
   }
   /* p-8 */
   :where(:is(.result-empty):not(.admin-view *)) {
     padding: calc(var(--spacing) * 8);
   }
-  /* px-2 */
-  :where(:is(.sidebar-section-title):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *)) {
-    padding-inline: calc(var(--spacing) * 2);
-  }
   /* px-2.5 */
   :where(:is(.status):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.info):not(.admin-view *)) {
     padding-inline: calc(var(--spacing) * 2.5);
   }
   /* px-3 */
-  :where(:is(.small):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.copy-menu-toggle):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div):not(.admin-view *)) {
+  :where(:is(.small):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.copy-menu-toggle):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div):not(.admin-view *)) {
     padding-inline: calc(var(--spacing) * 3);
   }
   /* px-4 */
@@ -558,7 +475,7 @@
     padding-inline: calc(var(--spacing) * 5);
   }
   /* px-6 */
-  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.topbar):not(.admin-view *)) {
+  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *)) {
     padding-inline: calc(var(--spacing) * 6);
   }
   /* py-1 */
@@ -566,11 +483,11 @@
     padding-block: var(--spacing);
   }
   /* py-2 */
-  :where(:is(.small):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div):not(.admin-view *)) {
+  :where(:is(.small):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div):not(.admin-view *)) {
     padding-block: calc(var(--spacing) * 2);
   }
   /* py-2.5 */
-  :where(:is(.btn):not(.admin-view *), :is(.nav-item):not(.admin-view *)) {
+  :where(:is(.btn):not(.admin-view *)) {
     padding-block: calc(var(--spacing) * 2.5);
   }
   /* py-3 */
@@ -581,16 +498,12 @@
   :where(:is(td):not(.admin-view *)) {
     padding-block: calc(var(--spacing) * 4);
   }
-  /* py-5 */
-  :where(:is(.sidebar):not(.admin-view *)) {
-    padding-block: calc(var(--spacing) * 5);
-  }
   /* pt-1 */
   :where(:is(.calculator-actions):not(.admin-view *)) {
     padding-top: var(--spacing);
   }
   /* pt-4 */
-  :where(:is(.sidebar-section):not(.admin-view *), :is(.form-section-title):not(.admin-view *)) {
+  :where(:is(.form-section-title):not(.admin-view *)) {
     padding-top: calc(var(--spacing) * 4);
   }
   /* pb-3 */
@@ -606,7 +519,7 @@
     text-align: center;
   }
   /* text-left */
-  :where(:is(table):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)) {
+  :where(:is(table):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)) {
     text-align: left;
   }
   /* text-right */
@@ -643,18 +556,14 @@
     line-height: var(--tw-leading, var(--text-lg--line-height));
   }
   /* text-sm */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(table):not(.admin-view *), :is(td):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.brand-mark):not(.admin-view *), :is(.brand-title):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div > span):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > div > span):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *), :is(.markup-control > div:first-child > span):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(table):not(.admin-view *), :is(td):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.requirement):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div > span):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > div > span):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *), :is(.markup-control > div:first-child > span):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)) {
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
   }
   /* text-xs */
-  :where(:is(th):not(.admin-view *), :is(.small):not(.admin-view *), :is(.status):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.info):not(.admin-view *), :is(.brand-subtitle):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.hint):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.result-stats > div > small):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > small, .quote-options > div > small):not(.admin-view *), :is(.result-final > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)) {
+  :where(:is(th):not(.admin-view *), :is(.small):not(.admin-view *), :is(.status):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.info):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.hint):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.result-stats > div > small):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > small, .quote-options > div > small):not(.admin-view *), :is(.result-final > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)) {
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
-  }
-  /* text-[11px] */
-  :where(:is(.sidebar-section-title):not(.admin-view *), :is(.eyebrow):not(.admin-view *)) {
-    font-size: 11px;
   }
   /* leading-5 */
   :where(:is(.hint):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)) {
@@ -672,7 +581,7 @@
     line-height: 1;
   }
   /* font-bold */
-  :where(:is(h1):not(.admin-view *), :is(h2):not(.admin-view *), :is(h3):not(.admin-view *), :is(.status):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.info):not(.admin-view *), :is(.brand-mark):not(.admin-view *), :is(.brand-title):not(.admin-view *), :is(.sidebar-section-title):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *), :is(.eyebrow):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.quote-price):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div > strong):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > strong):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)) {
+  :where(:is(h1):not(.admin-view *), :is(h2):not(.admin-view *), :is(h3):not(.admin-view *), :is(.status):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.info):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.quote-price):not(.admin-view *), :is(.version-pill):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *), :is(.result-stats > div > strong):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > strong):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)) {
     --tw-font-weight: var(--font-weight-bold);
     font-weight: var(--font-weight-bold);
   }
@@ -687,14 +596,9 @@
     font-weight: var(--font-weight-normal);
   }
   /* font-semibold */
-  :where(:is(button):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(th):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.result-final > small):not(.admin-view *)) {
+  :where(:is(button):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(th):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.alert):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.result-final > small):not(.admin-view *)) {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
-  }
-  /* tracking-[0.12em] */
-  :where(:is(.eyebrow):not(.admin-view *)) {
-    --tw-tracking: 0.12em;
-    letter-spacing: 0.12em;
   }
   /* tracking-tight */
   :where(:is(h1):not(.admin-view *), :is(.quote-price):not(.admin-view *)) {
@@ -707,7 +611,7 @@
     letter-spacing: var(--tracking-wide);
   }
   /* tracking-wider */
-  :where(:is(.sidebar-section-title):not(.admin-view *), :is(.form-section-title):not(.admin-view *)) {
+  :where(:is(.form-section-title):not(.admin-view *)) {
     --tw-tracking: var(--tracking-wider);
     letter-spacing: var(--tracking-wider);
   }
@@ -720,7 +624,7 @@
     color: var(--accent);
   }
   /* text-[var(--accent-text)] */
-  :where(:is(.nav-item.active, .sidebar-module-item.active):not(.admin-view *), :is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
+  :where(:is(.info):not(.admin-view *), :is(.version-pill):not(.admin-view *)) {
     color: var(--accent-text);
   }
   /* text-amber-800 */
@@ -744,19 +648,19 @@
     color: var(--color-rose-800);
   }
   /* text-slate-400 */
-  :where(:is(.sidebar-section-title):not(.admin-view *), :is(.sidebar-module-chevron):not(.admin-view *), :is(.modal-close):not(.admin-view *)) {
+  :where(:is(.modal-close):not(.admin-view *)) {
     color: var(--color-slate-400);
   }
   /* text-slate-500 */
-  :where(:is(.brand-subtitle):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.eyebrow):not(.admin-view *), :is(.muted):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.hint):not(.admin-view *), :is(.result-stats > div > small):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > small, .quote-options > div > small):not(.admin-view *), :is(.result-final > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)) {
+  :where(:is(.muted):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.hint):not(.admin-view *), :is(.result-stats > div > small):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > small, .quote-options > div > small):not(.admin-view *), :is(.result-final > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)) {
     color: var(--color-slate-500);
   }
   /* text-slate-600 */
-  :where(:is(.archived):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.result-stats > div > span):not(.admin-view *), :is(.detail-row > div > span):not(.admin-view *), :is(.markup-control > div:first-child > span):not(.admin-view *)) {
+  :where(:is(.archived):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.result-stats > div > span):not(.admin-view *), :is(.detail-row > div > span):not(.admin-view *), :is(.markup-control > div:first-child > span):not(.admin-view *)) {
     color: var(--color-slate-600);
   }
   /* text-slate-700 */
-  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)) {
+  :where(:is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.check-label):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)) {
     color: var(--color-slate-700);
   }
   /* text-slate-800 */
@@ -764,7 +668,7 @@
     color: var(--color-slate-800);
   }
   /* text-slate-900 */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.secondary):not(.admin-view *), :is(.app-shell):not(.admin-view *), :is(.brand-title):not(.admin-view *), :is(.installer-body):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.secondary):not(.admin-view *), :is(.installer-body):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *)) {
     color: var(--color-slate-900);
   }
   /* text-slate-950 */
@@ -772,11 +676,11 @@
     color: var(--color-slate-950);
   }
   /* text-white */
-  :where(:is(.primary):not(.admin-view *), :is(.danger:not(.config-icon-btn)):not(.admin-view *), :is(.brand-mark):not(.admin-view *)) {
+  :where(:is(.primary):not(.admin-view *), :is(.danger:not(.config-icon-btn)):not(.admin-view *)) {
     color: var(--color-white);
   }
   /* uppercase */
-  :where(:is(th):not(.admin-view *), :is(.sidebar-section-title):not(.admin-view *), :is(.eyebrow):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *)) {
+  :where(:is(th):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *)) {
     text-transform: uppercase;
   }
   /* accent-[var(--accent)] */
@@ -806,12 +710,6 @@
     --tw-shadow: 0 20px 25px -5px var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
-  /* backdrop-blur */
-  :where(:is(.topbar):not(.admin-view *)) {
-    --tw-backdrop-blur: blur(8px);
-    -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
-    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
-  }
   /* backdrop-blur-sm */
   :where(:is(.modal):not(.admin-view *)) {
     --tw-backdrop-blur: blur(var(--blur-sm));
@@ -819,7 +717,7 @@
     backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
   }
   /* transition */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.mode-choice):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.modal-close):not(.admin-view *)) {
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
@@ -905,16 +803,12 @@
       background-color: var(--color-rose-800);
     }
     /* hover:bg-slate-100 */
-    :where(:is(.secondary):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)):hover {
+    :where(:is(.secondary):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)):hover {
       background-color: var(--color-slate-100);
     }
     /* hover:text-slate-900 */
     :where(:is(.modal-close):not(.admin-view *)):hover {
       color: var(--color-slate-900);
-    }
-    /* hover:text-slate-950 */
-    :where(:is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *)):hover {
-      color: var(--color-slate-950);
     }
     /* hover:opacity-100 */
     :where(:is(.flash-close):not(.admin-view *)):hover {
@@ -968,18 +862,8 @@
   }
   @media (width < 64rem) {
     /* max-lg:grid-cols-1 */
-    :where(:is(.layout):not(.admin-view *), :is(.admin-columns):not(.admin-view *), :is(.calendar-layout):not(.admin-view *)) {
+    :where(:is(.admin-columns):not(.admin-view *), :is(.calendar-layout):not(.admin-view *)) {
       grid-template-columns: repeat(1, minmax(0, 1fr));
-    }
-    /* max-lg:border-r-0 */
-    :where(:is(.sidebar):not(.admin-view *)) {
-      border-right-style: var(--tw-border-style);
-      border-right-width: 0px;
-    }
-    /* max-lg:border-b */
-    :where(:is(.sidebar):not(.admin-view *)) {
-      border-bottom-style: var(--tw-border-style);
-      border-bottom-width: 1px;
     }
   }
   @media (width < 48rem) {
@@ -988,22 +872,12 @@
       grid-template-columns: repeat(1, minmax(0, 1fr));
     }
     /* max-md:flex-col */
-    :where(:is(.page-head):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
+    :where(:is(.markup-control):not(.admin-view *), :is(.brand-line):not(.admin-view *)) {
       flex-direction: column;
     }
     /* max-md:items-stretch */
     :where(:is(.markup-control):not(.admin-view *)) {
       align-items: stretch;
-    }
-    /* max-md:p-4 */
-    :where(:is(.content):not(.admin-view *)) {
-      padding: calc(var(--spacing) * 4);
-    }
-  }
-  @media (width < 40rem) {
-    /* max-sm:grid-cols-1 */
-    :where(:is(.mode-switch-grid):not(.admin-view *)) {
-      grid-template-columns: repeat(1, minmax(0, 1fr));
     }
   }
   @media (width >= 80rem) {
@@ -1029,11 +903,11 @@
     border-color: var(--color-slate-600);
   }
   /* dark:border-slate-700 */
-  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(th):not(.admin-view *), :is(td):not(.admin-view *), :is(.card):not(.admin-view *), :is(.option-list):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-unit):not(.admin-view *), :is(.remember-login-row):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.quote-grid > div, .quote-options > div):not(.admin-view *)):where(.dark, .dark *) {
     border-color: var(--color-slate-700);
   }
   /* dark:border-slate-800 */
-  :where(:is(.topbar):not(.admin-view *), :is(.sidebar):not(.admin-view *), :is(.sidebar-section):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.installer-card):not(.admin-view *), :is(.requirement):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(.form-section-title):not(.admin-view *), :is(.option-row):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.detail-row):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.table-wrap):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.access-gate-brand):not(.admin-view *), :is(.admin-column-heading):not(.admin-view *), :is(.calendar-inner-panel):not(.admin-view *), :is(.markup-control):not(.admin-view *), :is(.sticker-admin-layout):not(.admin-view *), :is(.installer-card):not(.admin-view *), :is(.requirement):not(.admin-view *)):where(.dark, .dark *) {
     border-color: var(--color-slate-800);
   }
   /* dark:bg-amber-950/50 */
@@ -1098,23 +972,12 @@
     }
   }
   /* dark:bg-slate-900 */
-  :where(:is(.sidebar):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.mode-choice):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.installer-card):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(.result-empty):not(.admin-view *), :is(.quote-card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.modal-card):not(.admin-view *), :is(.copy-template-menu):not(.admin-view *), :is(.access-gate-card):not(.admin-view *), :is(.calendar-toggle):not(.admin-view *), :is(.installer-card):not(.admin-view *)):where(.dark, .dark *) {
     background-color: var(--color-slate-900);
   }
-  /* dark:bg-slate-900/95 */
-  :where(:is(.topbar):not(.admin-view *)):where(.dark, .dark *) {
-    background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 95%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-slate-900) 95%, transparent);
-    }
-  }
   /* dark:bg-slate-950 */
-  :where(:is(.app-shell):not(.admin-view *), :is(.access-gate-shell):not(.admin-view *), :is(.installer-body):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(.access-gate-shell):not(.admin-view *), :is(.installer-body):not(.admin-view *)):where(.dark, .dark *) {
     background-color: var(--color-slate-950);
-  }
-  /* dark:bg-white */
-  :where(:is(.brand-mark):not(.admin-view *)):where(.dark, .dark *) {
-    background-color: var(--color-white);
   }
   /* dark:text-amber-300 */
   :where(:is(.draft):not(.admin-view *)):where(.dark, .dark *) {
@@ -1133,7 +996,7 @@
     color: var(--color-rose-200);
   }
   /* dark:text-slate-100 */
-  :where(:is(.app-shell):not(.admin-view *), :is(.installer-body):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(.installer-body):not(.admin-view *), :is(.system-toggle-row strong, .remember-login-row strong):not(.admin-view *)):where(.dark, .dark *) {
     color: var(--color-slate-100);
   }
   /* dark:text-slate-200 */
@@ -1141,23 +1004,15 @@
     color: var(--color-slate-200);
   }
   /* dark:text-slate-300 */
-  :where(:is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(th):not(.admin-view *), :is(.archived):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.result-stats > div > span):not(.admin-view *), :is(.detail-row > div > span):not(.admin-view *), :is(.markup-control > div:first-child > span):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(th):not(.admin-view *), :is(.archived):not(.admin-view *), :is(.notice):not(.admin-view *), :is(.result-stats > div > span):not(.admin-view *), :is(.detail-row > div > span):not(.admin-view *), :is(.markup-control > div:first-child > span):not(.admin-view *)):where(.dark, .dark *) {
     color: var(--color-slate-300);
   }
   /* dark:text-slate-400 */
-  :where(:is(.brand-subtitle):not(.admin-view *), :is(.sidebar-module-group-title):not(.admin-view *), :is(.sidebar-note):not(.admin-view *), :is(.eyebrow):not(.admin-view *), :is(.muted):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.hint):not(.admin-view *), :is(.result-stats > div > small):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > small, .quote-options > div > small):not(.admin-view *), :is(.result-final > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(.muted):not(.admin-view *), :is(.form-section-title):not(.admin-view *), :is(.count-label):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.calendar-spec-note):not(.admin-view *), :is(.hint):not(.admin-view *), :is(.result-stats > div > small):not(.admin-view *), :is(.quote-total > span, .quote-unit > span):not(.admin-view *), :is(.quote-unit > small):not(.admin-view *), :is(.quote-grid > div > span, .quote-options > div > span):not(.admin-view *), :is(.quote-grid > div > small, .quote-options > div > small):not(.admin-view *), :is(.result-final > small):not(.admin-view *), :is(.system-toggle-row small, .remember-login-row small):not(.admin-view *)):where(.dark, .dark *) {
     color: var(--color-slate-400);
   }
-  /* dark:text-slate-500 */
-  :where(:is(.sidebar-section-title):not(.admin-view *)):where(.dark, .dark *) {
-    color: var(--color-slate-500);
-  }
-  /* dark:text-slate-900 */
-  :where(:is(.brand-mark):not(.admin-view *)):where(.dark, .dark *) {
-    color: var(--color-slate-900);
-  }
   /* dark:text-white */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(h1):not(.admin-view *), :is(h2):not(.admin-view *), :is(h3):not(.admin-view *), :is(.secondary):not(.admin-view *), :is(.brand-title):not(.admin-view *), :is(.result-stats > div > strong):not(.admin-view *), :is(.quote-unit > strong):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *)):where(.dark, .dark *) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(h1):not(.admin-view *), :is(h2):not(.admin-view *), :is(h3):not(.admin-view *), :is(.secondary):not(.admin-view *), :is(.result-stats > div > strong):not(.admin-view *), :is(.quote-unit > strong):not(.admin-view *), :is(.quote-grid > div > strong, .quote-options > div > strong):not(.admin-view *), :is(.detail-row > div > strong):not(.admin-view *), :is(.detail-row > b):not(.admin-view *), :is(.markup-control > div:first-child > strong):not(.admin-view *)):where(.dark, .dark *) {
     color: var(--color-white);
   }
   /* dark:file:border-slate-600 */
@@ -1186,11 +1041,11 @@
       background-color: var(--color-slate-700);
     }
     /* dark:hover:bg-slate-800 */
-    :where(:is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.modal-close):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)):where(.dark, .dark *):hover {
+    :where(:is(.modal-close):not(.admin-view *), :is(.copy-template-menu button):not(.admin-view *)):where(.dark, .dark *):hover {
       background-color: var(--color-slate-800);
     }
     /* dark:hover:text-white */
-    :where(:is(.nav-item):not(.admin-view *), :is(.sidebar-module-item):not(.admin-view *), :is(.modal-close):not(.admin-view *)):where(.dark, .dark *):hover {
+    :where(:is(.modal-close):not(.admin-view *)):where(.dark, .dark *):hover {
       color: var(--color-white);
     }
   }

@@ -9,13 +9,6 @@
     state.stickerMarkupOverride = null;
   }
 
-  function openModeSwitchModal() {
-    if (!state.adminAuthenticated) return;
-    $('#switchToManager')?.classList.toggle('active', !state.admin);
-    $('#switchToAdmin')?.classList.toggle('active', state.admin);
-    $('#modeSwitchModal')?.classList.remove('hidden');
-  }
-
   async function switchAccessMode(mode) {
     if (!state.adminAuthenticated) return;
     try {
@@ -23,7 +16,7 @@
       state.admin = !!data.access?.is_admin;
       state.adminAuthenticated = !!data.access?.admin_authenticated;
       if (!state.admin) clearAdminOverrides();
-      $('#modeSwitchModal')?.classList.add('hidden');
+      closeModeMenu(true);
       applyAccess();
       flash(state.admin ? 'Режим администратора включён.' : 'Режим менеджера включён. Вход администратора сохранён.');
     } catch (e) {
@@ -47,36 +40,45 @@
       if (viewButton && state.admin) showView(viewButton.dataset.homeView);
     });
     $$('.nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
-    $('#accessButton').addEventListener('click', async () => {
+    renderIcons();
+    // Плашка режима: до входа открывает окно входа, после — меню режима.
+    $('#accessButton').addEventListener('click', () => {
       if (state.adminAuthenticated) {
-        try {
-          const data = await api('auth.logout', { method:'POST', body:{} });
-          state.admin = !!data.access?.is_admin;
-          state.adminAuthenticated = !!data.access?.admin_authenticated;
-          clearAdminOverrides();
-          applyAccess();
-          flash('Вы вышли из административного режима.');
-        } catch (e) { flash(e.message, 'error'); }
+        if ($('#modeMenu').hidden) openModeMenu(); else closeModeMenu();
       } else {
         $('#adminModal').classList.remove('hidden'); $('#adminPassword').focus();
       }
     });
-    $('#modeSwitchButton')?.addEventListener('click', () => openModeSwitchModal());
-    $('#modeSwitchModalClose')?.addEventListener('click', () => $('#modeSwitchModal').classList.add('hidden'));
-    $('#modeSwitchModal')?.addEventListener('click', e => { if (e.target.id === 'modeSwitchModal') e.currentTarget.classList.add('hidden'); });
-    $('#switchToManager')?.addEventListener('click', () => switchAccessMode('manager'));
-    $('#switchToAdmin')?.addEventListener('click', () => switchAccessMode('admin'));
+    $('#modeMenu').addEventListener('keydown', e => {
+      const items = $$('#modeMenu .ds-menu-item');
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      } else if (e.key === 'Escape') { e.preventDefault(); closeModeMenu(true); }
+      else if (e.key === 'Tab') closeModeMenu();
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.mode-control')) closeModeMenu(); });
+    $('#switchToManager')?.addEventListener('click', () => { if (!state.admin) return closeModeMenu(true); switchAccessMode('manager'); });
+    $('#switchToAdmin')?.addEventListener('click', () => { if (state.admin) return closeModeMenu(true); switchAccessMode('admin'); });
     $('#adminLogoutButton')?.addEventListener('click', async () => {
       try {
         const data = await api('auth.logout', { method:'POST', body:{} });
         state.admin = !!data.access?.is_admin;
         state.adminAuthenticated = !!data.access?.admin_authenticated;
         clearAdminOverrides();
-        $('#modeSwitchModal').classList.add('hidden');
+        closeModeMenu(true);
         applyAccess();
         flash('Вы вышли из административного режима.');
       } catch (e) { flash(e.message, 'error'); }
     });
+    // Мобильное меню.
+    $('#navToggle').addEventListener('click', () => $('#appSidebar').classList.contains('is-open') ? closeSidebar(true) : openSidebar());
+    $('#sidebarBackdrop').addEventListener('click', () => closeSidebar(true));
+    $('#navClose').addEventListener('click', () => closeSidebar(true));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#appSidebar').classList.contains('is-open')) closeSidebar(true); });
+    $('#sidebarModules').addEventListener('click', e => { if (e.target.closest('[data-open-module]')) closeSidebar(); });
+    window.matchMedia('(min-width: 1024px)').addEventListener('change', e => { if (e.matches) closeSidebar(); });
     $('#adminModalClose').addEventListener('click', () => $('#adminModal').classList.add('hidden'));
     $('#adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') e.currentTarget.classList.add('hidden'); });
     $('#adminLoginForm').addEventListener('submit', async e => {

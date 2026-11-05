@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.8.2",
+  "version": "2.9.0",
   "schema_version": 5,
   "channel": "stable",
   "released_at": "2026-11-05",
-  "build": "2026-11-05-unified-palette"
+  "build": "2026-11-05-design-system-shell"
 }

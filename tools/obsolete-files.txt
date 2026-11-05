@@ -2,3 +2,6 @@
 # поэтому список копится: удалять строки отсюда не нужно.
 assets/configuration.css
 assets/ui-tailwind.js
+assets/home-dashboard.css
+assets/topbar-metadata.css
+assets/tokens.css

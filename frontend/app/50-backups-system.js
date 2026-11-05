@@ -152,7 +152,7 @@
     state.system = data.system;
     state.modules = data.modules;
     await loadCopyTemplates(true);
-    $('#configVersionBadge').textContent = priceDateLabel(data.system.config_published_at);
+    setPriceBadge(priceDateLabel(data.system.config_published_at));
     applyAccess(); renderModules(data.modules); renderHomeDashboard();
   }
 
