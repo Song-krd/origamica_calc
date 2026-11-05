@@ -19,3 +19,4 @@ assets/modules-results.js
 assets/unified-workspaces.js
 assets/sheet-workspace.js
 assets/calendar-workspace.js
+assets/admin.css

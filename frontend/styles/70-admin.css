@@ -1,3 +1,4 @@
+@layer ds-views {
 /* ════════════════════════════════════════════════════════════════════════════
    Администрирование — единственный источник стилей для разделов
    «Конфигурация», «Версии», «Резервные копии», «Обновление», «Система».
@@ -14,23 +15,24 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 .admin-view {
-  /* Палитра — общие токены из tokens.css (slate + акцент + статусы). */
-  --a-ink:var(--ui-ink); --a-text:var(--ui-text); --a-muted:var(--ui-muted); --a-faint:var(--ui-faint);
-  --a-line:var(--ui-line); --a-line-strong:var(--ui-line-strong); --a-surface:var(--ui-surface); --a-wash:var(--ui-wash); --a-hover:var(--ui-hover);
+  /* Палитра и шкала — общие токены дизайн-системы (00-tokens.css). */
+  --a-ink:var(--c-ink); --a-text:var(--c-text); --a-muted:var(--c-muted); --a-faint:var(--c-faint);
+  --a-line:var(--c-line); --a-line-strong:var(--c-line-strong); --a-surface:var(--c-surface); --a-wash:var(--c-surface-2); --a-hover:var(--c-hover);
   --a-accent:var(--accent,#2563eb); --a-accent-hover:var(--accent-hover,#1d4ed8);
   --a-accent-soft:var(--accent-soft,#eff6ff); --a-accent-text:var(--accent-text,#1d4ed8);
   --a-ring:color-mix(in srgb,var(--a-accent) 24%,transparent);
-  --a-ok:var(--ui-ok); --a-ok-soft:var(--ui-ok-soft); --a-warn:var(--ui-warn); --a-warn-soft:var(--ui-warn-soft);
-  --a-danger:var(--ui-danger); --a-danger-soft:var(--ui-danger-soft); --a-info:var(--a-accent-text); --a-info-soft:var(--a-accent-soft);
-  --a-inverse-bg:var(--ui-inverse-bg); --a-inverse-fg:var(--ui-inverse-fg); --a-inverse-muted:var(--ui-inverse-muted);
+  --a-ok:var(--c-ok); --a-ok-soft:var(--c-ok-soft); --a-warn:var(--c-warn); --a-warn-soft:var(--c-warn-soft);
+  --a-danger:var(--c-danger); --a-danger-soft:var(--c-danger-soft); --a-info:var(--a-accent-text); --a-info-soft:var(--a-accent-soft);
+  --a-inverse-bg:var(--c-ink); --a-inverse-fg:var(--c-bg); --a-inverse-muted:var(--c-faint);
 
-  --a-h:36px; --a-h-sm:30px; --a-r:8px; --a-card-r:12px;
-  --a-gap:16px; --a-pad:20px;
+  --a-h:var(--h-control); --a-h-sm:var(--h-control-sm); --a-r:var(--r-md); --a-card-r:var(--r-lg);
+  --a-gap:var(--sp-4); --a-pad:var(--sp-5);
   --a-nav-w:216px; --a-num-w:112px; --a-label-w:220px; --a-control-w:280px;
 
-  max-width:1320px;
+  max-width:var(--w-content);
   color:var(--a-text);
-  font-size:14px; line-height:20px;
+  font-size:var(--t-base); line-height:var(--t-base-lh);
+  font-family: var(--font-sans);
 }
 
 /* Hidden must stay hidden whatever display a component sets. */
@@ -557,4 +559,6 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
   .admin-view .settings-picker { flex-basis:100%; }
   .admin-view .history-module { flex-basis:100%; }
   .admin-view .admin-dialog-spacer { display:none; }
+}
+
 }

@@ -731,3 +731,567 @@ html.dark {
     .form-grid.two { grid-template-columns: 1fr; }
   }
 }
+@layer ds-views {
+/* ════════════════════════════════════════════════════════════════════════════
+   Администрирование — единственный источник стилей для разделов
+   «Конфигурация», «Версии», «Резервные копии», «Обновление», «Система».
+
+   Правила системы (чтобы не возвращаться к точечным правкам):
+   1. Всё внутри .admin-view оформляется только этим файлом: правила ui.css
+      на .admin-view не действуют, configuration.css больше не подключается.
+   2. Одна страница = заголовок .admin-head + стопка карточек одной ширины.
+      Карточки всегда на всю ширину колонки — у всех общий левый и правый край.
+   3. Действия карточки («Добавить…», «Удалить») — в её шапке справа.
+   4. Один стиль поля везде; в таблицах поле ниже по высоте, но то же самое.
+   5. Числа — моноширинными цифрами и по правому краю.
+   6. Отступы только из шкалы: 4 · 8 · 12 · 16 · 20 · 24 · 32.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+.admin-view {
+  /* Палитра и шкала — общие токены дизайн-системы (00-tokens.css). */
+  --a-ink:var(--c-ink); --a-text:var(--c-text); --a-muted:var(--c-muted); --a-faint:var(--c-faint);
+  --a-line:var(--c-line); --a-line-strong:var(--c-line-strong); --a-surface:var(--c-surface); --a-wash:var(--c-surface-2); --a-hover:var(--c-hover);
+  --a-accent:var(--accent,#2563eb); --a-accent-hover:var(--accent-hover,#1d4ed8);
+  --a-accent-soft:var(--accent-soft,#eff6ff); --a-accent-text:var(--accent-text,#1d4ed8);
+  --a-ring:color-mix(in srgb,var(--a-accent) 24%,transparent);
+  --a-ok:var(--c-ok); --a-ok-soft:var(--c-ok-soft); --a-warn:var(--c-warn); --a-warn-soft:var(--c-warn-soft);
+  --a-danger:var(--c-danger); --a-danger-soft:var(--c-danger-soft); --a-info:var(--a-accent-text); --a-info-soft:var(--a-accent-soft);
+  --a-inverse-bg:var(--c-ink); --a-inverse-fg:var(--c-bg); --a-inverse-muted:var(--c-faint);
+
+  --a-h:var(--h-control); --a-h-sm:var(--h-control-sm); --a-r:var(--r-md); --a-card-r:var(--r-lg);
+  --a-gap:var(--sp-4); --a-pad:var(--sp-5);
+  --a-nav-w:216px; --a-num-w:112px; --a-label-w:220px; --a-control-w:280px;
+
+  max-width:var(--w-content);
+  color:var(--a-text);
+  font-size:var(--t-base); line-height:var(--t-base-lh);
+  font-family: var(--font-sans);
+}
+
+/* Hidden must stay hidden whatever display a component sets. */
+.admin-view :is(.hidden,[hidden]) { display:none !important; }
+.admin-view *, .admin-view *::before, .admin-view *::after { box-sizing:border-box; }
+.admin-view .config-visually-hidden { position:absolute; top:0; left:0; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.admin-view :is(h1,h2,h3,h4,p,ul,dl,dd,pre) { margin:0; }
+.admin-view code { padding:1px 5px; border-radius:4px; background:var(--a-hover); color:var(--a-ink); font-size:12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.admin-view .hint { margin:0; font-size:13px; line-height:18px; color:var(--a-muted); }
+.admin-view .is-num, .admin-view input[type=number] { font-variant-numeric:tabular-nums; }
+
+/* ───────── Page header ───────── */
+.admin-view .admin-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px 24px; flex-wrap:wrap; margin:0 0 24px; }
+.admin-view .admin-head-text { display:flex; flex-direction:column; gap:6px; min-width:0; max-width:72ch; }
+.admin-view .admin-head h1 { font-size:24px; line-height:30px; font-weight:600; letter-spacing:-.012em; color:var(--a-ink); }
+.admin-view .admin-head-text > p { font-size:14px; line-height:21px; color:var(--a-muted); }
+.admin-view .admin-head-meta { display:flex; align-items:baseline; gap:8px; }
+.admin-view .admin-head-meta::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--a-ok); transform:translateY(-1px); }
+.admin-view .admin-head-meta.is-draft::before { background:var(--a-warn); }
+.admin-view .admin-head-meta:empty { display:none; }
+.admin-view .admin-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+/* ───────── Buttons ───────── */
+.admin-view .btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; height:var(--a-h); min-height:0; margin:0; padding:0 14px;
+  border:1px solid transparent; border-radius:var(--a-r); font:inherit; font-size:14px; font-weight:600; line-height:1; white-space:nowrap;
+  text-decoration:none; cursor:pointer; box-shadow:none; transition:background-color .12s, border-color .12s, color .12s;
+}
+.admin-view .btn.small { height:var(--a-h-sm); padding:0 11px; font-size:13px; }
+.admin-view .btn.primary { background:var(--a-accent); color:#fff; }
+.admin-view .btn.primary:hover:not(:disabled) { background:var(--a-accent-hover); }
+.admin-view .btn.secondary { background:var(--a-surface); border-color:var(--a-line-strong); color:var(--a-ink); }
+.admin-view .btn.secondary:hover:not(:disabled) { background:var(--a-hover); }
+.admin-view .btn.danger { background:var(--a-danger); color:#fff; }
+html.dark .admin-view .btn.danger { background:#e11d48; } /* rose-600, как .danger в ui.css */
+.admin-view .btn.danger:hover:not(:disabled) { filter:brightness(.92); }
+.admin-view .btn.secondary.is-danger-text, .admin-view .btn.wide-danger { color:var(--a-danger); }
+.admin-view .btn.secondary.is-danger-text:hover:not(:disabled), .admin-view .btn.wide-danger:hover:not(:disabled) { background:var(--a-danger-soft); border-color:color-mix(in srgb,var(--a-danger) 35%,transparent); }
+.admin-view .btn:disabled { opacity:.45; cursor:not-allowed; }
+.admin-view :is(.btn,button,summary,a):focus-visible { outline:2px solid var(--a-accent); outline-offset:2px; }
+.admin-view .file-button { position:relative; overflow:hidden; }
+.admin-view .file-button input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; }
+
+/* ───────── Fields: one style everywhere ───────── */
+/* :where() keeps this base rule at the lowest specificity, so every component rule below wins. */
+.admin-view :where(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea) {
+  display:block; width:100%; min-width:0; max-width:100%; min-height:0; height:var(--a-h); margin:0; padding:0 10px;
+  border:1px solid var(--a-line-strong); border-radius:var(--a-r); background-color:var(--a-surface); color:var(--a-ink);
+  font:inherit; font-size:14px; line-height:20px; box-shadow:none; outline:none;
+  transition:border-color .12s, box-shadow .12s;
+}
+.admin-view textarea { height:auto; padding:8px 10px; resize:vertical; }
+.admin-view :where(input,select,textarea):hover:not(:disabled):not(:focus) { border-color:color-mix(in srgb,var(--a-line-strong) 55%,var(--a-muted)); }
+.admin-view :where(input,select,textarea):focus { border-color:var(--a-accent); box-shadow:0 0 0 3px var(--a-ring); }
+.admin-view :where(input,select,textarea):disabled { background-color:var(--a-wash); color:var(--a-muted); cursor:not-allowed; }
+.admin-view input::placeholder { color:var(--a-faint); }
+.admin-view select {
+  appearance:none; padding-right:30px; cursor:pointer; text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23667185' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+}
+.admin-view input[type=number] { appearance:textfield; -moz-appearance:textfield; }
+.admin-view input[type=number]::-webkit-inner-spin-button, .admin-view input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0; }
+.admin-view input[type=search] {
+  padding-left:32px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:11px center;
+}
+.admin-view input[type=checkbox] { width:16px; height:16px; margin:0; flex:none; accent-color:var(--a-accent); cursor:pointer; }
+
+/* Labelled form fields outside the config editor (system forms) */
+.admin-view .admin-form { display:flex; flex-direction:column; gap:var(--a-gap); }
+.admin-view .admin-form label:not(.admin-toggle):not(.file-button) { display:flex; flex-direction:column; gap:6px; margin:0; font-size:13px; font-weight:600; line-height:16px; color:var(--a-muted); }
+.admin-view .admin-form-row { display:grid; grid-template-columns:repeat(2,minmax(0,var(--a-control-w))); gap:var(--a-gap) 20px; }
+.admin-view .admin-form-narrow { max-width:var(--a-control-w); }
+.admin-view .admin-form-actions { display:flex; gap:8px; padding-top:4px; }
+.admin-view .admin-toggle { display:flex; align-items:flex-start; gap:12px; margin:0; cursor:pointer; }
+.admin-view .admin-toggle input { margin-top:2px; }
+.admin-view .admin-toggle span { display:flex; flex-direction:column; gap:2px; }
+.admin-view .admin-toggle strong { font-size:14px; font-weight:600; color:var(--a-ink); }
+.admin-view .admin-toggle small { font-size:13px; line-height:18px; color:var(--a-muted); }
+
+/* File picker: replaces the browser's untranslatable «Choose File / No file chosen» */
+.admin-view .admin-file-form { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.admin-view .admin-file {
+  position:relative; display:flex; align-items:center; flex:1 1 360px; max-width:560px; height:var(--a-h); margin:0;
+  border:1px dashed var(--a-line-strong); border-radius:var(--a-r); background:var(--a-wash); cursor:pointer; overflow:hidden;
+}
+.admin-view .admin-file:hover { border-color:var(--a-accent); }
+.admin-view .admin-file:focus-within { border-style:solid; border-color:var(--a-accent); box-shadow:0 0 0 3px var(--a-ring); }
+.admin-view .admin-file input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.admin-view .admin-file-button { flex:none; display:inline-flex; align-items:center; height:100%; padding:0 12px; border-right:1px solid var(--a-line-strong); background:var(--a-surface); font-size:13px; font-weight:600; color:var(--a-ink); }
+.admin-view .admin-file-name { min-width:0; padding:0 12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; color:var(--a-faint); }
+.admin-view .admin-file-name.has-file { color:var(--a-ink); }
+.admin-view .admin-file-form + .hint { margin-top:12px; }
+
+/* ───────── Cards ───────── */
+.admin-view :is(.admin-card,.config-clean-card) {
+  margin:0; border:1px solid var(--a-line); border-radius:var(--a-card-r); background:var(--a-surface); box-shadow:none; overflow:hidden; min-width:0;
+}
+.admin-view .admin-card + .admin-card, .admin-view .admin-card + .admin-grid, .admin-view .admin-grid + .admin-card { margin-top:var(--a-gap); }
+.admin-view :is(.admin-card-head,.config-clean-card-head) {
+  display:flex; align-items:center; justify-content:space-between; gap:12px 16px; flex-wrap:wrap; min-height:56px; margin:0; padding:14px var(--a-pad);
+  border-bottom:1px solid var(--a-line); background:transparent;
+}
+.admin-view :is(.admin-card-head,.config-clean-card-head) > div:first-child { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 280px; }
+.admin-view :is(.admin-card-head h2,.config-clean-card-head h3,.config-clean-intro h3) { font-size:15px; line-height:22px; font-weight:600; color:var(--a-ink); letter-spacing:0; }
+.admin-view :is(.admin-card-head p,.config-clean-card-head p,.config-clean-intro p) { font-size:13px; line-height:19px; color:var(--a-muted); max-width:80ch; }
+.admin-view :is(.admin-card-actions,.config-card-actions) { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.admin-view :is(.admin-card-body,.config-clean-card-body) { padding:var(--a-pad); }
+.admin-view .admin-card > .admin-table-wrap, .admin-view .admin-card > div > .admin-table-wrap { border:0; border-radius:0; }
+.admin-view .admin-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--a-gap); align-items:start; }
+.admin-view .admin-grid + .admin-grid { margin-top:var(--a-gap); }
+.admin-view .admin-grid > .admin-card { margin-top:0; }
+.admin-view .admin-empty { display:flex; flex-direction:column; gap:4px; padding:28px var(--a-pad); text-align:center; color:var(--a-muted); font-size:14px; }
+.admin-view .admin-empty strong { color:var(--a-ink); font-weight:600; font-size:14px; }
+.admin-view .admin-alert { display:flex; flex-direction:column; align-items:flex-start; gap:10px; margin-top:var(--a-gap); padding:14px var(--a-pad); border:1px solid color-mix(in srgb,var(--a-danger) 30%,transparent); border-radius:var(--a-card-r); background:var(--a-danger-soft); color:var(--a-ink); }
+.admin-view .admin-alert pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; }
+
+/* Facts — a short definition list in one line */
+.admin-view .admin-facts { display:flex; flex-wrap:wrap; gap:12px 40px; margin:0 0 20px; padding:0 0 20px; border-bottom:1px solid var(--a-line); }
+.admin-view .admin-facts > div { display:flex; flex-direction:column; gap:2px; }
+.admin-view .admin-facts dt { font-size:13px; color:var(--a-muted); }
+.admin-view .admin-facts dd { font-size:15px; font-weight:600; color:var(--a-ink); font-variant-numeric:tabular-nums; }
+
+/* ───────── Status text with a dot (not a pill) ───────── */
+.admin-view .admin-status { display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; color:var(--a-muted); white-space:nowrap; }
+.admin-view .admin-status::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--a-faint); }
+.admin-view .admin-status:is(.is-ok,.is-published) { color:var(--a-ok); }
+.admin-view .admin-status:is(.is-ok,.is-published)::before { background:var(--a-ok); }
+.admin-view .admin-status:is(.is-warn,.is-draft) { color:var(--a-warn); }
+.admin-view .admin-status:is(.is-warn,.is-draft)::before { background:var(--a-warn); }
+.admin-view .admin-status.is-error { color:var(--a-danger); }
+.admin-view .admin-status.is-error::before { background:var(--a-danger); }
+.admin-view .admin-status.is-archived { color:var(--a-muted); }
+
+/* ───────── Data tables (versions, backups, journal) ───────── */
+.admin-view .admin-table-wrap { position:relative; overflow-x:auto; }
+.admin-view .admin-table { width:100%; border-collapse:collapse; font-size:14px; }
+.admin-view .admin-table :is(th,td) { height:48px; padding:0 16px; border-bottom:1px solid var(--a-line); text-align:left; vertical-align:middle; white-space:nowrap; }
+.admin-view .admin-table th { height:38px; background:var(--a-wash); color:var(--a-muted); font-size:13px; font-weight:600; }
+.admin-view .admin-table :is(th,td):first-child { padding-left:var(--a-pad); }
+.admin-view .admin-table :is(th,td):last-child { padding-right:var(--a-pad); }
+.admin-view .admin-table tbody tr:last-child td { border-bottom:0; }
+.admin-view .admin-table tbody tr:hover { background:color-mix(in srgb,var(--a-wash) 60%,transparent); }
+.admin-view .admin-table .is-wide { width:100%; white-space:normal; min-width:200px; }
+.admin-view .admin-table .is-num { font-variant-numeric:tabular-nums; }
+.admin-view .admin-table th.is-num { text-align:right; }
+.admin-view .admin-table td.is-num:not(:first-child) { text-align:right; }
+.admin-view .admin-table .is-actions { text-align:right; }
+.admin-view .admin-table td strong { font-weight:600; color:var(--a-ink); }
+.admin-view .admin-row-actions { display:inline-flex; gap:8px; justify-content:flex-end; }
+
+/* ───────── Tabs (System) and segmented switch (calendar groups) ───────── */
+.admin-view .settings-nav { display:inline-flex; flex-wrap:wrap; gap:2px; margin:0; padding:3px; border-radius:10px; background:var(--a-hover); }
+.admin-view .settings-nav button { height:30px; margin:0; padding:0 14px; border:0; border-radius:8px; background:transparent; color:var(--a-muted); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.admin-view .settings-nav button:hover { color:var(--a-ink); }
+.admin-view .settings-nav button[aria-pressed=true] { background:var(--a-surface); color:var(--a-ink); box-shadow:0 1px 2px rgb(15 23 42 / .12); }
+.admin-view .admin-tabs { margin-bottom:20px; }
+
+/* ───────── System ───────── */
+.admin-view .system-detail-list { display:flex; flex-direction:column; padding-top:6px; padding-bottom:6px; }
+.admin-view .system-detail-row { display:grid; grid-template-columns:minmax(140px,40%) minmax(0,1fr); gap:4px 16px; padding:10px 0; border-bottom:1px solid var(--a-line); }
+.admin-view .system-detail-row:last-child { border-bottom:0; }
+.admin-view .system-detail-row dt { color:var(--a-muted); font-size:14px; overflow-wrap:anywhere; }
+.admin-view .system-detail-row dd { display:flex; flex-direction:column; gap:2px; min-width:0; color:var(--a-ink); font-weight:600; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.admin-view .system-detail-row dd small { font-size:13px; font-weight:400; color:var(--a-muted); }
+.admin-view .system-check-list { display:flex; flex-direction:column; padding-top:4px; padding-bottom:4px; }
+.admin-view .system-check-row { display:grid; grid-template-columns:120px minmax(0,1fr) auto; align-items:start; gap:4px 16px; padding:11px 0; border-bottom:1px solid var(--a-line); }
+.admin-view .system-check-row:last-child { border-bottom:0; }
+.admin-view .system-check-row strong { display:block; font-weight:600; color:var(--a-ink); }
+.admin-view .system-check-row small { display:block; margin-top:2px; font-size:13px; line-height:18px; color:var(--a-muted); }
+.admin-view .system-check-value { color:var(--a-muted); font-size:13px; text-align:right; font-variant-numeric:tabular-nums; }
+.admin-view .system-check-row .admin-status { padding-top:1px; }
+.admin-view .system-attention { margin-bottom:var(--a-gap); }
+.admin-view .system-attention-list { list-style:none; margin:0; padding:6px var(--a-pad); }
+.admin-view .system-attention-list li { position:relative; padding:10px 0 10px 18px; border-bottom:1px solid var(--a-line); color:var(--a-ink); }
+.admin-view .system-attention-list li:last-child { border-bottom:0; }
+.admin-view .system-attention-list li::before { content:""; position:absolute; left:0; top:16px; width:8px; height:8px; border-radius:50%; background:var(--a-info); }
+.admin-view .system-attention-list li.is-warn::before { background:var(--a-warn); }
+.admin-view .system-attention-list li.is-error::before { background:var(--a-danger); }
+.admin-view .system-tab > .admin-card + .admin-card { margin-top:var(--a-gap); }
+.admin-view .favicon-settings { display:flex; align-items:center; gap:20px; }
+.admin-view .favicon-preview { display:grid; place-items:center; flex:none; width:56px; height:56px; overflow:hidden; border:1px solid var(--a-line); border-radius:12px; background:var(--a-wash); color:var(--a-ink); font-weight:700; }
+.admin-view .favicon-preview img { width:100%; height:100%; object-fit:cover; }
+.admin-view .favicon-actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+/* ───────── Calculation history ───────── */
+.admin-view .history-filters { justify-content:flex-start; gap:12px; }
+.admin-view .history-search { flex:1 1 320px; max-width:480px; margin:0; }
+.admin-view .history-module { flex:0 1 240px; margin:0; }
+.admin-view .history-table tbody tr { cursor:pointer; }
+.admin-view .history-table tbody tr:focus-visible { outline:2px solid var(--a-accent); outline-offset:-2px; }
+.admin-view .history-table td.is-wide { min-width:280px; }
+.admin-view .history-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px var(--a-pad); border-top:1px solid var(--a-line); color:var(--a-muted); font-size:13px; font-variant-numeric:tabular-nums; }
+.admin-view .history-text { margin:0; padding:14px 16px; max-height:42vh; overflow:auto; border:1px solid var(--a-line); border-radius:10px; background:var(--a-wash); color:var(--a-ink); font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+.admin-view .history-compare { display:flex; flex-direction:column; gap:2px; margin:0 0 16px; padding:12px 16px; border-radius:10px; border:1px solid var(--a-line); }
+.admin-view .history-compare strong { color:var(--a-ink); font-size:15px; font-variant-numeric:tabular-nums; }
+.admin-view .history-compare span { color:var(--a-muted); font-size:13px; }
+.admin-view .history-compare.is-same { background:var(--a-ok-soft); border-color:transparent; }
+.admin-view .history-compare.is-changed { background:var(--a-warn-soft); border-color:transparent; }
+.admin-view .history-compare.is-error { background:var(--a-danger-soft); border-color:transparent; }
+
+/* Dialog */
+.admin-view .admin-dialog { margin:auto; width:min(720px,calc(100vw - 32px)); max-height:calc(100dvh - 48px); padding:0; border:1px solid var(--a-line); border-radius:var(--a-card-r); background:var(--a-surface); color:var(--a-text); box-shadow:0 24px 48px -12px rgba(16,24,40,.3); }
+.admin-view .admin-dialog[open] { display:flex; flex-direction:column; }
+.admin-view .admin-dialog::backdrop { background:rgba(15,23,42,.5); }
+.admin-view .admin-dialog > :not(.admin-dialog-head):not(.admin-dialog-actions) { margin-left:var(--a-pad); margin-right:var(--a-pad); }
+.admin-view .admin-dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px var(--a-pad) 16px; }
+.admin-view .admin-dialog-head h2 { font-size:18px; line-height:26px; font-weight:600; color:var(--a-ink); }
+.admin-view .admin-dialog-head p { font-size:13px; color:var(--a-muted); }
+.admin-view .admin-dialog .admin-facts { margin-top:0; }
+.admin-view .admin-dialog-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:20px; padding:14px var(--a-pad); border-top:1px solid var(--a-line); }
+.admin-view .admin-dialog-spacer { flex:1 1 auto; }
+
+/* ════════════════════════ Конфигурация ════════════════════════ */
+.admin-view .config-shell { display:grid; grid-template-columns:var(--a-nav-w) minmax(0,1fr); gap:32px; align-items:start; }
+.admin-view .config-main-column { min-width:0; }
+
+/* Navigation tree */
+.admin-view .config-sidebar { position:sticky; top:84px; display:flex; flex-direction:column; gap:2px; margin:0; padding:0; border:0; background:transparent; }
+.admin-view .config-nav-group-btn {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; margin:0; padding:8px 10px;
+  border:0; border-radius:var(--a-r); background:transparent; color:var(--a-ink); font:inherit; font-size:14px; font-weight:600; line-height:20px; text-align:left; cursor:pointer;
+}
+.admin-view .config-nav-group-btn::after { content:""; flex:none; width:6px; height:6px; border-right:1.5px solid var(--a-faint); border-bottom:1.5px solid var(--a-faint); transform:rotate(-45deg); transition:transform .15s; }
+.admin-view .config-nav-group.is-open .config-nav-group-btn::after { transform:rotate(45deg); }
+.admin-view .config-nav-group-btn:hover { background:var(--a-hover); }
+.admin-view .config-subnav { display:flex; flex-direction:column; gap:1px; margin:2px 0 10px 14px; padding-left:8px; border-left:1px solid var(--a-line); }
+.admin-view .config-section-button {
+  display:block; width:100%; margin:0; padding:6px 10px; border:0; border-radius:6px; background:transparent;
+  color:var(--a-muted); font:inherit; font-size:14px; font-weight:500; line-height:20px; text-align:left; cursor:pointer;
+}
+.admin-view .config-section-button:hover { color:var(--a-ink); background:var(--a-hover); }
+.admin-view .config-section-button.active { color:var(--a-accent-text); background:var(--a-accent-soft); font-weight:600; }
+
+/* Workspace */
+.admin-view .config-workspace-card { margin:0; padding:0; border:0; background:transparent; }
+.admin-view .config-workspace-head { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:var(--a-h); margin:0 0 var(--a-gap); }
+.admin-view .config-workspace-head h2 { font-size:20px; line-height:26px; font-weight:600; color:var(--a-ink); letter-spacing:-.005em; }
+.admin-view .config-compact-search { flex:0 1 260px; margin:0; }
+.admin-view .config-structured-editor { display:flex; flex-direction:column; gap:var(--a-gap); min-width:0; padding:0; }
+.admin-view .config-structured-editor > .hint { margin:-4px 0 0; }
+.admin-view :is(.config-empty-search,#configSearchEmpty,.result-empty) { padding:32px; border:1px dashed var(--a-line-strong); border-radius:var(--a-card-r); text-align:center; color:var(--a-muted); }
+
+/* Section intro: a heading between cards (e.g. «Форматы продукции» before the format cards) */
+.admin-view .config-clean-intro { display:flex; align-items:flex-end; justify-content:space-between; gap:12px 16px; flex-wrap:wrap; margin:12px 0 -4px; padding:0; }
+.admin-view .config-clean-intro > div { display:flex; flex-direction:column; gap:2px; }
+.admin-view .config-clean-intro h3 { font-size:16px; }
+.admin-view .config-add-block { display:flex; }
+
+/* Context bar: what you are editing (calendar type, product, supplier, material) + its actions */
+.admin-view .config-context {
+  display:flex; align-items:flex-end; justify-content:space-between; gap:12px 20px; flex-wrap:wrap;
+  padding:14px var(--a-pad); border:1px solid var(--a-line); border-radius:var(--a-card-r); background:var(--a-wash);
+}
+.admin-view .settings-picker { display:flex; flex-direction:column; gap:6px; flex:0 1 360px; min-width:220px; margin:0; font-size:13px; font-weight:600; color:var(--a-muted); }
+.admin-view .config-context .settings-nav { background:var(--a-line); }
+html.dark .admin-view .config-context .settings-nav { background:var(--a-hover); }
+.admin-view .wide-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.admin-view .config-clean-card-body > .wide-actions, .admin-view .wide-subsection .wide-actions { margin-top:12px; }
+.admin-view .config-add-select { width:auto; min-width:220px; max-width:320px; height:var(--a-h-sm); font-size:13px; color:var(--a-muted); }
+.admin-view .config-card-actions .config-add-select { min-width:200px; }
+
+/* ───────── Form grid inside cards ─────────
+   2+ fields: grid, label above, several per row.
+   A lone field: a settings row — label on the left, control of fixed width. */
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields,.config-supplier-grid,.config-offer-grid,.config-operation-fields,.config-price-grid) {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(176px,1fr)); gap:16px 20px; align-items:start;
+}
+.admin-view .config-format-layout > .config-clean-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.admin-view .config-clean-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.admin-view .config-clean-label { display:flex; flex-direction:column; gap:2px; margin:0; }
+.admin-view .config-clean-label strong { font-size:13px; line-height:16px; font-weight:600; color:var(--a-muted); }
+.admin-view .config-clean-label strong:empty { display:none; }
+.admin-view .config-clean-field > .hint { margin:0; }
+
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) { display:block; }
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field,
+.admin-view .config-clean-card-body > .config-clean-field {
+  display:grid; grid-template-columns:var(--a-label-w) minmax(0,var(--a-control-w)); align-items:center; gap:6px 20px;
+  padding:12px 0; border-top:1px solid var(--a-line);
+}
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field:first-child,
+.admin-view .config-clean-card-body > .config-clean-field:first-child { padding-top:0; border-top:0; }
+.admin-view .config-clean-card-body > .config-clean-field:last-child { padding-bottom:0; }
+.admin-view .config-clean-card-body > .config-clean-field + :not(.config-clean-field) { margin-top:16px; }
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field .config-clean-label strong,
+.admin-view .config-clean-card-body > .config-clean-field .config-clean-label strong { font-size:14px; line-height:20px; font-weight:500; color:var(--a-ink); }
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field > .hint,
+.admin-view .config-clean-card-body > .config-clean-field > .hint { grid-column:2; }
+
+.admin-view .config-clean-card-body > .config-clean-field,
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field { grid-template-columns:var(--a-label-w) minmax(0,440px); }
+.admin-view .config-clean-card-body > .config-clean-field > div:has(> :is(.config-number-wrap,select)),
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field > div:has(> :is(.config-number-wrap,select)) { max-width:220px; }
+/* Comma-separated lists (roll widths, operations) need two grid cells */
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields) > .config-clean-field:has(input[data-config-input=array]) { grid-column:span 2; }
+
+/* Units sit inside the field */
+.admin-view .config-number-wrap { position:relative; display:flex; align-items:center; width:100%; min-width:0; }
+.admin-view .config-number-wrap input { flex:1 1 auto; width:0; }
+.admin-view .config-unit { position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:13px; color:var(--a-faint); white-space:nowrap; pointer-events:none; }
+.admin-view .config-number-wrap:has(.config-unit) input { padding-right:46px; }
+.admin-view .config-clean-switch { display:inline-flex; align-items:center; gap:8px; height:var(--a-h); margin:0; font-size:14px; color:var(--a-ink); cursor:pointer; }
+
+/* Sub-blocks inside one card */
+.admin-view :is(.wide-subsection,.config-choice-section) { margin-top:20px; padding-top:20px; border-top:1px solid var(--a-line); }
+.admin-view :is(.wide-subsection h4,.calendar-fields + h4,.config-clean-card-body > h4:first-child) { margin:0 0 12px; font-size:14px; line-height:20px; font-weight:600; color:var(--a-ink); }
+.admin-view .calendar-fields + h4 { margin-top:20px; padding-top:20px; border-top:1px solid var(--a-line); }
+.admin-view .wide-subsection > strong { display:block; font-weight:600; color:var(--a-ink); }
+.admin-view .wide-subsection > .hint { margin:2px 0 10px; }
+.admin-view .wide-subsection > .config-table-wrap + .wide-actions { margin-top:12px; }
+.admin-view .wide-subsection > .config-table-wrap + .wide-actions + .hint,
+.admin-view .wide-subsection > .config-table-wrap + .hint { margin-top:10px; }
+.admin-view .wide-advanced { margin:0; padding:0; border:1px solid var(--a-line); border-radius:var(--a-card-r); background:var(--a-surface); }
+.admin-view .wide-advanced > summary { padding:14px var(--a-pad); font-size:14px; font-weight:600; color:var(--a-ink); cursor:pointer; }
+.admin-view .wide-advanced[open] > summary { border-bottom:1px solid var(--a-line); }
+.admin-view .wide-advanced > :not(summary) { margin:var(--a-gap) var(--a-pad); }
+.admin-view .wide-advanced > .wide-subsection:first-of-type { margin-top:var(--a-gap); padding-top:0; border-top:0; }
+.admin-view .config-clean-card-body > .config-table-wrap + .wide-advanced,
+.admin-view .config-clean-card-body > .config-clean-field + .config-table-wrap { margin-top:16px; }
+.admin-view .config-clean-card-body > .wide-advanced { margin-top:16px; border-radius:10px; }
+.admin-view .config-clean-card-body > .wide-advanced > summary { padding:10px 14px; font-size:14px; }
+.admin-view .config-clean-card-body > .wide-advanced > :not(summary) { margin:12px 14px; }
+
+/* ───────── Tables inside the editor ───────── */
+.admin-view .config-table-wrap { position:relative; width:100%; max-width:100%; overflow-x:auto; margin:0; border:1px solid var(--a-line); border-radius:10px; }
+.admin-view .config-table { width:100%; border-collapse:collapse; font-size:14px; }
+.admin-view .config-table :is(th,td) { height:46px; padding:6px 12px; border-bottom:1px solid var(--a-line); text-align:left; vertical-align:middle; white-space:nowrap; }
+.admin-view .config-table th { height:36px; padding-top:0; padding-bottom:0; background:var(--a-wash); color:var(--a-muted); font-size:13px; font-weight:600; }
+.admin-view .config-table :is(th,td):first-child { width:100%; padding-left:16px; white-space:normal; }
+.admin-view .config-table :is(th,td):last-child { padding-right:12px; }
+.admin-view .config-table tbody tr:last-child td { border-bottom:0; }
+.admin-view .config-table tbody tr:hover { background:color-mix(in srgb,var(--a-wash) 55%,transparent); }
+.admin-view .config-table td > strong { font-weight:600; color:var(--a-ink); }
+/* The same field, only shorter */
+.admin-view .config-table td :is(input:not([type=checkbox]),select) { height:var(--a-h-sm); font-size:14px; }
+.admin-view .config-table td input[type=number] { width:var(--a-num-w); text-align:right; }
+.admin-view .config-table td .config-number-wrap { width:auto; }
+.admin-view .config-table td .config-number-wrap input { flex:none; width:var(--a-num-w); }
+.admin-view .config-table td .config-number-wrap:has(.config-unit) input { padding-right:28px; }
+.admin-view .config-table td .config-unit { right:9px; }
+.admin-view .config-table td input:not([type=number]):not([type=checkbox]) { width:180px; }
+.admin-view .config-table td:first-child input:not([type=number]):not([type=checkbox]) { width:100%; max-width:420px; }
+.admin-view .config-table td select { width:auto; min-width:150px; max-width:240px; }
+/* Number columns line up on the right edge of their column */
+.admin-view .config-table th:not(:first-child) { text-align:left; }
+.admin-view .config-table :is(.config-actions-cell,.config-actions-head),
+.admin-view .config-table :is(th,td):last-child:empty { width:44px; padding-left:0; text-align:right; }
+.admin-view .config-th-with-action { display:inline-flex; align-items:center; gap:4px; }
+.admin-view .config-table-na { display:inline-flex; align-items:center; justify-content:flex-end; width:var(--a-num-w); color:var(--a-faint); }
+.admin-view .config-empty-row { padding:24px 12px; text-align:center; color:var(--a-muted); }
+.admin-view .config-empty-row.standalone { border:1px dashed var(--a-line-strong); border-radius:var(--a-card-r); }
+
+/* Two-number tables (markup tiers) don't need a stretched name column */
+.admin-view .config-markup-table { width:auto; }
+.admin-view .config-table-wrap:has(.config-markup-table) { width:fit-content; }
+.admin-view .config-markup-table :is(th,td):first-child { width:auto; }
+.admin-view .config-table-wrap + .hint { margin-top:10px; }
+
+/* Row delete: a quiet trash icon everywhere */
+.admin-view .config-icon-btn, .admin-view .config-table td .btn.wide-danger {
+  display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; border-radius:var(--a-r);
+  background:transparent; color:var(--a-faint); font-size:0; cursor:pointer;
+}
+.admin-view .config-icon-btn svg { width:16px; height:16px; }
+.admin-view .config-table td .btn.wide-danger {
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='1.6'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E") center/16px no-repeat;
+}
+.admin-view .config-icon-btn:hover { color:var(--a-danger); background:var(--a-danger-soft); }
+.admin-view .config-table td .btn.wide-danger:hover {
+  background-color:var(--a-danger-soft);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b42318' stroke-width='1.6'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E");
+}
+.admin-view .config-th-with-action .config-icon-btn { width:22px; height:22px; }
+.admin-view .config-th-with-action .config-icon-btn svg { width:14px; height:14px; }
+
+/* Services table: fixed columns, the name takes the rest */
+.admin-view .config-services-table td.config-service-name { min-width:180px; white-space:normal; }
+.admin-view .config-services-table td.config-service-unit input:not([type=number]) { width:72px; }
+.admin-view .config-services-table td select { min-width:140px; }
+
+/* ───────── Choice lists ───────── */
+.admin-view .config-choice-title { margin:0 0 10px; font-size:13px; line-height:16px; font-weight:600; color:var(--a-muted); }
+.admin-view .config-choice-grid { display:flex; flex-wrap:wrap; gap:8px 20px; margin:0; padding:0; border:0; background:transparent; }
+.admin-view .config-choice { display:inline-flex; align-items:center; gap:8px; margin:0; font-size:14px; color:var(--a-text); cursor:pointer; }
+.admin-view .config-choice.active { color:var(--a-ink); }
+.admin-view .config-choice-grid.paper-options { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px 16px; }
+/* In dense tables the calculators become compact toggle chips on one line */
+.admin-view .config-choice-grid.service-inline-list { flex-wrap:nowrap; gap:4px; }
+.admin-view .service-inline-list .config-choice {
+  position:relative; height:26px; padding:0 10px; border:1px solid var(--a-line-strong); border-radius:999px; background:var(--a-surface);
+  color:var(--a-muted); font-size:13px; font-weight:500; white-space:nowrap; transition:background-color .12s, color .12s, border-color .12s;
+}
+.admin-view .service-inline-list .config-choice input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.admin-view .service-inline-list .config-choice.active { border-color:transparent; background:var(--a-accent-soft); color:var(--a-accent-text); }
+.admin-view .service-inline-list .config-choice:hover { border-color:var(--a-accent); }
+.admin-view .service-inline-list .config-choice:has(input:focus-visible) { outline:2px solid var(--a-accent); outline-offset:2px; }
+.admin-view .service-inline-list .config-choice:has(input:disabled) { cursor:default; opacity:.7; }
+
+/* Format cards */
+.admin-view .config-format-layout { display:flex; flex-direction:column; gap:0; }
+.admin-view .config-format-card .config-clean-card-head p { font-variant-numeric:tabular-nums; }
+
+/* Format order: draggable tokens */
+.admin-view .config-order-list { display:flex; flex-wrap:wrap; gap:8px; }
+.admin-view .config-order-item {
+  display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 12px 0 8px; border:1px solid var(--a-line-strong); border-radius:var(--a-r);
+  background:var(--a-surface); font-size:14px; color:var(--a-ink); cursor:grab; user-select:none;
+}
+.admin-view .config-order-item:hover { border-color:var(--a-accent); }
+.admin-view .config-order-item.is-dragging { opacity:.4; }
+.admin-view .config-order-item.is-fixed { padding-left:12px; border-style:dashed; color:var(--a-muted); cursor:default; }
+.admin-view .config-order-item.is-fixed:hover { border-color:var(--a-line-strong); }
+.admin-view .config-order-item strong { font-weight:600; }
+.admin-view .config-order-grip { width:8px; height:14px; background-image:radial-gradient(circle,var(--a-faint) 1.2px,transparent 1.4px); background-size:4px 4px; }
+.admin-view .config-order-size { font-size:13px; color:var(--a-muted); font-variant-numeric:tabular-nums; }
+
+/* Copy templates */
+.admin-view .copy-template-editor-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+.admin-view .copy-template-editor-label { margin:0 0 6px; font-size:13px; font-weight:600; color:var(--a-muted); }
+.admin-view :is(.copy-template-textarea,.copy-template-preview) {
+  width:100%; height:240px; min-height:140px; padding:10px 12px; border-radius:var(--a-r); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:13px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; resize:vertical;
+}
+.admin-view .copy-template-preview { height:auto; min-height:240px; margin:0; border:1px solid var(--a-line); background:var(--a-wash); color:var(--a-text); }
+.admin-view .copy-template-editor-grid .hint { margin-top:8px; }
+.admin-view .copy-template-variable-box { margin-top:20px; padding-top:14px; border-top:1px solid var(--a-line); }
+.admin-view .copy-template-variable-box > summary { font-size:14px; font-weight:600; color:var(--a-ink); cursor:pointer; margin:0; }
+.admin-view .copy-template-variable-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+.admin-view .copy-variable-chip {
+  display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 10px; border:1px solid var(--a-line-strong); border-radius:var(--a-r);
+  background:var(--a-surface); color:var(--a-ink); font:inherit; font-size:13px; cursor:pointer;
+}
+.admin-view .copy-variable-chip:hover { border-color:var(--a-accent); background:var(--a-accent-soft); }
+.admin-view .copy-variable-chip code { padding:0; background:transparent; color:var(--a-muted); font-size:12px; }
+
+/* ───────── Save bar ─────────
+   Quiet while there is nothing to save; turns into a solid ink bar as soon as
+   something is edited, so unsaved work is impossible to miss. */
+.admin-view .config-sticky-actions {
+  position:sticky; bottom:16px; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap;
+  margin-top:24px; padding:10px 10px 10px 18px; border:1px solid var(--a-line); border-radius:var(--a-card-r);
+  background:var(--a-surface); box-shadow:0 12px 32px -16px rgb(15 23 42 / .28);
+  transition:background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+.admin-view .config-save-state { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 320px; }
+.admin-view .config-editor-status { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; color:var(--a-muted); }
+.admin-view .config-editor-status::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:var(--a-line-strong); transition:background-color .2s; }
+.admin-view .config-save-hint { font-size:13px; line-height:18px; color:var(--a-muted); }
+.admin-view .config-action-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+.admin-view .config-sticky-actions.is-dirty { background:var(--a-inverse-bg); border-color:var(--a-inverse-bg); }
+.admin-view .config-sticky-actions.is-dirty .config-editor-status { color:var(--a-inverse-fg); }
+.admin-view .config-sticky-actions.is-dirty .config-editor-status::before { background:#f59e0b; box-shadow:0 0 0 3px rgb(245 158 11 / .28); }
+.admin-view .config-sticky-actions.is-dirty .config-save-hint { color:var(--a-inverse-muted); }
+.admin-view .config-sticky-actions.is-dirty .btn.secondary { background:transparent; border-color:color-mix(in srgb,var(--a-inverse-fg) 30%,transparent); color:var(--a-inverse-fg); }
+.admin-view .config-sticky-actions.is-dirty .btn.secondary:hover { background:color-mix(in srgb,var(--a-inverse-fg) 10%,transparent); }
+@media (prefers-reduced-motion:reduce) { .admin-view .config-sticky-actions, .admin-view .config-editor-status::before { transition:none; } }
+
+/* Developer JSON — quiet, at the very end */
+.admin-view .technical-json-panel { margin:24px 0 0; }
+.admin-view .technical-json-panel > summary { display:inline-flex; padding:4px 0; font-size:13px; color:var(--a-muted); cursor:pointer; }
+.admin-view .technical-json-panel > summary:hover { color:var(--a-ink); }
+.admin-view .technical-json-panel > .hint { margin:8px 0; }
+.admin-view .code-editor { width:100%; min-height:320px; padding:12px; border:1px solid #334155; border-radius:var(--a-r); background:#020617; color:#e2e8f0; font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; resize:vertical; }
+
+/* Draft diff */
+.admin-view .config-diff-card { margin-top:var(--a-gap); }
+.admin-view .config-diff-summary { margin:0 0 12px; color:var(--a-muted); }
+.admin-view .config-diff-list { display:flex; flex-direction:column; border:1px solid var(--a-line); border-radius:10px; }
+.admin-view .config-diff-item { padding:12px 16px; border-bottom:1px solid var(--a-line); }
+.admin-view .config-diff-item:last-child { border-bottom:0; }
+.admin-view .config-diff-scope { font-size:13px; font-weight:600; color:var(--a-muted); }
+.admin-view .config-diff-path { margin:2px 0 8px; font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--a-ink); overflow-wrap:anywhere; }
+.admin-view .config-diff-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.admin-view .config-diff-value { padding:8px 10px; border-radius:6px; background:var(--a-wash); font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow-wrap:anywhere; }
+.admin-view .config-diff-value > span { display:block; margin-bottom:2px; font-family:inherit; font-size:12px; color:var(--a-muted); }
+.admin-view .config-diff-value.after { background:var(--a-accent-soft); }
+
+/* Import dialog */
+.admin-view #configImportDialog { margin:auto; width:min(560px,calc(100vw - 32px)); max-height:85vh; padding:24px; border:1px solid var(--a-line); border-radius:var(--a-card-r); background:var(--a-surface); color:var(--a-text); box-shadow:0 24px 48px -12px rgba(16,24,40,.3); }
+.admin-view #configImportDialog::backdrop { background:rgba(15,23,42,.5); }
+.admin-view #configImportDialog h3 { margin:0 0 12px; font-size:18px; font-weight:600; color:var(--a-ink); }
+.admin-view #configImportDialog p { margin:12px 0; }
+.admin-view #configImportDialog ul { margin:0; padding-left:20px; list-style:disc; }
+.admin-view #configImportDialog #configImportError { color:var(--a-danger); }
+.admin-view #configImportDialog .import-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+
+/* ───────── Responsive ───────── */
+@media (max-width:1180px) {
+  .admin-view .config-shell { grid-template-columns:minmax(0,1fr); gap:20px; }
+  .admin-view .config-sidebar { position:static; display:grid; grid-template-columns:repeat(3,max-content) 1fr; gap:4px; padding:4px; border:1px solid var(--a-line); border-radius:var(--a-card-r); background:var(--a-surface); }
+  .admin-view .config-nav-group { display:contents; }
+  .admin-view .config-nav-group-btn { width:auto; }
+  .admin-view .config-nav-group-btn::after { display:none; }
+  .admin-view .config-nav-group.is-open .config-nav-group-btn { background:var(--a-accent-soft); color:var(--a-accent-text); }
+  .admin-view .config-subnav { grid-row:2; grid-column:1 / -1; flex-direction:row; flex-wrap:wrap; gap:2px; margin:0; padding:6px 0 2px; border-left:0; border-top:1px solid var(--a-line); }
+  .admin-view .config-section-button { width:auto; }
+  .admin-view .config-format-layout > .config-clean-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:900px) {
+  .admin-view .admin-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:700px) {
+  .admin-view { --a-pad:16px; --a-label-w:1fr; }
+  .admin-view .admin-head h1 { font-size:22px; line-height:28px; }
+  .admin-view .config-sidebar { grid-template-columns:1fr; }
+  .admin-view .config-workspace-head { flex-direction:column; align-items:stretch; }
+  .admin-view .config-compact-search { flex:none; }
+  .admin-view .copy-template-editor-grid, .admin-view .config-diff-values, .admin-view .admin-form-row { grid-template-columns:minmax(0,1fr); }
+  .admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields,.config-format-layout > .config-clean-grid) { grid-template-columns:minmax(0,1fr); }
+  .admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field,
+  .admin-view .config-clean-card-body > .config-clean-field { grid-template-columns:minmax(0,1fr); }
+  .admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields):not(:has(> :nth-child(2))) > .config-clean-field > .hint,
+  .admin-view .config-clean-card-body > .config-clean-field > .hint { grid-column:1; }
+  .admin-view .system-check-row { grid-template-columns:minmax(0,1fr) auto; }
+  .admin-view .system-check-row .admin-status { grid-row:1; grid-column:2; }
+  .admin-view .system-check-value { display:none; }
+  .admin-view .system-detail-row { grid-template-columns:minmax(0,1fr); }
+  .admin-view .config-sticky-actions { bottom:8px; }
+  .admin-view .config-action-buttons { width:100%; }
+  .admin-view .config-action-buttons .btn { flex:1 1 auto; }
+  .admin-view .settings-picker { flex-basis:100%; }
+  .admin-view .history-module { flex-basis:100%; }
+  .admin-view .admin-dialog-spacer { display:none; }
+}
+
+}
