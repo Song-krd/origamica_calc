@@ -88,7 +88,6 @@ HTML;
     <link rel="stylesheet" href="assets/ui.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/app.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/forms.css?v=<?= $assetVersion ?>">
-    <link rel="stylesheet" href="assets/admin.css?v=<?= $assetVersion ?>">
     <script defer src="assets/topbar-clock.js?v=<?= $assetVersion ?>"></script>
 </head>
 <body class="antialiased">
