@@ -44,6 +44,8 @@ $favicon = (string)($branding['favicon'] ?? '');
     <script>if(document.documentElement.dataset.theme==='system'){document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}</script>
     <style>html{background:#f8fafc}html[data-theme="dark"]{background:#020617}</style>
     <script src="assets/theme.js?v=<?= $assetVersion ?>"></script>
+    <link rel="preload" href="assets/fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/tokens.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/tailwind.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/ui.css?v=<?= $assetVersion ?>">
     <link rel="stylesheet" href="assets/calendar-workspace.css?v=<?= $assetVersion ?>">

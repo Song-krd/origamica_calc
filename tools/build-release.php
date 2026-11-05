@@ -154,9 +154,10 @@ function productFiles(string $root, string $out): array
     foreach ($it as $file) {
         if (!$file->isFile()) continue;
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-        if (preg_match('#^(\.git/|\.github/|' . preg_quote($out, '#') . '/|node_modules/)#', $relative)) continue;
+        if (preg_match('#^(\.git/|\.github/|' . preg_quote($out, '#') . '/|node_modules/|\.claude/)#', $relative)) continue;
         if (preg_match('#(^|/)(\.DS_Store|Thumbs\.db)$|\.(sqlite|log|zip)$#', $relative)) continue;
         if ($relative === 'app/config/local.php' || $relative === 'storage/installed.lock') continue;
+        if ($relative === 'skills-lock.json') continue; // .claude/ skills are developer tooling, not product
         if (str_starts_with($relative, 'storage/') && !preg_match('#^storage/(\.htaccess|[a-z]+/\.keep)$#', $relative)) continue;
         $files[] = $relative;
     }
@@ -195,7 +196,7 @@ function openZip(string $path): ZipArchive
 function verifyFull(string $path): void
 {
     $names = array_keys(zipContents($path));
-    $required = ['index.php', 'api.php', 'install.php', 'version.json', 'README.md', '.htaccess', 'assets/app.js', 'assets/ui.css', 'assets/theme.js', 'assets/tailwind.css', 'assets/admin.css',
+    $required = ['index.php', 'api.php', 'install.php', 'version.json', 'README.md', '.htaccess', 'assets/app.js', 'assets/ui.css', 'assets/theme.js', 'assets/tailwind.css', 'assets/admin.css', 'assets/tokens.css',
         'app/.htaccess', 'database/.htaccess', 'docs/.htaccess', 'storage/.htaccess', 'tests/.htaccess', 'tools/.htaccess', 'frontend/.htaccess',
         'storage/backups/.keep', 'storage/updates/.keep', 'storage/tmp/.keep', 'app/config.example.php'];
     foreach ($required as $file) {
