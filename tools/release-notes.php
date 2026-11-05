@@ -6,7 +6,7 @@ declare(strict_types=1);
  *
  *   php tools/release-notes.php --base-version=2.8.0 [--dist=dist] > notes.md
  *
- * Используется автоматической публикацией (.github/workflows/release.yml), можно запускать и вручную.
+ * Готовый файл передаётся в gh release create --notes-file (см. docs/RELEASE.md).
  */
 
 $root = dirname(__DIR__);
