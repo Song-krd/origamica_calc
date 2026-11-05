@@ -4,16 +4,14 @@
   }
 
   async function loadCalendarMeta() {
-    const result = $('#calendarResult');
-    if (result) result.innerHTML = '<div class="card result-empty">Загрузка конфигурации…</div>';
+    setQuoteStatus('calendar', 'busy', 'Загружаем настройки…');
     try {
       const data = await api('calculator.meta', { query:'module=calendar' });
       state.calendarMeta = data.meta;
       renderCalendarMeta(data.meta);
       window.setTimeout(() => scheduleCalendarRecalc(), 0);
-      if (result) result.innerHTML = '<div class="card result-empty"><strong>Календари готовы к расчёту.</strong><span>Выберите тип календаря и параметры заказа.</span></div>';
     } catch (e) {
-      if (result) result.innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`;
+      setQuoteStatus('calendar', 'error', `Не удалось загрузить настройки: ${e.message}`);
     }
   }
 
@@ -209,99 +207,66 @@
 
   async function calculateCalendar(showErrors = true) { return runCalculation(CALCULATORS.calendar, showErrors); }
 
-  function calendarSummaryHtml(result) {
-    const s = result.selection || {};
+  // Состав календаря для блока «Параметры заказа» — по виду изделия.
+  function calendarParams(result) {
+    const s = result.selection || {}, extra = (s.logistics || []).join(', ');
+    const lam = x => x ? `, ${x}` : '';
     if (result.product_type === 'flip-a3-rigel') {
-      return `<div class="quote-options">
-        <div><span>Блок</span><strong>12 листов А3, ${escapeHtml(s.block_paper)}, ${escapeHtml(printTypeLabel(s.print_type || '4+0'))}</strong></div>
-        <div><span>Обложка</span><strong>${s.has_cover ? `${escapeHtml(s.cover_paper)}, ${escapeHtml(printTypeLabel('4+0'))}${s.cover_lamination ? `, ${escapeHtml(s.cover_lamination)}` : ''}` : 'Без обложки'}</strong></div>
-        <div><span>Комплектующие</span><strong>Пружина А3 + ригель</strong></div>
-        ${(s.logistics || []).length ? `<div><span>Дополнительно</span><strong>${s.logistics.map(escapeHtml).join(', ')}</strong></div>` : ''}
-      </div>`;
-    }
-    if (result.product_type === 'mini-3-in-1') {
-      const b = s.backing || {}, blocks = s.blocks || {}, h = s.header || {};
-      return `<div class="quote-options">
-        <div><span>Шапка</span><strong>${escapeHtml(h.paper)}, ${escapeHtml(printTypeLabel(h.print))}${h.lamination ? `, ${escapeHtml(h.lamination)}` : ''}</strong></div>
-        <div><span>Подложка</span><strong>${b.mode === 'ad' ? `Рекламная ${b.width}×${b.height} мм, ${escapeHtml(b.paper)}, ${escapeHtml(printTypeLabel(b.print))}` : `Пустая ${b.width}×${b.height} мм, ${escapeHtml(b.paper)}`}</strong></div>
-        <div><span>Блок</span><strong>${blocks.type === 'standard' ? 'Готовый, 12 страниц' : `Индивидуальный, ${escapeHtml(blocks.paper)}, 12 страниц`}</strong></div>
-        <div><span>Комплектующие</span><strong>1 пружина · 1 люверс${s.cursor_enabled ? ' · 1 курсор' : ''}</strong></div>
-        ${(s.logistics || []).length ? `<div><span>Дополнительно</span><strong>${s.logistics.map(escapeHtml).join(', ')}</strong></div>` : ''}
-      </div>`;
+      return [['Блок', `12 листов А3, ${s.block_paper}, ${printTypeLabel(s.print_type || '4+0')}`],
+        ['Обложка', s.has_cover ? `${s.cover_paper}, ${printTypeLabel('4+0')}${lam(s.cover_lamination)}` : 'Без обложки'],
+        ['Комплектующие', 'Пружина А3 + ригель'], ['Дополнительно', extra]];
     }
     const h = s.header || {}, blocks = s.blocks || {};
-    return `<div class="quote-options">
-      <div><span>Шапка</span><strong>${escapeHtml(h.paper)}, ${escapeHtml(printTypeLabel(h.print))}${h.lamination ? `, ${escapeHtml(h.lamination)}` : ''}</strong></div>
-      ${(s.panels || []).map((p,i) => `<div><span>Подложка ${i+1}</span><strong>${p.mode === 'ad' ? `Рекламная ${p.width}×${p.height} мм, ${escapeHtml(p.paper)}, ${escapeHtml(printTypeLabel(p.print))}${p.lamination ? `, ${escapeHtml(p.lamination)}` : ''}` : `Пустая ${p.width}×${p.height} мм, ${escapeHtml(p.paper)}`}</strong></div>`).join('')}
-      <div><span>Календарные блоки</span><strong>${blocks.type === 'standard' ? 'Готовый комплект из 3 блоков' : `Индивидуальные, ${escapeHtml(blocks.paper)}, ${blocks.background === 'filled' ? 'фон с заливкой' : 'белый фон'}`}</strong></div>
-      <div><span>Комплектующие</span><strong>1 курсор · 3 пружины · ${escapeHtml(s.hanger_label || 'без подвеса')}</strong></div>
-      ${(s.logistics || []).length ? `<div><span>Дополнительно</span><strong>${s.logistics.map(escapeHtml).join(', ')}</strong></div>` : ''}
-    </div>`;
+    if (result.product_type === 'mini-3-in-1') {
+      const b = s.backing || {};
+      return [['Шапка', `${h.paper}, ${printTypeLabel(h.print)}${lam(h.lamination)}`],
+        ['Подложка', b.mode === 'ad' ? `Рекламная ${b.width}×${b.height} мм, ${b.paper}, ${printTypeLabel(b.print)}` : `Пустая ${b.width}×${b.height} мм, ${b.paper}`],
+        ['Блок', blocks.type === 'standard' ? 'Готовый, 12 страниц' : `Индивидуальный, ${blocks.paper}, 12 страниц`],
+        ['Комплектующие', `1 пружина · 1 люверс${s.cursor_enabled ? ' · 1 курсор' : ''}`], ['Дополнительно', extra]];
+    }
+    return [['Шапка', `${h.paper}, ${printTypeLabel(h.print)}${lam(h.lamination)}`],
+      ...(s.panels || []).map((p, i) => [`Подложка ${i + 1}`, p.mode === 'ad' ? `Рекламная ${p.width}×${p.height} мм, ${p.paper}, ${printTypeLabel(p.print)}${lam(p.lamination)}` : `Пустая ${p.width}×${p.height} мм, ${p.paper}`]),
+      ['Календарные блоки', blocks.type === 'standard' ? 'Готовый комплект из 3 блоков' : `Индивидуальные, ${blocks.paper}, ${blocks.background === 'filled' ? 'фон с заливкой' : 'белый фон'}`],
+      ['Комплектующие', `1 курсор · 3 пружины · ${s.hanger_label || 'без подвеса'}`], ['Дополнительно', extra]];
   }
 
   function renderCalendarResult(result) {
-    const root = $('#calendarResult');
-    if (!root) return;
-    if (!state.admin || !result.admin) {
-      root.innerHTML = `<div class="card quote-card">
-        <div class="eyebrow">Коммерческое предложение</div>
-        <h2>${escapeHtml(result.title)}</h2>
-        ${quotePricingHtml(result.selling_price, result.price_per_piece, 'шт.', 'без распределения логистики на единицу')}
-        <div class="quote-grid">
-          <div><span>Тираж</span><strong>${formatInt(result.quantity)} шт.</strong></div>
-          <div><span>Сборка</span><strong>${result.selection?.assembly_enabled ? 'Включена' : 'Не включена'}</strong></div>
-          <div><span>Срок производства</span><strong>${escapeHtml(result.production_time?.label || 'уточняйте')}</strong></div>
-          <div><span>Редакция расчётных настроек</span><strong>№ ${escapeHtml(result.config_version)}</strong></div>
-        </div>
-        ${calendarSummaryHtml(result)}
-        ${copyTemplateButtonHtml('calendar','calendarCopyBtn')}
-      </div>`;
-      bindCopyTemplateControl('calendar','calendarCopyBtn',result,calendarCopyContext,calendarFallbackText);
-      return;
+    const model = {
+      total: result.selling_price,
+      unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
+      notes: ['Без распределения логистики на единицу'],
+      params: [['Изделие', result.title], ['Тираж', `${formatInt(result.quantity)} шт.`], ...calendarParams(result),
+        ['Сборка', result.selection?.assembly_enabled ? 'Включена' : 'Не включена'], ['Срок производства', result.production_time?.label || 'уточняйте'],
+        ['Редакция прайса', `№ ${result.config_version}`]],
+      copy: calendarCopyContext,
+    };
+    if (result.admin) {
+      const a = result.admin, p = a.pricing;
+      // Строки расчёта сгруппированы по категориям, как их отдаёт сервер.
+      // Наценки и сборка в себестоимость не входят — их расшифровка идёт отдельно, после продажи.
+      const groups = new Map(), markups = [];
+      for (const x of a.breakdown || []) {
+        if (/^Наценка/iu.test(String(x.category || ''))) { markups.push([x.name, x.description, x.amount]); continue; }
+        if (!groups.has(x.category)) groups.set(x.category, []);
+        groups.get(x.category).push([x.name, x.description, x.amount]);
+      }
+      model.admin = {
+        kpis: [['Себестоимость', a.cost.total, unitCostText(a.cost.total, result.quantity)], ['Наценка', p.markup_total, `${p.applied_markup_percentage}% на печатную часть`],
+          ['Чистая прибыль', p.profit, `налог ${p.tax_rate_percentage}%: ${moneyText(p.tax)}`]],
+        costs: [...groups].map(([title, rows]) => ({ title, rows })),
+        costTotal: ['Итого себестоимость', 'без торговых наценок и сборки', a.cost.total],
+        sales: [['Печатная часть — база наценки', 'бумага + печать + ламинация', p.markup_base],
+          ...(p.standard_blocks_markup > 0 ? [['Наценка готовых блоков', '', p.standard_blocks_markup]] : []),
+          ...(p.components_markup > 0 ? [['Наценка комплектующих', '', p.components_markup]] : []),
+          ...(p.assembly_charge > 0 ? [[`Сборка ${p.assembly_markup_percentage}%`, `база ${moneyText(p.assembly_base)}`, p.assembly_charge]] : []),
+          ['Цена до округления', '', p.raw_selling_price], ['Округление', '', p.rounding], [`Налог ${p.tax_rate_percentage}%`, '', p.tax]],
+        salesTotal: ['Цена реализации', '', p.selling_price],
+        extra: markups.length ? [{ title: 'Расшифровка наценок и сборки', html: calcTableHtml(['Статья', 'Пояснение', 'Сумма'], [{ rows: markups }]) }] : [],
+        markup: { label: 'Основная наценка печатной части', value: p.applied_markup_percentage, def: p.default_markup_percentage, max: 200 },
+      };
     }
-
-    const a = result.admin;
-    root.innerHTML = `<div class="card admin-result-card">
-      <div class="result-head"><div><div class="eyebrow">Администратор</div><h2>${escapeHtml(result.title)}</h2></div>${adminClientPriceHtml(result)}</div>
-      <div class="result-stats">
-        <div><span>Себестоимость</span><strong>${formatMoney(a.cost.total)} ₽</strong>${adminUnitCostHtml(a.cost.total, result.quantity)}</div>
-        <div><span>Наценка</span><strong>${formatMoney(a.pricing.markup_total)} ₽</strong><small>${a.pricing.applied_markup_percentage}% на печатную часть</small></div>
-        <div><span>Чистая прибыль</span><strong>${formatMoney(a.pricing.profit)} ₽</strong><small>налог ${a.pricing.tax_rate_percentage}%: ${formatMoney(a.pricing.tax)} ₽</small></div>
-      </div>
-
-      <div class="admin-columns">
-        <div>
-          <h3>Состав расчёта</h3>
-          <div class="detail-table">
-            ${(a.breakdown || []).map(x => detailRow(`${x.category} · ${x.name}`, x.description, x.amount, false)).join('')}
-            ${detailRow('Итого себестоимость', 'без торговых наценок и сборки', a.cost.total, true)}
-          </div>
-        </div>
-        <div>
-          <h3>Финансовая сводка</h3>
-          <div class="detail-table">
-            ${detailRow('Печатная часть — база наценки', 'бумага + печать + ламинация', a.pricing.markup_base)}
-            ${a.pricing.standard_blocks_markup > 0 ? detailRow('Наценка готовых блоков', '', a.pricing.standard_blocks_markup) : ''}
-            ${a.pricing.components_markup > 0 ? detailRow('Наценка комплектующих', '', a.pricing.components_markup) : ''}
-            ${a.pricing.assembly_charge > 0 ? detailRow(`Сборка ${a.pricing.assembly_markup_percentage}%`, `база ${formatMoney(a.pricing.assembly_base)} ₽`, a.pricing.assembly_charge) : ''}
-            ${detailRow('Цена до округления', '', a.pricing.raw_selling_price)}
-            ${detailRow('Округление', '', a.pricing.rounding)}
-            ${detailRow(`Налог ${a.pricing.tax_rate_percentage}%`, '', a.pricing.tax)}
-            ${detailRow('Цена реализации', '', a.pricing.selling_price, true)}
-          </div>
-        </div>
-      </div>
-
-      <div class="markup-control">
-        <div><strong>Основная наценка печатной части</strong><span>По конфигурации: ${a.pricing.default_markup_percentage}%</span></div>
-        <div class="markup-slider-row"><input id="calendarMarkupSlider" type="range" min="0" max="200" step="1" value="${a.pricing.applied_markup_percentage}"><input id="calendarMarkupNumber" type="number" min="0" max="300" step="1" value="${a.pricing.applied_markup_percentage}"><span>%</span><button id="calendarMarkupReset" class="btn small secondary" type="button">По умолчанию</button></div>
-      </div>
-      ${copyTemplateButtonHtml('calendar','calendarCopyBtn')}
-    </div>`;
-    bindCalendarAdminResult(result);
+    renderCalcResult(CALCULATORS.calendar, result, model);
   }
-
-  function bindCalendarAdminResult(result) { bindAdminResult(CALCULATORS.calendar, result, calendarCopyContext, calendarFallbackText, { sliderCap:200 }); }
 
   function calendarCopyLines(result) {
     const s = result.selection || {};
@@ -333,6 +298,5 @@
     const detailLines=all.slice(2,-3).filter(x=>!String(x).startsWith('Сборка:')&&!String(x).startsWith('Дополнительно:'));
     const additionalServices=(s.logistics||[]).join(', '); return {title:result.title||'Календарь',quantity:`${formatInt(result.quantity)} шт.`,details:detailLines.join('\n'),assembly:s.assembly_enabled?'Сборка: включена':'',additional_services:additionalServices,logistics:additionalServices,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
   }
-  function calendarFallbackText(result) { return calendarCopyLines(result).join('\n'); }
 
 

@@ -229,10 +229,6 @@
     return purpose === 'supplier' ? String(mod?.supplier_default || '') : String(mod?.default || '');
   }
 
-  function copyTemplateButtonHtml(moduleId, buttonId, purpose = 'client', label = 'Скопировать расчёт') {
-    return `<button id="${buttonId}" class="btn secondary wide" type="button">${escapeHtml(label)}</button>`;
-  }
-
   const moduleParams = {
     notepad: collectNotepadParams, brochure: collectBrochureParams, calendar: collectCalendarParams,
     film: collectFilmParams, banner: collectBannerParams, other: collectOtherParams, stickers: collectStickerParams
@@ -261,11 +257,10 @@
     }
   };
 
-  function bindCopyTemplateControl(moduleId, buttonId, result, contextBuilder, fallbackBuilder, purpose = 'client') {
-    const button = $(`#${buttonId}`);
-    if (!button) return;
-    const control = button.closest('.copy-template-control');
-    const doCopy = async templateId => {
+  // Копирование текста расчёта по сохранённому шаблону (клиент или закупка).
+  // Обработчик регистрируется у принятого результата; кнопки вызывают CalculatorQuote.copy.
+  function makeCopyHandler(moduleId, result, contextBuilder, purpose = 'client') {
+    return async templateId => {
       const allowed = () => resultCurrent(moduleId, result) && (purpose !== 'supplier' || state.admin && !!result.admin);
       if (!allowed()) return;
       try {
@@ -295,30 +290,10 @@
         flash(error?.message || 'Ошибка копирования шаблона.', 'error');
       }
     };
-    if (accepted.get(moduleId)?.result === result) accepted.get(moduleId)[purpose] = doCopy;
-    button.addEventListener('click', () => doCopy());
-    if (!control) return;
-    const toggle = $('.copy-menu-toggle', control), menu = $('.copy-template-menu', control);
-    toggle?.addEventListener('click', e => {
-      e.stopPropagation();
-      $$('.copy-template-menu:not(.hidden)').forEach(other => { if (other !== menu) other.classList.add('hidden'); });
-      const open = menu?.classList.contains('hidden');
-      menu?.classList.toggle('hidden', !open);
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    control.addEventListener('click', e => e.stopPropagation());
-    $$('[data-copy-template-id]', control).forEach(item => item.addEventListener('click', () => {
-      menu?.classList.add('hidden');
-      toggle?.setAttribute('aria-expanded','false');
-      doCopy(item.dataset.copyTemplateId || '');
-    }));
-    if (!state.copyMenuOutsideBound) {
-      state.copyMenuOutsideBound = true;
-      document.addEventListener('click', () => {
-        $$('.copy-template-menu:not(.hidden)').forEach(openMenu => openMenu.classList.add('hidden'));
-        $$('.copy-menu-toggle[aria-expanded="true"]').forEach(openToggle => openToggle.setAttribute('aria-expanded','false'));
-      });
-    }
+  }
+  function registerQuoteCopy(moduleId, result, contextBuilder, purpose = 'client') {
+    const entry = accepted.get(moduleId);
+    if (entry?.result === result) entry[purpose] = makeCopyHandler(moduleId, result, contextBuilder, purpose);
   }
 
   function renderCopyTemplate(template, context) {
@@ -425,60 +400,6 @@
     };
   }
 
-  function supplierFallbackText(moduleId, result, clientContextBuilder) {
-    const c = supplierCopyContext(moduleId, result, clientContextBuilder);
-    const rows = supplierCostRows(moduleId, result);
-    const heading = (() => {
-      if (moduleId === 'sheet') return `${c.title}: ${c.format}, ${c.quantity}`;
-      if (moduleId === 'notepad' || moduleId === 'brochure') return `${c.title} ${c.format}, ${c.quantity}`;
-      if (moduleId === 'calendar') return `${c.title}, ${c.quantity}`;
-      return `${c.title}${c.size ? `: ${c.size}` : ''}${c.quantity ? `, ${c.quantity}` : ''}`;
-    })();
-    const lines = [heading];
-    if (c.supplier) lines.push(`Поставщик: ${c.supplier}`);
-    if (moduleId === 'sheet') {
-      const print = rows.find(x=>x.name.startsWith('Печать:'));
-      const paper = rows.find(x=>x.name.startsWith('Бумага:'));
-      if (print) lines.push(`${print.name} – ${formatMoney(print.amount)} ₽${print.description ? ` (${print.description})` : ''}`);
-      if (paper) lines.push(`${paper.name} – ${formatMoney(paper.amount)} ₽`);
-      rows.filter(x=>x!==print && x!==paper).forEach(x=>lines.push(`${x.name} – ${formatMoney(x.amount)} ₽`));
-    } else {
-      rows.forEach(x => lines.push(`${x.name} – ${formatMoney(x.amount)} ₽${x.description ? ` (${x.description})` : ''}`));
-    }
-    lines.push(`Итого: ${c.cost_total}`);
-    return lines.filter(Boolean).join('\n');
-  }
-
-  function bindAdminCopyViews(moduleId, result, clientContextBuilder, clientFallbackBuilder) {
-    const rootId = moduleId === 'stickers' ? 'stickersResult' : `${moduleId}Result`;
-    const root = $(`#${rootId}`);
-    if (!root || !state.admin || !result?.admin) return;
-    const old = root.querySelector(`#${moduleId === 'stickers' ? 'stickers' : moduleId}CopyBtn`);
-    if (old) { const control = old.closest('.copy-template-control'); (control || old).remove(); }
-    const cols = $$('.admin-columns > div', root);
-    if (cols.length < 2) return;
-    const supplierBtnId = `${moduleId}SupplierCopyBtn`;
-    const clientBtnId = `${moduleId}ClientCopyBtn`;
-    const installHeading = (col, title, buttonHtml) => {
-      const oldH = $('h3', col);
-      if (oldH) oldH.remove();
-      const head = document.createElement('div');
-      head.className = 'admin-column-heading';
-      head.innerHTML = `<h3>${escapeHtml(title)}</h3>${buttonHtml}`;
-      col.prepend(head);
-    };
-    if (moduleId === 'sheet') {
-      // The result adapter requires .admin-column-heading to create cost tables
-      // and the 2:1 layout. Copying lives only in the upper summary panel.
-      installHeading(cols[0], 'Расходы и себестоимость', '');
-      installHeading(cols[1], 'Продажа, наценки и прибыль', '');
-      return;
-    }
-    installHeading(cols[0], 'Расходы и себестоимость', copyTemplateButtonHtml(moduleId, supplierBtnId, 'supplier', 'Скопировать закупку'));
-    installHeading(cols[1], 'Продажа, наценки и прибыль', copyTemplateButtonHtml(moduleId, clientBtnId, 'client', 'Скопировать для клиента'));
-    bindCopyTemplateControl(moduleId, supplierBtnId, result, r => supplierCopyContext(moduleId, r, clientContextBuilder), r => supplierFallbackText(moduleId, r, clientContextBuilder), 'supplier');
-    bindCopyTemplateControl(moduleId, clientBtnId, result, clientContextBuilder, clientFallbackBuilder, 'client');
-  }
 
   function prettyBytes(n) {
     n = Number(n || 0);

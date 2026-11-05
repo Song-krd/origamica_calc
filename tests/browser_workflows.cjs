@@ -61,7 +61,7 @@ async function openConfig(page) {
       }
       for (const id of ['sheet','notepad','brochure','calendar','film','banner','other','stickers']) {
         await page.locator(`[data-open-module="${id}"]`).click();
-        const copy = page.locator(id === 'sheet' ? '#sheetPanelClientCopy' : `#${id}SummaryCopy`);
+        const copy = page.locator(`#${id}SummaryCopy`);
         if (id === 'film') {
           await page.waitForFunction(() => !filmSummaryCopy.disabled);
           for (const q of ['100','500','100']) {
@@ -75,7 +75,7 @@ async function openConfig(page) {
         assert.ok(text.replace(/\s/g, '').includes(price.replace(/\s/g, '')), id);
         if (id === 'film') assert.match(text, /100\s*шт/);
         if (mode === 'admin') {
-          const purchase = id === 'sheet' ? '#sheetPanelSupplierCopy' : `#view-${id} .v2-purchase-copy`;
+          const purchase = `#view-${id} .v2-purchase-copy`;
           await copiedText(page, page.locator(purchase));
         }
       }

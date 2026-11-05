@@ -5,18 +5,14 @@
   }
 
   async function loadSheetMeta() {
-    const result = $('#sheetResult');
-    if (result) result.innerHTML = '<div class="card result-empty">Загрузка конфигурации…</div>';
+    setQuoteStatus('sheet', 'busy', 'Загружаем настройки…');
     try {
       const data = await api('calculator.meta', { query:'module=sheet' });
       state.sheetMeta = data.meta;
       renderSheetMeta(data.meta);
       scheduleSheetRecalc();
     } catch (e) {
-      if (result) result.innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`;
-      $('#sheetSummaryBar').hidden = false;
-      $('#sheetSummaryStatus').textContent = `Не удалось загрузить настройки: ${e.message}`;
-      $('#sheetSummaryCalculate').hidden = false;
+      setQuoteStatus('sheet', 'error', `Не удалось загрузить настройки: ${e.message}`);
     }
   }
 
@@ -162,18 +158,12 @@
     return !!state.sheetLastResult && !state.sheetBusy && state.sheetResultSignature === sheetSignature();
   }
 
+  // Статус блока цены: «Пересчитываем…» — ожидание, «Расчёт актуален» — готово, остальное — ошибка.
   function setSheetStatus(message, busy = false) {
     state.sheetBusy = busy;
-    $('#sheetSummaryBar').hidden = false;
-    $('#sheetSummaryBar').dataset.stale = sheetResultIsCurrent() ? 'false' : 'true';
-    $('#sheetSummaryStatus').textContent = message;
-    $('#sheetResult').setAttribute('aria-busy', String(busy));
-    if (!sheetResultIsCurrent()) $('#sheetSummaryTotal').setAttribute('aria-label', 'Устаревшая цена, ожидается пересчёт');
-    else $('#sheetSummaryTotal').removeAttribute('aria-label');
-    if (!sheetResultIsCurrent()) $('#sheetSummaryTotal').setAttribute('aria-label', 'Устаревшая цена, ожидается пересчёт');
-    else $('#sheetSummaryTotal').removeAttribute('aria-label');
-    $('#sheetAdminPrice').dataset.stale = sheetResultIsCurrent() ? 'false' : 'true';
-    $$('#sheetCopyActions button, #sheetResult .copy-template-control button, #sheetResult button[id$="CopyBtn"]').forEach(b => { b.disabled = !sheetResultIsCurrent(); });
+    $('#sheetResult')?.setAttribute('aria-busy', String(busy));
+    const tone = message === QUOTE_STATUS.ok ? 'ok' : busy && message === QUOTE_STATUS.busy ? 'busy' : 'error';
+    setQuoteStatus('sheet', tone, message);
   }
 
   function scheduleSheetRecalc(event) {
@@ -181,7 +171,6 @@
     window.clearTimeout(state.sheetRecalcTimer);
     state.sheetRequestId = (state.sheetRequestId || 0) + 1;
     state.sheetAbort?.abort();
-    $('#sheetSummaryCalculate').hidden = true;
     setSheetStatus('Пересчитываем…', true);
     if (!$('#sheetCalculatorForm').checkValidity()) {
       setSheetStatus('Заполните обязательные поля заказа. Предыдущая сумма неактуальна.', true);
@@ -209,7 +198,6 @@
     const signature = sheetSignature();
     state.sheetLastParams = params;
     state.sheetAbort = new AbortController();
-    $('#sheetSummaryCalculate').hidden = true;
     setSheetStatus('Пересчитываем…', true);
     try {
       const data = await api('calculator.calculate', {method:'POST',body:{module:'sheet',params},signal:state.sheetAbort.signal});
@@ -217,47 +205,15 @@
       state.sheetLastResult = data.result;
       state.sheetResultSignature = signature;
       state.sheetHasCalculated = true;
+      state.sheetBusy = false;
+      accepted.set('sheet', { signature, result: data.result });
       renderSheetResult(data.result);
-      renderSheetPanel(data.result);
-      setSheetStatus(data.result.quantity_adjusted ? `Производственный тираж: ${formatInt(data.result.calculation_quantity)} шт.` : 'Расчёт актуален', false);
+      setSheetStatus(QUOTE_STATUS.ok, false);
     } catch (e) {
       if (id !== state.sheetRequestId || signature !== sheetSignature() || e.name === 'AbortError') return;
       setSheetStatus(`Не удалось пересчитать: ${e.message}. Предыдущая сумма неактуальна.`, true);
-      $('#sheetSummaryCalculate').hidden = false;
       if (showErrors) flash(e.message, 'error');
     }
-  }
-
-  function renderSheetPanel(result) {
-    // Server response includes actual pieces per sheet for arbitrary dimensions.
-    // This is called only for the latest request after signature validation.
-    if ($('#sheetFormat')?.value === 'Кастомный') {
-      updateSheetQuantityMultiplicity(result.format?.pieces_per_sheet);
-    }
-    $('#sheetSummaryTotal').textContent = `${formatMoney(result.selling_price)} ₽`;
-    $('#sheetSummaryUnit').textContent = `${formatMoney(result.price_per_piece)} ₽ / шт.`;
-    const required = Number(result.requested_quantity || result.selection?.quantity || state.sheetLastParams?.quantity || 0);
-    const actual = Number(result.calculation_quantity || required);
-    $('#sheetRequiredQuantity').textContent = required > 0 ? `Требуемый тираж: ${formatInt(required)} шт.` : '';
-    const admin = !!state.admin && !!result.admin;
-    const adminPrice = $('#sheetAdminPrice');
-    adminPrice.hidden = !admin;
-    $('#sheetSummaryPrices').classList.toggle('has-admin-price', admin);
-    if (admin) {
-      const cost = Number(result.admin.cost?.total || 0);
-      $('#sheetAdminTotal').textContent = `${formatMoney(cost)} ₽`;
-      $('#sheetAdminUnit').textContent = actual > 0 ? `${formatMoney(cost / actual)} ₽ / шт.` : '';
-      $('#sheetActualQuantity').textContent = actual > 0 ? `Фактический тираж: ${formatInt(actual)} шт.` : '';
-    } else {
-      $('#sheetAdminTotal').textContent = '—';
-      $('#sheetAdminUnit').textContent = '';
-      $('#sheetActualQuantity').textContent = '';
-    }
-    $('#sheetCopyActions').innerHTML = copyTemplateButtonHtml('sheet','sheetPanelClientCopy','client','Скопировать расчёт') + (admin ? copyTemplateButtonHtml('sheet','sheetPanelSupplierCopy','supplier','Скопировать закупку') : '');
-    bindCopyTemplateControl('sheet','sheetPanelClientCopy',result,sheetCopyContext,sheetFallbackText,'client');
-    if (admin) bindCopyTemplateControl('sheet','sheetPanelSupplierCopy',result,r => supplierCopyContext('sheet',r,sheetCopyContext),r => supplierFallbackText('sheet',r,sheetCopyContext),'supplier');
-    $('#sheetFullDetails').hidden = !admin;
-    $('#sheetFullDetails').open = admin;
   }
 
   function clearSheetAccess() {
@@ -267,22 +223,12 @@
     state.sheetLastResult = null;
     state.sheetResultSignature = null;
     state.sheetMarkupOverride = null;
-    $('#sheetResult')?.replaceChildren();
-    $('#sheetCopyActions')?.replaceChildren();
-    $('#sheetAdminPrice').hidden = true;
-    $('#sheetSummaryPrices').classList.remove('has-admin-price');
-    $('#sheetAdminTotal').textContent = '—';
-    $('#sheetAdminUnit').textContent = '';
-    $('#sheetActualQuantity').textContent = '';
-    $('#sheetRequiredQuantity').textContent = '';
-    if ($('#sheetFullDetails')) { $('#sheetFullDetails').hidden = true; $('#sheetFullDetails').open = false; }
-    if ($('#sheetSummaryTotal')) $('#sheetSummaryTotal').textContent = '—';
-    if ($('#sheetSummaryUnit')) $('#sheetSummaryUnit').textContent = '';
+    accepted.delete('sheet');
+    clearQuote('sheet');
     if (state.sheetMeta) setSheetStatus('Параметры обновлены. Ожидаем расчёт.', true);
   }
 
   function bindSheetWorkspace() {
-    $('#sheetSummaryCalculate')?.addEventListener('click', () => state.sheetMeta ? calculateSheet(true) : loadSheetMeta());
     $('#sheetPaperGroup')?.addEventListener('change', () => { sheetPaperChoices($('#sheetPaperType').value, $('#sheetPaperGroup').value); scheduleSheetRecalc(); });
     $('#sheetCalculatorForm')?.addEventListener('input', syncSheetChoices);
     $('#sheetCalculatorForm')?.addEventListener('change', syncSheetChoices);
@@ -298,103 +244,50 @@
       scheduleSheetRecalc(event);
     });
     $('#sheetCalculatorForm')?.addEventListener('reset', () => window.setTimeout(() => { updateSheetFormat(); scheduleSheetRecalc(); },0));
-    $('#sheetCalculatorForm .calculator-actions').hidden = true;
-    $('#sheetSummaryBar').hidden = false;
   }
+
+  const SHEET_CALC = { module:'sheet', dom:'sheet', key:'sheet', calculate:s => calculateSheet(s) };
 
   function renderSheetResult(result) {
-    const root = $('#sheetResult');
-    const qNotice = result.quantity_adjusted ? `<div class="notice info">Расчёт выполнен на <strong>${formatInt(result.calculation_quantity)} шт.</strong> по производственной кратности. Клиентский тираж: ${formatInt(result.requested_quantity)} шт.</div>` : '';
-    if (!state.admin || !result.admin) {
-      root.innerHTML = `
-        <div class="card quote-card">
-          <div class="eyebrow">Коммерческое предложение</div>
-          <h2>${escapeHtml(result.title)}</h2>
-          ${qNotice}
-          ${quotePricingHtml(result.selling_price, result.price_per_piece, 'шт.', 'без распределения логистики на единицу')}
-          <div class="quote-grid">
-            <div><span>Формат</span><strong>${escapeHtml(result.format.label)}</strong></div>
-            <div><span>Тираж</span><strong>${formatInt(result.requested_quantity)} шт.</strong></div>
-            <div><span>Печать</span><strong>${escapeHtml(printTypeLabel(result.selection.print_type))}</strong></div>
-            <div><span>Бумага</span><strong>${escapeHtml(result.selection.paper_type)}</strong></div>
-            <div><span>Срок производства</span><strong>${escapeHtml(result.production_time?.label || 'уточняйте')}</strong></div>
-          </div>
-          ${renderManagerOptions(result)}
-        </div>`;
-      return;
-    }
-
-    const a = result.admin;
-    root.innerHTML = `
-      <div class="card admin-result-card">
-        <div class="result-head"><div><div class="eyebrow">Администратор</div><h2>Детальный расчёт</h2></div>${adminClientPriceHtml(result)}</div>
-        ${qNotice}
-        <div class="result-stats">
-          <div><span>Себестоимость</span><strong>${formatMoney(a.cost.total)} ₽</strong>${adminUnitCostHtml(a.cost.total, result.calculation_quantity)}</div>
-          <div><span>Наценка</span><strong>${formatMoney(a.pricing.markup_total)} ₽</strong><small>${a.pricing.applied_markup_percentage}% основная</small></div>
-          <div><span>Чистая прибыль</span><strong>${formatMoney(a.pricing.profit)} ₽</strong><small>налог ${a.pricing.tax_rate_percentage}%: ${formatMoney(a.pricing.tax)} ₽</small></div>
-        </div>
-
-        <div class="admin-columns">
-          <div>
-            <h3>Себестоимость</h3>
-            <div class="detail-table">
-              ${detailRow('Бумага', `${formatInt(a.paper.sheets)} лист. × ${formatMoney(a.paper.price_per_sheet)} ₽`, a.cost.paper)}
-              ${detailRow('Печать ' + a.print.type, `${formatInt(a.print.range_sheets)} лист., диапазон ${a.print.range_key} · ${formatMoney(a.print.price_per_sheet)} ₽/лист`, a.cost.print)}
-              ${a.post_processing.map(x => detailRow(x.name, x.description, x.cost)).join('')}
-              ${a.logistics.map(x => detailRow(x.name, x.description, x.cost)).join('')}
-              ${detailRow('Итого себестоимость', '', a.cost.total, true)}
-            </div>
-          </div>
-          <div>
-            <h3>Финансовая сводка</h3>
-            <div class="detail-table">
-              ${detailRow('База основной наценки', 'бумага + печать + ламинация', a.pricing.markup_base)}
-              ${a.cost.additional_services > 0 ? detailRow('Наценка доп. услуг 50%', '', a.pricing.additional_services_markup) : ''}
-              ${detailRow('Цена до округления', '', a.pricing.raw_selling_price)}
-              ${detailRow('Округление', '', a.pricing.rounding)}
-              ${detailRow(`Налог ${a.pricing.tax_rate_percentage}%`, '', a.pricing.tax)}
-              ${detailRow('Цена реализации', '', a.pricing.selling_price, true)}
-            </div>
-          </div>
-        </div>
-
-        <div class="markup-control">
-          <div><strong>Основная наценка</strong><span>По конфигурации: ${a.pricing.default_markup_percentage}%</span></div>
-          <div class="markup-slider-row"><input id="sheetMarkupSlider" type="range" min="0" max="200" step="1" value="${a.pricing.applied_markup_percentage}"><input id="sheetMarkupNumber" type="number" min="0" max="300" step="1" value="${a.pricing.applied_markup_percentage}"><span>%</span><button id="sheetMarkupReset" class="btn small secondary" type="button">По умолчанию</button></div>
-        </div>
-      </div>`;
-    bindSheetAdminResult(result);
-  }
-
-  function renderManagerOptions(result) {
-    const lamination = sheetLaminationInfo(result);
-    const items = (result.selection.post_processing || []).filter(x => x.name !== lamination.id);
+    // Для произвольного формата сервер сообщает фактическое число изделий на листе.
+    if ($('#sheetFormat')?.value === 'Кастомный') updateSheetQuantityMultiplicity(result.format?.pieces_per_sheet);
+    const s = result.selection || {}, lamination = sheetLaminationInfo(result);
+    const items = (s.post_processing || []).filter(x => x.name !== lamination.id);
     const logistics = result.logistics_details || [];
-    const logisticsNames = result.selection.logistics || [];
-    if (!items.length && !logisticsNames.length && !lamination.id) return '';
-    const serviceText = items.map(x => {
-      const qty = Number(x.count) > 1 ? ` × ${formatInt(x.count)}` : '';
-      const price = Number.isFinite(Number(x.client_price)) ? ` — ${formatMoney(x.client_price)} ₽` : '';
-      return `${escapeHtml(x.name)}${qty}${price}`;
-    }).join(', ');
-    const logisticsText = logistics.length
-      ? logistics.map(x => `${escapeHtml(x.name)} — ${formatMoney(x.client_price)} ₽`).join(', ')
-      : logisticsNames.map(escapeHtml).join(', ');
-    return `<div class="quote-options">
-      ${lamination.id ? `<div><span>Ламинация</span><strong>${escapeHtml(lamination.label)}</strong></div>` : ''}
-      ${items.length ? `<div><span>Постпечатная обработка</span><strong>${serviceText}</strong></div>` : ''}
-      ${logisticsNames.length ? `<div><span>Дополнительно</span><strong>${logisticsText}</strong></div>` : ''}
-    </div>`;
-  }
-
-  function detailRow(name, description, value, strong = false) {
-    return `<div class="detail-row ${strong ? 'total' : ''}"><div><strong>${escapeHtml(name)}</strong>${description ? `<span>${escapeHtml(description)}</span>` : ''}</div><b>${formatMoney(value)} ₽</b></div>`;
-  }
-
-  function bindSheetAdminResult(result) {
-    // Keep the column headings required by modules-results.js, without copy controls.
-    bindAdminResult({ module:'sheet', dom:'sheet', key:'sheet', calculate:s => calculateSheet(s) }, result, sheetCopyContext, sheetFallbackText, { recalc:() => scheduleSheetRecalc(), sliderCap:200, clientCopy:false });
+    const required = Number(result.requested_quantity || s.quantity || state.sheetLastParams?.quantity || 0);
+    const actual = Number(result.calculation_quantity || required);
+    const model = {
+      total: result.selling_price,
+      unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
+      notes: [result.quantity_adjusted ? `Рассчитано на ${formatInt(actual)} шт. по производственной кратности; клиенту — ${formatInt(required)} шт.` : '',
+        'Без распределения логистики на единицу'],
+      params: [['Формат', result.format.label], ['Тираж', `${formatInt(required)} шт.`], ['Бумага', s.paper_type], ['Печать', printTypeLabel(s.print_type)],
+        ['Ламинация', lamination.id ? lamination.label : 'Без ламинации'],
+        ['Постпечатная обработка', items.map(x => `${x.name}${Number(x.count) > 1 ? ` × ${formatInt(x.count)}` : ''}${Number.isFinite(Number(x.client_price)) ? ` — ${moneyText(x.client_price)}` : ''}`).join(', ')],
+        ['Доп. услуги', logistics.length ? logistics.map(x => `${x.name} — ${moneyText(x.client_price)}`).join(', ') : (s.logistics || []).join(', ')],
+        ['Срок производства', result.production_time?.label || 'уточняйте']],
+      copy: sheetCopyContext,
+    };
+    if (result.admin) {
+      const a = result.admin, p = a.pricing;
+      model.admin = {
+        kpis: [['Себестоимость', a.cost.total, `${unitCostText(a.cost.total, actual)} · тираж ${formatInt(actual)} шт.`], ['Наценка', p.markup_total, `${p.applied_markup_percentage}% основная`],
+          ['Чистая прибыль', p.profit, `налог ${p.tax_rate_percentage}%: ${moneyText(p.tax)}`]],
+        costs: [
+          { title: 'Материалы и печать', rows: [['Бумага', `${formatInt(a.paper.sheets)} лист. × ${moneyText(a.paper.price_per_sheet)}`, a.cost.paper],
+            [`Печать ${a.print.type}`, `${formatInt(a.print.range_sheets)} лист., диапазон ${a.print.range_key} · ${moneyText(a.print.price_per_sheet)}/лист`, a.cost.print]] },
+          { title: 'Постпечатная обработка', rows: a.post_processing.map(x => [x.name, x.description, x.cost]) },
+          { title: 'Доп. услуги', rows: a.logistics.map(x => [x.name, x.description, x.cost]) }],
+        costTotal: ['Итого себестоимость', '', a.cost.total],
+        sales: [['База основной наценки', 'бумага + печать + ламинация', p.markup_base],
+          ...(a.cost.additional_services > 0 ? [['Наценка доп. услуг 50%', '', p.additional_services_markup]] : []),
+          ['Цена до округления', '', p.raw_selling_price], ['Округление', '', p.rounding], [`Налог ${p.tax_rate_percentage}%`, '', p.tax]],
+        salesTotal: ['Цена реализации', '', p.selling_price],
+        markup: { label: 'Основная наценка', value: p.applied_markup_percentage, def: p.default_markup_percentage, max: 200 },
+        markupOptions: { recalc: () => scheduleSheetRecalc() },
+      };
+    }
+    renderCalcResult(SHEET_CALC, result, model);
   }
 
   function sheetLaminationInfo(result) {
@@ -424,6 +317,5 @@
     const print = printTypeParts(result.selection.print_type);
     return {title:'Листовая продукция',format:(() => { const label = String(result.format?.label || ''); const match = label.match(/^\s*Кастомный\s*\(([^)]+)\)\s*$/iu); return match ? match[1].trim() : label; })(),quantity:`${formatInt(result.requested_quantity)} шт.`,production_quantity:`${formatInt(result.calculation_quantity || result.requested_quantity)} шт.`,print_type:printTypeLabel(result.selection.print_type),print_code:print.code,print_sides:print.sides,print_color:print.color,print_description:print.description,paper:result.selection.paper_type,lamination:lamination.id ? lamination.label : '',postpress:servicesPriced,postpress_plain:servicesPlain,additional_services:logisticsPriced,additional_services_plain:logisticsPlain,services:servicesPriced,services_plain:servicesPlain,logistics:logisticsPriced,logistics_plain:logisticsPlain,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
   }
-  function sheetFallbackText(result) { const c=sheetCopyContext(result); return [`${c.title}: ${c.format}`,`Тираж: ${c.quantity}`,c.production_quantity?`Расчётный производственный тираж: ${c.production_quantity}`:'',`Печать: ${c.print_type}`,`Бумага: ${c.paper}`,c.lamination?`Ламинация: ${c.lamination}`:'',c.postpress?`Постпечатная обработка: ${c.postpress}`:'',c.additional_services?`Доп. услуги: ${c.additional_services}`:'',`Срок производства: ${c.lead_time}`,`Стоимость: ${c.total}`,`Цена за шт.: ${c.unit_price}`].filter(Boolean).join('\n'); }
 
 

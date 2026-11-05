@@ -6,26 +6,131 @@
     return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 }).format(Number(value || 0));
   }
 
-  function quotePricingHtml(total, unitPrice, unitLabel = 'шт.', note = '') {
-    return `<div class="quote-pricing">
-      <div class="quote-total"><span>Стоимость</span><strong class="quote-price">${formatMoney(total)} ₽</strong></div>
-      <div class="quote-unit"><span>Цена за ${escapeHtml(unitLabel)}</span><strong>${formatMoney(unitPrice)} ₽</strong>${note ? `<small>${escapeHtml(note)}</small>` : ''}</div>
-    </div>`;
-  }
-
-  function actualAdminUnitPrice(totalCost, quantity) {
+  const moneyText = value => `${formatMoney(value)} ₽`;
+  const percentText = value => `${formatMoney(value).replace(',00', '')}%`;
+  const daysText = value => `${formatMoney(value).replace(',00', '')} дн.`;
+  function unitCostText(totalCost, quantity, unitLabel = 'шт.') {
     const q = Number(quantity || 0);
-    return q > 0 ? Number(totalCost || 0) / q : 0;
+    return q > 0 ? `${formatMoney(Number(totalCost || 0) / q)} ₽ / ${unitLabel}` : '';
   }
 
-  function adminClientPriceHtml(result, unitValue = null, unitLabel = 'шт.') {
-    const unit = unitValue === null ? Number(result?.price_per_piece || 0) : Number(unitValue || 0);
-    return `<div class="result-final"><span>Клиентская цена</span><strong>${formatMoney(result?.selling_price)} ₽</strong>${unit > 0 ? `<small>${formatMoney(unit)} ₽ / ${escapeHtml(unitLabel)}</small>` : ''}</div>`;
+  // ───────── Общий блок результата ─────────
+  // Калькулятор описывает результат данными, разметку строит renderCalcResult:
+  //   справа — цена, цена за единицу, статус, кнопки копирования, параметры заказа;
+  //   ниже   — карточка администратора: себестоимость, наценка, прибыль, ползунок наценки;
+  //   под формой (#<dom>Result) — таблицы расходов и продажи (только администратору).
+  // model = {
+  //   total, unit: 'текст', notes: ['строка'], params: [[подпись, значение]],
+  //   copy: contextBuilder,
+  //   admin: { kpis: [[подпись, сумма, пояснение]], costs: [{ title, rows: [[операция, тариф, сумма]] }],
+  //            costTotal: [подпись, пояснение, сумма], sales: [[…]], salesTotal: [подпись, пояснение, сумма],
+  //            extra: [{ title, html }], markup: { label, value, def, min, max, step } }
+  // }
+  const QUOTE_MODULES = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers' };
+  const QUOTE_STATUS = { idle:'Заполните параметры заказа', busy:'Пересчитываем…', ok:'Расчёт актуален' };
+
+  function quoteEl(dom, part) { return document.getElementById(dom + part); }
+
+  function setQuoteStatus(dom, tone, text = QUOTE_STATUS[tone] || '') {
+    const quote = quoteEl(dom, 'Quote');
+    if (quote) quote.dataset.state = tone;
+    const status = quoteEl(dom, 'SummaryStatus');
+    if (status) {
+      status.textContent = text;
+      status.className = `ds-badge has-dot calc-status ${tone === 'ok' ? 'is-ok' : tone === 'error' ? 'is-danger' : ''}`;
+    }
+    const retry = quoteEl(dom, 'SummaryRetry');
+    if (retry) retry.hidden = tone !== 'error';
+    const total = quoteEl(dom, 'SummaryTotal');
+    if (total) {
+      if (tone === 'ok') total.removeAttribute('aria-label');
+      else total.setAttribute('aria-label', `${total.textContent}: цена неактуальна, ожидается пересчёт`);
+    }
+    syncQuote(dom);
   }
 
-  function adminUnitCostHtml(totalCost, quantity, unitLabel = 'шт.') {
-    const value = actualAdminUnitPrice(totalCost, quantity);
-    return value > 0 ? `<small>${formatMoney(value)} ₽ / ${escapeHtml(unitLabel)} фактически</small>` : '';
+  // Кнопки копирования доступны только для актуального, принятого результата.
+  function syncQuote(dom) {
+    const module = QUOTE_MODULES[dom];
+    const canClient = window.CalculatorQuote.canCopy(module, 'client');
+    const canSupplier = window.CalculatorQuote.canCopy(module, 'supplier');
+    for (const id of ['SummaryCopy', 'MobileCopy']) { const b = quoteEl(dom, id); if (b) b.disabled = !canClient; }
+    const purchase = quoteEl(dom, 'SummaryPurchase');
+    if (purchase) {
+      const entry = accepted.get(module);
+      purchase.hidden = !(state.admin && entry?.result?.admin);
+      purchase.disabled = !canSupplier;
+    }
+  }
+
+  function clearQuote(dom) {
+    for (const [id, text] of [['SummaryTotal', '—'], ['SummaryUnit', ''], ['MobileTotal', '—']]) { const el = quoteEl(dom, id); if (el) el.textContent = text; }
+    quoteEl(dom, 'SummaryNotes')?.replaceChildren();
+    quoteEl(dom, 'Params')?.replaceChildren();
+    const panel = quoteEl(dom, 'AdminPanel');
+    if (panel) { panel.hidden = true; panel.replaceChildren(); }
+    quoteEl(dom, 'Result')?.replaceChildren();
+    setQuoteStatus(dom, 'idle');
+  }
+
+  function quoteParamsHtml(rows) {
+    return (rows || []).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+      .map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+  }
+
+  function calcTableHtml(head, groups, total) {
+    const body = groups.filter(g => g.rows?.length).map(g => `${g.title ? `<tr class="calc-table-group"><th colspan="3" scope="colgroup">${escapeHtml(g.title)}</th></tr>` : ''}${g.rows.map(([name, note, amount]) =>
+      `<tr><th scope="row">${escapeHtml(name)}</th><td class="calc-table-note">${escapeHtml(note || '')}</td><td class="calc-table-amount">${moneyText(amount)}</td></tr>`).join('')}`).join('');
+    const foot = total ? `<tfoot><tr><th scope="row">${escapeHtml(total[0])}</th><td class="calc-table-note">${escapeHtml(total[1] || '')}</td><td class="calc-table-amount">${moneyText(total[2])}</td></tr></tfoot>` : '';
+    return `<div class="table-scroll"><table class="calc-table"><thead><tr>${head.map((h, i) => `<th scope="col"${i === 2 ? ' class="calc-table-amount"' : ''}>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody>${foot}</table></div>`;
+  }
+
+  function adminPanelHtml(dom, admin) {
+    const m = admin.markup;
+    return `<div class="ds-card-head"><h2>Наценка и прибыль</h2><span class="ds-badge">Администратор</span></div>
+      <div class="ds-card-body calc-admin-body">
+        <dl class="calc-kpis">${(admin.kpis || []).map(([k, v, note]) => `<div><dt>${escapeHtml(k)}${note ? `<small>${escapeHtml(note)}</small>` : ''}</dt><dd>${moneyText(v)}</dd></div>`).join('')}</dl>
+        ${m ? `<div class="markup-control">
+          <div class="markup-control-head"><label for="${dom}MarkupNumber">${escapeHtml(m.label || 'Наценка')}</label><span>по конфигурации ${percentText(m.def)}</span></div>
+          <input id="${dom}MarkupSlider" type="range" min="${Number(m.min ?? 0)}" max="${Number(m.max ?? 200)}" step="${Number(m.step ?? 1)}" value="${Number(m.value || 0)}" aria-label="${escapeHtml(m.label || 'Наценка')}, ползунок">
+          <div class="markup-control-row">
+            <div class="markup-number"><input id="${dom}MarkupNumber" type="number" min="0" max="300" step="1" value="${Number(m.value || 0)}" inputmode="decimal"><span aria-hidden="true">%</span></div>
+            <button id="${dom}MarkupReset" class="btn small ghost" type="button">По умолчанию</button>
+          </div>
+        </div>` : ''}
+      </div>`;
+  }
+
+  function renderCalcResult(calc, result, model) {
+    const { dom, module } = calc;
+    const total = moneyText(model.total);
+    quoteEl(dom, 'SummaryTotal').textContent = total;
+    quoteEl(dom, 'SummaryUnit').textContent = model.unit || '';
+    const mobile = quoteEl(dom, 'MobileTotal'); if (mobile) mobile.textContent = total;
+    quoteEl(dom, 'SummaryNotes').innerHTML = (model.notes || []).filter(Boolean).map(n => `<p>${escapeHtml(n)}</p>`).join('');
+    quoteEl(dom, 'Params').innerHTML = quoteParamsHtml(model.params);
+    registerQuoteCopy(module, result, model.copy, 'client');
+
+    const panel = quoteEl(dom, 'AdminPanel'), details = quoteEl(dom, 'Result');
+    const admin = state.admin && result.admin ? model.admin : null;
+    if (!admin) {
+      panel.hidden = true; panel.replaceChildren(); details.replaceChildren();
+    } else {
+      panel.innerHTML = adminPanelHtml(dom, admin);
+      panel.hidden = false;
+      details.innerHTML = `<section class="ds-card calc-detail-card"><div class="ds-card-head"><h2>Расходы и себестоимость</h2><span class="ds-badge">Администратор</span></div>
+          ${calcTableHtml(['Операция', 'Расчёт / тариф', 'Сумма'], admin.costs || [], admin.costTotal)}</section>
+        <section class="ds-card calc-detail-card"><div class="ds-card-head"><h2>Продажа</h2></div>
+          ${calcTableHtml(['Статья', 'Пояснение', 'Сумма'], [{ rows: admin.sales || [] }], admin.salesTotal)}</section>
+        ${(admin.extra || []).map(x => `<section class="ds-card calc-detail-card"><div class="ds-card-head"><h2>${escapeHtml(x.title)}</h2></div>${x.html}</section>`).join('')}`;
+      if (admin.markup) bindMarkupOverride(calc, { sliderCap: Number(admin.markup.max ?? 200), ...(admin.markupOptions || {}) });
+      registerQuoteCopy(module, result, r => supplierCopyContext(module, r, model.copy), 'supplier');
+    }
+    setQuoteStatus(dom, 'ok');
+  }
+
+  function wideCandidatesHtml(candidates) {
+    return `<div class="table-scroll"><table class="calc-table"><thead><tr><th scope="col">Поставщик</th><th scope="col">Рулон</th><th scope="col">Срок</th><th scope="col" class="calc-table-amount">Себестоимость</th><th scope="col" class="calc-table-amount">Цена клиенту</th></tr></thead><tbody>${candidates.map(x => `<tr><th scope="row">${escapeHtml(x.supplier?.name || '')}</th><td>${formatInt(x.layout?.roll_width_mm)} мм</td><td>${daysText(x.supplier?.lead_time_days)}</td><td class="calc-table-amount">${moneyText(x.costs?.supplier_cost)}</td><td class="calc-table-amount"><strong>${moneyText(x.costs?.manager_price)}</strong></td></tr>`).join('')}</tbody></table></div>`;
   }
 
   // ───────── Общий каркас калькулятора ─────────
@@ -47,7 +152,7 @@
     const { module, dom, key } = calc;
     const requestId = state[`${key}AutoRequestId`] = (state[`${key}AutoRequestId`] || 0) + 1;
     const form = document.getElementById(`${dom}CalculatorForm`);
-    if (form && !form.checkValidity()) return;
+    if (form && !form.checkValidity()) { setQuoteStatus(dom, 'error', 'Проверьте значения в полях формы'); return; }
 
     if (!state[`${key}Meta`]) return;
     const params = calc.collect();
@@ -56,11 +161,10 @@
     const invalid = calc.validate?.(params);
     if (invalid) {
       if (showErrors) flash(invalid, 'error');
-      $(`#${dom}Result`).innerHTML = `<div class="alert alert-error">${escapeHtml(invalid)}</div>`;
+      setQuoteStatus(dom, 'error', invalid);
       return;
     }
-    const button = $(`#${dom}CalculateBtn`);
-    if (button) { button.disabled = true; button.textContent = 'Считаем…'; }
+    setQuoteStatus(dom, 'busy');
     try {
       const data = await api('calculator.calculate', { method:'POST', body:{ module, params } });
       if (requestId !== state[`${key}AutoRequestId`] || signature !== calcSignature(module)) return;
@@ -71,9 +175,7 @@
     } catch (e) {
       if (requestId !== state[`${key}AutoRequestId`]) return;
       if (showErrors) flash(e.message, 'error');
-      $(`#${dom}Result`).innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`;
-    } finally {
-      if (button) { button.disabled = false; button.textContent = 'Рассчитать стоимость'; }
+      setQuoteStatus(dom, 'error', `Не удалось рассчитать: ${e.message}`);
     }
   }
 
@@ -83,6 +185,7 @@
     calc.before?.();
     const { module, key } = calc;
     accepted.delete(module); state[`${key}AutoRequestId`] = (state[`${key}AutoRequestId`] || 0) + 1; window.clearTimeout(state[`${key}RecalcTimer`]);
+    setQuoteStatus(calc.dom, 'busy');
     state[`${key}RecalcTimer`] = window.setTimeout(() => runCalculation(calc, false), 320);
   }
 
@@ -105,20 +208,38 @@
     $(`#${dom}MarkupReset`)?.addEventListener('click', () => { state[`${key}MarkupOverride`] = null; calc.calculate(false); });
   }
 
-  // Результат в режиме администратора: наценка + кнопки копирования (клиент и закупка).
-  function bindAdminResult(calc, result, copyContext, fallbackText, options = {}) {
-    bindMarkupOverride(calc, options);
-    if (options.clientCopy !== false) bindCopyTemplateControl(calc.module, `${calc.dom}CopyBtn`, result, copyContext, fallbackText);
-    bindAdminCopyViews(calc.module, result, copyContext, fallbackText);
-  }
-
   // Широкий формат (плёнка, баннеры, прочее): общий текст и строки постобработки.
-  function widePostText(items) {
-    return (items || []).length ? items.map(x => escapeHtml(x.label || x.id)).join(', ') : 'Без постобработки';
+  function widePostLabels(items) {
+    return (items || []).length ? items.map(x => x.label || x.id).join(', ') : 'Без постобработки';
+  }
+  // postRows(items) → [[операция, тариф, сумма]] для постобработки.
+  function wideModel(result, meta, copy, postRows) {
+    const s = result.selection || {};
+    const model = {
+      total: result.selling_price,
+      unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
+      params: [['Материал', s.material], ['Качество', s.quality], ['Размер', `${formatInt(s.width_mm)} × ${formatInt(s.height_mm)} мм`],
+        ['Тираж', `${formatInt(s.quantity)} шт.`], ['Постобработка', widePostLabels(s.post_processing)], ['Срок', daysText(result.lead_time_days)]],
+      copy,
+    };
+    if (!result.admin) return model;
+    const a = result.admin || {}, c = a.selected || {}, costs = c.costs || {}, layout = c.layout || {}, areas = c.areas || {}, supplier = c.supplier || {};
+    const candidates = a.candidates || [];
+    model.notes = [supplier.name ? `Поставщик: ${supplier.name} · срок ${daysText(supplier.lead_time_days)}` : ''];
+    model.admin = {
+      kpis: [['Себестоимость', costs.supplier_cost, unitCostText(costs.supplier_cost, s.quantity)], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
+        ['Чистая прибыль', costs.profit, `налог ${percentText(Number(costs.tax_rate || 0) * 100)}`]],
+      costs: [{ title: 'Печать и материал', rows: [
+        ['Печать', `${formatMoney(areas.print_area_m2)} м² × ${formatMoney(c.quality?.price_m2)} ₽/м²`, costs.print_cost],
+        ...(Number(areas.waste_area_m2 || 0) > 0 ? [['Перерасход полотна', `${formatMoney(areas.waste_area_m2)} м²`, costs.waste_cost]] : []),
+      ] }, { title: 'Постобработка', rows: postRows(c.postprocessing) }],
+      costTotal: ['Итого себестоимость', `рулон ${formatInt(layout.roll_width_mm)} мм · подача ${formatInt(layout.feed_length_mm)} мм${layout.paneling ? ` · ${formatInt(layout.panel_count)} полотна` : layout.rotated ? ' · с поворотом' : ''}`, costs.supplier_cost],
+      sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
+      salesTotal: ['Цена реализации', '', costs.manager_price],
+      extra: candidates.length > 1 ? [{ title: 'Сравнение предложений', html: wideCandidatesHtml(candidates) }] : [],
+      markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
+    };
+    return model;
   }
 
-  function wideFallbackText(context) {
-    const c = context;
-    return [c.title,`Материал: ${c.material}`,`Качество: ${c.quality}`,`Размер: ${c.size}`,`Тираж: ${c.quantity}`,`Постобработка: ${c.postprocessing}`,`Срок: ${c.lead_time}`,`Стоимость: ${c.total}`,`Цена за шт.: ${c.unit_price}`].join('\n');
-  }
 

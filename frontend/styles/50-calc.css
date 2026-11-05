@@ -1,0 +1,211 @@
+/* ── Калькуляторы: каркас, поля формы, блок цены, детализация ─────────────── */
+@layer ds-views {
+  /* Каркас: форма слева, итог справа (закреплён при прокрутке). */
+  .calc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--sp-6); align-items: start; }
+  .calc-main, .calc-form, .calc-details { display: grid; gap: var(--sp-4); min-width: 0; }
+  .calc-main > *, .calc-form > *, .calc-details > *, .calc-aside > * { min-width: 0; }
+  .calc-details:empty { display: none; }
+  .calc-aside { position: sticky; top: calc(var(--h-topbar) + var(--sp-6)); display: grid; gap: var(--sp-4); min-width: 0; }
+
+  /* Разделы формы */
+  .calc-view .form-panel {
+    position: relative; display: grid; gap: var(--sp-4); min-width: 0; margin: 0; padding: var(--sp-5);
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg);
+  }
+  .calc-view .form-panel > h2, .calc-view .form-section-title {
+    margin: 0; color: var(--c-ink); font-size: var(--t-md); line-height: var(--t-md-lh); font-weight: 600;
+  }
+  .calc-view .form-panel h3, .calc-subhead {
+    margin: 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 600;
+  }
+  .calc-view .form-grid { display: grid; gap: var(--sp-4); min-width: 0; }
+  .calc-view .form-grid.two, .calc-view .calc-postpress-grid, .calc-view .calendar-block-grid, .calc-view .calendar-order-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+  .calc-view .hint, .calc-view .calendar-spec-note { margin: 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 400; }
+  .calc-view .notice {
+    margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-md);
+    background: var(--accent-soft); color: var(--accent-text); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500;
+  }
+  .calc-view .muted { color: var(--c-muted); }
+
+  /* Подписи и поля */
+  .calc-view label:not(.check-label):not(.count-label):not(.banner-prokleyka-side) {
+    display: grid; gap: var(--sp-2); min-width: 0; align-content: start;
+    color: var(--c-ink); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500;
+  }
+  .calc-view .sheet-field-label { margin: 0 0 var(--sp-2); color: var(--c-ink); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; }
+  /* :where() — нулевая специфичность, чтобы частные случаи (поле «−/+», скрытые списки) переопределяли общее. */
+  .calc-view :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+    box-sizing: border-box; width: 100%; min-height: var(--h-control); margin: 0; padding: 0 var(--sp-3);
+    border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background-color: var(--c-surface); color: var(--c-ink);
+    font: 400 var(--t-base)/var(--t-base-lh) var(--font-sans); font-variant-numeric: tabular-nums;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .calc-view :where(select) {
+    appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+  }
+  .calc-view :where(input, select, textarea):hover:not(:disabled) { border-color: var(--c-faint); }
+  .calc-view :where(input, select, textarea):focus { border-color: var(--accent); box-shadow: var(--ring); }
+  .calc-view :where(input, select, textarea):disabled { opacity: .55; cursor: not-allowed; background-color: var(--c-surface-2); }
+  .calc-view :where(input, select):user-invalid { border-color: var(--c-danger); }
+  .calc-view input[type="checkbox"], .calc-view input[type="radio"] { width: 16px; height: 16px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+  .calc-view input[type="range"] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+  /* Флажки и строки услуг */
+  .calc-view .option-list { display: grid; gap: var(--sp-2); }
+  .calc-view .option-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); min-height: var(--h-control); margin: 0;
+    padding: var(--sp-2) var(--sp-3); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface);
+    transition: border-color .15s, background-color .15s;
+  }
+  .calc-view .option-row:hover { border-color: var(--c-line-strong); }
+  .calc-view .option-row:has(> input:checked, > .check-label input:checked, > label > input:checked) { border-color: var(--accent-ring); background: var(--accent-soft); }
+  .calc-view .check-label, .calc-view .banner-prokleyka-side {
+    display: flex; align-items: center; gap: var(--sp-3); min-width: 0; margin: 0; flex: 1 1 auto;
+    color: var(--c-ink); font-size: var(--t-base); line-height: var(--t-base-lh); font-weight: 500; cursor: pointer;
+  }
+  .calc-view .count-label { display: flex; align-items: center; gap: var(--sp-2); margin-left: auto; color: var(--c-muted); font-size: var(--t-sm); font-weight: 400; }
+  .calc-view .count-label .v2-number-stepper { width: 128px; min-height: var(--h-control-sm); grid-template-columns: 32px 1fr 32px; }
+  .calc-view .count-label input { min-height: calc(var(--h-control-sm) - 2px); }
+  .calc-view .sheet-service-group { display: grid; gap: var(--sp-2); align-content: start; }
+  .calc-view #sheetServices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+  .calc-view #sheetLogistics, .calc-view #notepadServices, .calc-view #brochureLogistics, .calc-view #calendarLogistics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+
+  /* Плашки выбора (формат, тираж, плотность, ламинация) */
+  .calc-view .sheet-native-control { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; min-height: 0; }
+  .calc-view .sheet-choice-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .calc-view .sheet-choice {
+    display: inline-grid; align-content: center; gap: 0; min-height: var(--h-control); padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink);
+    font: 500 var(--t-base)/18px var(--font-sans); text-align: left; cursor: pointer; transition: border-color .15s, background-color .15s, box-shadow .15s;
+  }
+  .calc-view .sheet-choice:hover { border-color: var(--c-faint); }
+  .calc-view .sheet-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
+  .calc-view .sheet-choice-meta { color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 400; }
+  .calc-view .sheet-choice[aria-pressed="true"] .sheet-choice-meta { color: inherit; opacity: .8; }
+  .calc-view .sheet-quantity-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2); }
+  .calc-view .sheet-quantity-row > label { flex: 0 0 200px; }
+  .calc-view .sheet-paper-selection-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
+
+  /* Поле с кнопками «−/+» (assets/number-stepper.js) */
+  .calc-view .v2-number-stepper, .calc-aside .v2-number-stepper {
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; width: 100%; min-height: var(--h-control);
+    border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); overflow: hidden;
+  }
+  .calc-view .v2-number-stepper:focus-within, .calc-aside .v2-number-stepper:focus-within { border-color: var(--accent); box-shadow: var(--ring); }
+  .calc-view .v2-number-stepper input, .calc-aside .v2-number-stepper input {
+    min-height: 0; height: 100%; padding: 0 var(--sp-2); border: 0; border-radius: 0; box-shadow: none !important;
+    text-align: center; font-weight: 500; -moz-appearance: textfield; background: transparent;
+  }
+  .v2-number-stepper input::-webkit-outer-spin-button, .v2-number-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .v2-number-stepper-btn {
+    display: grid; place-items: center; padding: 0; border: 0; background: var(--c-surface-2); color: var(--c-muted);
+    font: 500 18px/1 var(--font-sans); cursor: pointer;
+  }
+  .v2-number-stepper-btn.minus { border-right: 1px solid var(--c-line); }
+  .v2-number-stepper-btn.plus { border-left: 1px solid var(--c-line); }
+  .v2-number-stepper-btn:hover:not(:disabled) { background: var(--c-hover); color: var(--c-ink); }
+  .v2-number-stepper-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  /* Календари: вложенные блоки внутри раздела */
+  .calc-view .calendar-stack, .calc-view .calendar-product-section { display: grid; gap: var(--sp-4); min-width: 0; }
+  .calc-view .calendar-inner-panel { display: grid; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface-2); }
+  .calc-view .calendar-inner-panel :is(input:not([type="checkbox"]):not([type="radio"]), select) { background-color: var(--c-surface); }
+  .calc-view .calendar-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .calc-view .calendar-header-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-3); }
+  .calc-view .calendar-toggle { display: flex; align-items: center; gap: var(--sp-3); }
+
+  /* Раскладка стикеров и мелкие сводки */
+  .calc-view .sticker-layout-preview { display: grid; gap: var(--sp-3); }
+  .calc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--sp-2); margin: 0; }
+  .calc-facts > div { display: grid; gap: 2px; padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-surface-2); }
+  .calc-facts dt { color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); }
+  .calc-facts dd { margin: 0; color: var(--c-ink); font-weight: 600; }
+  .calc-detail-card .calc-facts { padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+
+  /* ── Блок цены ── */
+  .calc-quote { display: grid; gap: var(--sp-4); padding: var(--sp-5); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-lg); }
+  .calc-quote-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+  .calc-quote-head h2 { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; }
+  .calc-status:not(.is-ok):not(.is-danger) { color: var(--c-muted); }
+  .calc-quote[data-state="busy"] .calc-status::before { animation: ds-pulse 1s ease-in-out infinite; }
+  @keyframes ds-pulse { 50% { opacity: .25; } }
+  .calc-quote-price { display: grid; gap: var(--sp-1); }
+  .calc-quote-price strong { color: var(--c-ink); font-size: var(--t-price); line-height: var(--t-price-lh); font-weight: 700; letter-spacing: -.02em; transition: opacity .15s; overflow-wrap: anywhere; }
+  .calc-quote-price span { color: var(--c-muted); }
+  .calc-quote:is([data-state="busy"], [data-state="error"]) .calc-quote-price strong { opacity: .45; }
+  .calc-quote-notes { display: grid; gap: var(--sp-1); margin-top: calc(-1 * var(--sp-2)); }
+  .calc-quote-notes:empty { display: none; }
+  .calc-quote-notes p { margin: 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); }
+  .calc-quote-actions { display: grid; gap: var(--sp-2); }
+  .calc-quote-actions .calc-copy { min-height: 48px; font-size: 15px; }
+  .calc-quote-params { border-top: 1px solid var(--c-line); padding-top: var(--sp-4); }
+  .calc-quote-params summary { cursor: pointer; color: var(--c-ink); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 600; list-style-position: inside; }
+  .calc-quote-params dl { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 0; }
+  .calc-quote-params dl:empty::after { content: "Появятся после расчёта"; color: var(--c-muted); font-size: var(--t-sm); }
+  .calc-quote-params dl > div, .calc-kpis > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
+  .calc-quote-params dt { color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); flex: none; max-width: 45%; }
+  .calc-quote-params dd { margin: 0; color: var(--c-ink); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+
+  /* Карточка администратора */
+  .calc-admin-body { display: grid; gap: var(--sp-4); }
+  .calc-kpis { display: grid; gap: var(--sp-3); margin: 0; }
+  .calc-kpis dt { color: var(--c-text); }
+  .calc-kpis dt small { display: block; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); }
+  .calc-kpis dd { margin: 0; color: var(--c-ink); font-weight: 600; white-space: nowrap; }
+  .markup-control { display: grid; gap: var(--sp-3); padding-top: var(--sp-4); border-top: 1px solid var(--c-line); }
+  .markup-control-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
+  .markup-control-head label { color: var(--c-ink); font-size: var(--t-sm); font-weight: 600; }
+  .markup-control-head span { color: var(--c-muted); font-size: var(--t-xs); }
+  .markup-control-row { display: flex; align-items: center; gap: var(--sp-2); }
+  .markup-number { display: flex; align-items: center; gap: var(--sp-2); color: var(--c-muted); }
+  .markup-number .v2-number-stepper { width: 140px; }
+  .calc-aside .markup-number input { box-sizing: border-box; width: 100%; font: 500 var(--t-base)/1 var(--font-sans); color: var(--c-ink); }
+
+  /* Детализация администратора */
+  .calc-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); line-height: var(--t-sm-lh); }
+  .calc-table :is(th, td) { padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--c-line); background: transparent; color: var(--c-text); text-align: left; vertical-align: top; text-transform: none; letter-spacing: normal; font-size: var(--t-sm); line-height: var(--t-sm-lh); }
+  .calc-table thead th { font-size: var(--t-xs); padding-top: var(--sp-2); padding-bottom: var(--sp-2); background: var(--c-surface-2); color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 600; white-space: nowrap; }
+  .calc-table tbody th { color: var(--c-ink); font-weight: 500; }
+  .calc-table .calc-table-group th { padding-top: var(--sp-4); padding-bottom: var(--sp-1); border-bottom: 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 600; }
+  .calc-table .calc-table-note { color: var(--c-muted); }
+  .calc-table .calc-table-amount { text-align: right; white-space: nowrap; color: var(--c-ink); }
+  .calc-table td.calc-table-amount { font-weight: 500; }
+  .calc-table tfoot :is(th, td) { border-bottom: 0; background: var(--c-surface-2); color: var(--c-ink); font-weight: 600; }
+  .calc-table tbody tr:last-child :is(th, td) { border-bottom-color: var(--c-line); }
+  .table-scroll { overflow-x: auto; }
+
+  /* Нижняя панель цены — только на телефоне и планшете */
+  .calc-mbar { display: none; }
+
+  @media (max-width: 1199px) {
+    .calc-layout { grid-template-columns: minmax(0, 1fr) 320px; gap: var(--sp-5); }
+    .calc-quote-price strong { font-size: 30px; line-height: 36px; }
+  }
+  @media (max-width: 1023px) {
+    .calc-layout { grid-template-columns: minmax(0, 1fr); }
+    .calc-aside { position: static; }
+    .calc-view { padding-bottom: 88px; }
+    .calc-mbar {
+      position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
+      display: flex; align-items: center; gap: var(--sp-3);
+      padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+      background: var(--c-surface); border-top: 1px solid var(--c-line); box-shadow: 0 -8px 24px -16px rgb(15 23 42 / .35);
+    }
+    .calc-mbar-price { display: grid; flex: 1; min-width: 0; }
+    .calc-mbar-price span { color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); }
+    .calc-mbar-price strong { color: var(--c-ink); font-size: 22px; line-height: 28px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .calc-view:has(.calc-quote:is([data-state="busy"], [data-state="error"])) .calc-mbar-price strong { opacity: .45; }
+    .calc-mbar .btn { min-height: 44px; }
+  }
+  @media (max-width: 639px) {
+    .calc-view .form-panel { padding: var(--sp-4); gap: var(--sp-3); }
+    .calc-view .form-grid.two, .calc-view .calc-postpress-grid, .calc-view .calendar-block-grid, .calc-view .calendar-order-fields,
+    .calc-view .sheet-paper-selection-row, .calc-view #sheetServices, .calc-view #sheetLogistics, .calc-view #notepadServices,
+    .calc-view #brochureLogistics, .calc-view #calendarLogistics { grid-template-columns: minmax(0, 1fr); }
+    .calc-view .sheet-quantity-row > label { flex-basis: 100%; }
+    .calc-quote { padding: var(--sp-4); }
+    .calc-table :is(th, td) { padding: var(--sp-2) var(--sp-3); }
+  }
+}

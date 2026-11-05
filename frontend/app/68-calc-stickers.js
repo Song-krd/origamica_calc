@@ -4,18 +4,16 @@
   }
 
   async function loadStickerMeta(preserve = false) {
-    const result = $('#stickersResult');
     const previous = preserve && state.stickerMeta ? collectStickerParams() : null;
-    if (result && !preserve) result.innerHTML = '<div class="card result-empty">Загрузка конфигурации…</div>';
+    if (!preserve) setQuoteStatus('stickers', 'busy', 'Загружаем настройки…');
     try {
       const data = await api('calculator.meta', { query:'module=stickers' });
       state.stickerMeta = data.meta;
       renderStickerMeta(data.meta, previous);
       window.setTimeout(() => scheduleStickerRecalc(), 0);
       if (state.stickerHasCalculated && preserve) await calculateStickers(false);
-      else if (result && !preserve) result.innerHTML = '<div class="card result-empty"><strong>Стикеры готовы к расчёту.</strong><span>Выберите материал, качество, режим расчёта и размер стикера.</span></div>';
     } catch (e) {
-      if (result) result.innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`;
+      setQuoteStatus('stickers', 'error', `Не удалось загрузить настройки: ${e.message}`);
     }
   }
 
@@ -171,13 +169,13 @@
       ? `Нужно ${formatInt(l.requested_quantity)} шт. · получится ${formatInt(l.count)} шт.${l.extra_quantity ? ` · добор +${formatInt(l.extra_quantity)} шт.` : ''}`
       : `На площади получится примерно ${formatInt(l.count)} шт.`;
     root.innerHTML = `
-      <div class="form-section-title">Раскладка</div>
-      <div class="sticker-preview-grid">
-        <div><span>Оплачиваемая площадь</span><strong>${formatMoney(l.area_m2)} м²</strong></div>
-        <div><span>Полотно</span><strong>${formatInt(l.roll_width_mm)}×${formatInt(l.feed_length_mm)} мм</strong></div>
-        <div><span>Раскладка</span><strong>${formatInt(l.columns)} × ${formatInt(l.rows)}</strong></div>
-        <div><span>Стикеров</span><strong>${formatInt(l.count)} шт.</strong></div>
-      </div>
+      <h3 class="calc-subhead">Раскладка</h3>
+      <dl class="calc-facts">
+        <div><dt>Оплачиваемая площадь</dt><dd>${formatMoney(l.area_m2)} м²</dd></div>
+        <div><dt>Полотно</dt><dd>${formatInt(l.roll_width_mm)} × ${formatInt(l.feed_length_mm)} мм</dd></div>
+        <div><dt>Раскладка</dt><dd>${formatInt(l.columns)} × ${formatInt(l.rows)}</dd></div>
+        <div><dt>Стикеров</dt><dd>${formatInt(l.count)} шт.</dd></div>
+      </dl>
       <div class="hint">${escapeHtml(countText)} · ${l.rotated ? 'макет повернут для лучшей раскладки' : 'без поворота'}${l.min_area_applied ? ' · применён минимум 0,5 м²' : ''}.</div>`;
   }
 
@@ -202,72 +200,44 @@
   async function calculateStickers(showErrors = true) { return runCalculation(CALCULATORS.stickers, showErrors); }
 
   function stickerExtrasText(items) {
-    return (items || []).length ? items.map(x => escapeHtml(x.label || x.id)).join(', ') : 'Без дополнительных условий';
+    return (items || []).length ? items.map(x => x.label || x.id).join(', ') : 'Без дополнительных условий';
   }
 
   function renderStickerResult(result) {
-    const root = $('#stickersResult'); if (!root) return;
     const s = result.selection || {}, l = result.layout || {};
-    if (!state.admin || !result.admin) {
-      root.innerHTML = `<div class="card quote-card">
-        <div class="eyebrow">Коммерческое предложение</div>
-        <h2>Печать стикеров</h2>
-        ${quotePricingHtml(result.selling_price, result.price_per_sticker, 'стикер', 'по фактической раскладке')}
-        <div class="quote-grid">
-          <div><span>Материал</span><strong>${escapeHtml(s.material)}</strong></div>
-          <div><span>Качество</span><strong>${escapeHtml(s.quality)}</strong></div>
-          <div><span>Площадь</span><strong>${formatMoney(s.area_m2)} м²</strong></div>
-          <div><span>Размер стикера</span><strong>${formatMoney(s.sticker_width_mm).replace(',00','')}×${formatMoney(s.sticker_height_mm).replace(',00','')} мм</strong></div>
-          <div><span>Раскладка</span><strong>${formatInt(l.columns)} × ${formatInt(l.rows)} · ${formatInt(s.count)} шт.</strong></div>
-          <div><span>Срок</span><strong>${formatMoney(result.lead_time_days).replace(',00','')} дн.</strong></div>
-          ${s.requested_quantity ? `<div><span>Требуется</span><strong>${formatInt(s.requested_quantity)} шт.</strong></div>` : ''}
-          <div><span>Дополнительно</span><strong>${stickerExtrasText(s.extras)}</strong></div>
-        </div>
-        ${copyTemplateButtonHtml('stickers','stickersCopyBtn')}
-      </div>`;
-      bindCopyTemplateControl('stickers','stickersCopyBtn',result,stickerCopyContext,stickerFallbackText);
-      return;
+    const size = v => formatMoney(v).replace(',00', '');
+    const model = {
+      total: result.selling_price,
+      unit: `${formatMoney(result.price_per_sticker)} ₽ / стикер`,
+      notes: ['По фактической раскладке'],
+      params: [['Материал', s.material], ['Качество', s.quality], ['Площадь', `${formatMoney(s.area_m2)} м²`],
+        ['Размер стикера', `${size(s.sticker_width_mm)} × ${size(s.sticker_height_mm)} мм`],
+        ['Раскладка', `${formatInt(l.columns)} × ${formatInt(l.rows)} · ${formatInt(s.count)} шт.`],
+        ['Требуется', s.requested_quantity ? `${formatInt(s.requested_quantity)} шт.` : ''],
+        ['Дополнительно', stickerExtrasText(s.extras)], ['Срок', daysText(result.lead_time_days)]],
+      copy: stickerCopyContext,
+    };
+    if (result.admin) {
+      const a = result.admin || {}, costs = a.costs || {}, q = a.quality || {}, supplier = a.supplier || {}, meta = state.stickerMeta;
+      model.notes.push(supplier.name ? `Поставщик: ${supplier.name} · срок ${daysText(supplier.lead_time_days)}` : '');
+      model.admin = {
+        kpis: [['Себестоимость', costs.supplier_cost, unitCostText(costs.supplier_cost, s.count, 'стикер')], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
+          ['Чистая прибыль', costs.profit, `налог ${percentText(Number(costs.tax_rate || 0) * 100)}`]],
+        costs: [{ rows: [['Печать', `${formatMoney(s.area_m2)} м² × ${formatMoney(q.price_m2)} ₽/м²`, costs.print_cost],
+          ...(a.extras || []).map(item => [item.label || item.id, `${formatMoney(item.area_m2)} м² × ${formatMoney(item.price_m2)} ₽/м²${item.details ? ` · ${item.details}` : ''}`, item.cost])] }],
+        costTotal: ['Итого себестоимость', `полотно ${formatInt(l.roll_width_mm)} мм · подача ${formatInt(l.feed_length_mm)} мм`, costs.supplier_cost],
+        sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
+        salesTotal: ['Цена реализации', '', costs.manager_price],
+        extra: [{ title: 'Раскладка', html: `<dl class="calc-facts">
+          <div><dt>Полотно</dt><dd>${formatInt(l.roll_width_mm)} × ${formatInt(l.feed_length_mm)} мм</dd></div>
+          <div><dt>Ячейка</dt><dd>${size(l.cell_width_mm)} × ${size(l.cell_height_mm)} мм</dd></div>
+          <div><dt>Ряды</dt><dd>${formatInt(l.columns)} × ${formatInt(l.rows)}</dd></div>
+          <div><dt>Итого</dt><dd>${formatInt(l.count)} шт.</dd></div></dl>` }],
+        markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
+      };
     }
-
-    const a = result.admin || {}, costs = a.costs || {}, q = a.quality || {}, supplier = a.supplier || {};
-    const extraRows = (a.extras || []).map(item => detailRow(item.label || item.id, `${formatMoney(item.area_m2)} м² × ${formatMoney(item.price_m2)} ₽/м²${item.details ? ` · ${item.details}` : ''}`, item.cost)).join('');
-    root.innerHTML = `<div class="card admin-result-card">
-      <div class="result-head"><div><div class="eyebrow">Администратор · Стикеры</div><h2>${escapeHtml(s.material)} · ${escapeHtml(s.quality)}</h2><div class="muted">${escapeHtml(supplier.name || '')} · срок ${formatMoney(supplier.lead_time_days).replace(',00','')} дн.</div></div>${adminClientPriceHtml(result, result.price_per_sticker, 'стикер')}</div>
-      <div class="result-stats">
-        <div><span>Себестоимость</span><strong>${formatMoney(costs.supplier_cost)} ₽</strong>${adminUnitCostHtml(costs.supplier_cost, s.count, 'стикер')}</div>
-        <div><span>Наценка</span><strong>${formatMoney(costs.markup_amount)} ₽</strong><small>${formatMoney(costs.markup_percent).replace(',00','')}%</small></div>
-        <div><span>Площадь / тираж</span><strong>${formatMoney(s.area_m2)} м²</strong><small>${formatInt(s.count)} стикеров</small></div>
-        <div><span>Чистая прибыль</span><strong>${formatMoney(costs.profit)} ₽</strong><small>налог ${formatMoney(Number(costs.tax_rate || 0) * 100).replace(',00','')}%</small></div>
-      </div>
-      <div class="admin-columns">
-        <div><h3>Детализация себестоимости</h3><div class="detail-table">
-          ${detailRow('Печать', `${formatMoney(s.area_m2)} м² × ${formatMoney(q.price_m2)} ₽/м²`, costs.print_cost)}
-          ${extraRows}
-          ${detailRow('Итого себестоимость', `полотно ${formatInt(l.roll_width_mm)} мм · подача ${formatInt(l.feed_length_mm)} мм`, costs.supplier_cost, true)}
-        </div></div>
-        <div><h3>Финансовая сводка</h3><div class="detail-table">
-          ${detailRow('Цена до округления', '', costs.manager_price_raw)}
-          ${detailRow('Налог', '', costs.tax)}
-          ${detailRow('Цена реализации', '', costs.manager_price, true)}
-        </div></div>
-      </div>
-      <div class="card sticker-admin-layout">
-        <h3>Раскладка</h3>
-        <div class="sticker-preview-grid">
-          <div><span>Полотно</span><strong>${formatInt(l.roll_width_mm)}×${formatInt(l.feed_length_mm)} мм</strong></div>
-          <div><span>Ячейка</span><strong>${formatMoney(l.cell_width_mm).replace(',00','')}×${formatMoney(l.cell_height_mm).replace(',00','')} мм</strong></div>
-          <div><span>Ряды</span><strong>${formatInt(l.columns)} × ${formatInt(l.rows)}</strong></div>
-          <div><span>Итого</span><strong>${formatInt(l.count)} шт.</strong></div>
-        </div>
-      </div>
-      <div class="markup-control"><div><strong>Наценка</strong><span>По конфигурации: ${formatMoney(costs.default_markup_percent).replace(',00','')}%</span></div><div class="markup-slider-row"><input id="stickersMarkupSlider" type="range" min="${Number(state.stickerMeta?.markup_slider?.min ?? 0)}" max="${Number(state.stickerMeta?.markup_slider?.max ?? 150)}" step="${Number(state.stickerMeta?.markup_slider?.step ?? 1)}" value="${Number(costs.markup_percent || 0)}"><input id="stickersMarkupNumber" type="number" min="0" max="300" step="1" value="${Number(costs.markup_percent || 0)}"><span>%</span><button id="stickersMarkupReset" class="btn small secondary" type="button">По умолчанию</button></div></div>
-      ${copyTemplateButtonHtml('stickers','stickersCopyBtn')}
-    </div>`;
-    bindStickerAdminResult(result);
+    renderCalcResult(CALCULATORS.stickers, result, model);
   }
 
-  function bindStickerAdminResult(result) { bindAdminResult(CALCULATORS.stickers, result, stickerCopyContext, stickerFallbackText); }
-
   function stickerCopyContext(result){const s=result.selection||{},l=result.layout||{};return {title:'Печать стикеров',material:s.material||'',quality:s.quality||'',sticker_size:`${s.sticker_width_mm}×${s.sticker_height_mm} мм`,area:`${s.area_m2} м²`,requested_quantity:s.requested_quantity?`Нужно: ${s.requested_quantity} шт.`:'',layout_count:`${s.count} шт. (${l.columns} × ${l.rows})`,extras:(s.extras||[]).length?(s.extras||[]).map(x=>x.label||x.id).join(', '):'без дополнительных условий',lead_time:`${result.lead_time_days} дн.`,total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_sticker)} ₽`};}
-  function stickerFallbackText(result){const c=stickerCopyContext(result);return [c.title,`Материал: ${c.material}`,`Качество: ${c.quality}`,`Размер стикера: ${c.sticker_size}`,`Площадь: ${c.area}`,c.requested_quantity,`По раскладке: ${c.layout_count}`,`Дополнительно: ${c.extras}`,`Срок: ${c.lead_time}`,`Стоимость: ${c.total}`,`Цена за стикер: ${c.unit_price}`].filter(Boolean).join('\n');}
 

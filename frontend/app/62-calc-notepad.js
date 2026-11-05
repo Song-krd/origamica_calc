@@ -4,16 +4,14 @@
   }
 
   async function loadNotepadMeta() {
-    const result = $('#notepadResult');
-    if (result) result.innerHTML = '<div class="card result-empty">Загрузка конфигурации…</div>';
+    setQuoteStatus('notepad', 'busy', 'Загружаем настройки…');
     try {
       const data = await api('calculator.meta', { query:'module=notepad' });
       state.notepadMeta = data.meta;
       renderNotepadMeta(data.meta);
       window.setTimeout(() => scheduleNotepadRecalc(), 0);
-      if (result) result.innerHTML = '<div class="card result-empty"><strong>Блокноты готовы к расчёту.</strong><span>Заполните параметры и нажмите «Рассчитать стоимость».</span></div>';
     } catch (e) {
-      if (result) result.innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`;
+      setQuoteStatus('notepad', 'error', `Не удалось загрузить настройки: ${e.message}`);
     }
   }
 
@@ -129,113 +127,43 @@
   }
 
   function renderNotepadResult(result) {
-    const root = $('#notepadResult');
-    if (!root) return;
     const s = result.selection || {};
-    const serviceNames = s.post_processing || [];
-    // 2.5.35: only administrators receive production cost in the summary.
-    const notepadAside = $('#view-notepad .v2-shared-aside');
-    if (notepadAside) {
-      let costBox = notepadAside.querySelector('.notepad-side-cost');
-      if (!costBox) {
-        costBox = document.createElement('div');
-        costBox.className = 'notepad-side-cost';
-        const summary = $('#notepadSummaryBar');
-        summary?.querySelector('.calc-summary-info')?.appendChild(costBox);
-      }
-      const adminCost = state.admin && result.admin ? result.admin.cost : null;
-      costBox.hidden = !adminCost;
-      costBox.innerHTML = adminCost ? `<div class="notepad-side-cost-title">Себестоимость</div>
-        <strong>${formatMoney(adminCost.total)} ₽</strong>
-        <span>${formatMoney(actualAdminUnitPrice(adminCost.total, result.quantity))} ₽ / шт.</span>
-        <small>Фактический тираж: ${formatInt(result.quantity)} шт.</small>` : '';
-      notepadAside.classList.toggle('notepad-has-cost', !!adminCost);
+    const services = s.post_processing || [];
+    const model = {
+      total: result.selling_price,
+      unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
+      params: [['Формат', result.format.label], ['Тираж', `${formatInt(result.quantity)} шт.`], ['Листов в блокноте', formatInt(result.pages)],
+        ['Брошюровка', notepadOrientationLabel(s.orientation)], ['Обложка / подложка', `${s.cover_paper}, ${printTypeLabel(s.cover_print)}`],
+        ['Ламинация обложки', s.cover_lamination || ''], ['Блок', `${s.block_paper}, ${printTypeLabel(s.block_print)}`], ['Пружина', s.binding],
+        ['Постпечатная обработка', services.join(', ')], ['Срок производства', result.production_time?.label || 'уточняйте']],
+      copy: notepadCopyContext,
+    };
+    if (result.admin) {
+      const a = result.admin, p = a.pricing, coverLam = a.cover?.lamination;
+      model.admin = {
+        kpis: [['Себестоимость', a.cost.total, unitCostText(a.cost.total, result.quantity)], ['Наценка', p.markup_total, `${p.applied_markup_percentage}% основная`],
+          ['Чистая прибыль', p.profit, `налог ${p.tax_rate_percentage}%: ${moneyText(p.tax)}`]],
+        costs: [
+          { title: 'Обложка / подложка', rows: [
+            ['Бумага', `${formatInt(a.cover.paper.sheets)} лист. × ${moneyText(a.cover.paper.price_per_sheet)}`, a.cover.paper.cost],
+            [`Печать ${a.cover.print.type}`, `${a.cover.print.description} · ${moneyText(a.cover.print.price_per_sheet)}/лист`, a.cover.print.cost],
+            ...(coverLam ? [[coverLam.name, coverLam.description, coverLam.cost]] : [])] },
+          { title: 'Блок', rows: [
+            ['Бумага', `${formatInt(a.block.paper.sheets)} лист. × ${moneyText(a.block.paper.price_per_sheet)}`, a.block.paper.cost],
+            [`Печать ${a.block.print.type}`, `${a.block.print.description} · ${moneyText(a.block.print.price_per_sheet)}/лист`, a.block.print.cost]] },
+          { title: 'Сборка и обработка', rows: [[a.binding.name, a.binding.description, a.binding.cost], ...(a.post_processing || []).map(x => [x.name, x.description, x.cost])] }],
+        costTotal: ['Итого себестоимость', `${formatInt(result.sheets.total)} лист. SRA3`, a.cost.total],
+        sales: [['База наценки', 'вся производственная себестоимость блокнота', p.markup_base], ['Цена до округления', '', p.raw_selling_price],
+          ['Округление', '', p.rounding], [`Налог ${p.tax_rate_percentage}%`, '', p.tax]],
+        salesTotal: ['Цена реализации', '', p.selling_price],
+        markup: { label: 'Основная наценка', value: p.applied_markup_percentage, def: p.default_markup_percentage, max: 200 },
+      };
     }
-    if (!state.admin || !result.admin) {
-      root.innerHTML = `
-        <div class="card quote-card">
-          <div class="eyebrow">Коммерческое предложение</div>
-          <h2>Блокнот ${escapeHtml(result.format.label)}</h2>
-          ${quotePricingHtml(result.selling_price, result.price_per_piece, 'шт.')}
-          <div class="quote-grid">
-            <div><span>Формат</span><strong>${escapeHtml(result.format.label)}</strong></div>
-            <div><span>Тираж</span><strong>${formatInt(result.quantity)} шт.</strong></div>
-            <div><span>Листов в блокноте</span><strong>${formatInt(result.pages)}</strong></div>
-            <div><span>Брошюровка</span><strong>${escapeHtml(notepadOrientationLabel(s.orientation))}</strong></div>
-            <div><span>Обложка / подложка</span><strong>${escapeHtml(s.cover_paper)}, ${escapeHtml(printTypeLabel(s.cover_print))}</strong></div>
-            <div><span>Блок</span><strong>${escapeHtml(s.block_paper)}, ${escapeHtml(printTypeLabel(s.block_print))}</strong></div>
-            <div><span>Пружина</span><strong>${escapeHtml(s.binding)}</strong></div>
-            <div><span>Срок производства</span><strong>${escapeHtml(result.production_time?.label || 'уточняйте')}</strong></div>
-          </div>
-          ${(s.cover_lamination || serviceNames.length) ? `<div class="quote-options">
-            ${s.cover_lamination ? `<div><span>Ламинация обложки</span><strong>${escapeHtml(s.cover_lamination)}</strong></div>` : ''}
-            ${serviceNames.length ? `<div><span>Постпечатная обработка</span><strong>${serviceNames.map(escapeHtml).join(', ')}</strong></div>` : ''}
-          </div>` : ''}
-          ${copyTemplateButtonHtml('notepad','notepadCopyBtn')}
-        </div>`;
-      bindCopyTemplateControl('notepad','notepadCopyBtn',result,notepadCopyContext,notepadFallbackText);
-      return;
-    }
-
-    const a = result.admin;
-    const coverLam = a.cover?.lamination;
-    root.innerHTML = `
-      <div class="card admin-result-card">
-        <div class="result-head"><div><div class="eyebrow">Администратор</div><h2>Детальный расчёт блокнота</h2></div>${adminClientPriceHtml(result)}</div>
-        <div class="result-stats">
-          <div><span>Себестоимость</span><strong>${formatMoney(a.cost.total)} ₽</strong>${adminUnitCostHtml(a.cost.total, result.quantity)}</div>
-          <div><span>Наценка</span><strong>${formatMoney(a.pricing.markup_total)} ₽</strong><small>${a.pricing.applied_markup_percentage}%</small></div>
-          <div><span>Чистая прибыль</span><strong>${formatMoney(a.pricing.profit)} ₽</strong><small>налог ${a.pricing.tax_rate_percentage}%: ${formatMoney(a.pricing.tax)} ₽</small></div>
-        </div>
-
-        <div class="admin-columns">
-          <div>
-            <h3 class="admin-column-heading">Расходы и себестоимость</h3>
-            <div class="notepad-cost-table-scroll"><table class="notepad-cost-table"><thead><tr><th>Операция</th><th>Расчёт / тариф</th><th>Сумма</th></tr></thead><tbody>
-              ${notepadCostRow('Обложка/подложка · бумага', `${formatInt(a.cover.paper.sheets)} лист. × ${formatMoney(a.cover.paper.price_per_sheet)} ₽`, a.cover.paper.cost)}
-              ${notepadCostRow(`Обложка/подложка · печать ${a.cover.print.type}`, `${a.cover.print.description} · ${formatMoney(a.cover.print.price_per_sheet)} ₽/лист`, a.cover.print.cost)}
-              ${coverLam ? notepadCostRow(`Обложка · ${coverLam.name}`, coverLam.description, coverLam.cost) : ''}
-              ${notepadCostRow('Блок · бумага', `${formatInt(a.block.paper.sheets)} лист. × ${formatMoney(a.block.paper.price_per_sheet)} ₽`, a.block.paper.cost)}
-              ${notepadCostRow(`Блок · печать ${a.block.print.type}`, `${a.block.print.description} · ${formatMoney(a.block.print.price_per_sheet)} ₽/лист`, a.block.print.cost)}
-              ${notepadCostRow(a.binding.name, a.binding.description, a.binding.cost)}
-              ${(a.post_processing || []).map(x => notepadCostRow(x.name, x.description, x.cost)).join('')}
-              ${notepadCostRow('Итого себестоимость', `${formatInt(result.sheets.total)} лист. SRA3`, a.cost.total, true)}
-            </tbody></table></div>
-          </div>
-          <div>
-            <h3 class="admin-column-heading">Продажа, наценки и прибыль</h3>
-            <div class="notepad-finance-kpis">
-              <div><span>Себестоимость</span><strong>${formatMoney(a.cost.total)} ₽</strong><small>${formatMoney(actualAdminUnitPrice(a.cost.total, result.quantity))} ₽ / шт.</small></div>
-              <div><span>Наценка</span><strong>${formatMoney(a.pricing.markup_total)} ₽</strong><small>${a.pricing.applied_markup_percentage}% основная</small></div>
-              <div><span>Чистая прибыль</span><strong>${formatMoney(a.pricing.profit)} ₽</strong><small>Налог ${a.pricing.tax_rate_percentage}%: ${formatMoney(a.pricing.tax)} ₽</small></div>
-            </div>
-            <div class="detail-table">
-              ${detailRow('База наценки', 'вся производственная себестоимость блокнота', a.pricing.markup_base)}
-              ${detailRow('Цена до округления', '', a.pricing.raw_selling_price)}
-              ${detailRow('Округление', '', a.pricing.rounding)}
-              ${detailRow(`Налог ${a.pricing.tax_rate_percentage}%`, '', a.pricing.tax)}
-              ${detailRow('Цена реализации', '', a.pricing.selling_price, true)}
-            </div>
-          </div>
-        </div>
-
-        <div class="markup-control">
-          <div><strong>Основная наценка</strong><span>По конфигурации: ${a.pricing.default_markup_percentage}%</span></div>
-          <div class="markup-slider-row"><input id="notepadMarkupSlider" type="range" min="0" max="200" step="1" value="${a.pricing.applied_markup_percentage}"><input id="notepadMarkupNumber" type="number" min="0" max="300" step="1" value="${a.pricing.applied_markup_percentage}"><span>%</span><button id="notepadMarkupReset" class="btn small secondary" type="button">По умолчанию</button></div>
-        </div>
-      </div>`;
-    bindNotepadAdminResult(result);
+    renderCalcResult(CALCULATORS.notepad, result, model);
   }
-
-  function notepadCostRow(name, description, value, strong = false) {
-    return `<tr class="${strong ? 'total' : ''}"><th scope="row">${escapeHtml(name)}</th><td>${escapeHtml(description || '')}</td><td>${formatMoney(value)} ₽</td></tr>`;
-  }
-
-  function bindNotepadAdminResult(result) { bindAdminResult(CALCULATORS.notepad, result, notepadCopyContext, notepadFallbackText, { sliderCap:200 }); }
 
   function notepadCopyContext(result) {
     const s=result.selection||{}; const postpress=(s.post_processing||[]).join(', '); return {title:'Блокнот',format:result.format.label,quantity:`${formatInt(result.quantity)} шт.`,pages:formatInt(result.pages),cover:`${s.cover_paper}, ${printTypeLabel(s.cover_print)}`,cover_lamination:s.cover_lamination?`Ламинация обложки: ${s.cover_lamination}`:'',block:`${s.block_paper}, ${printTypeLabel(s.block_print)}`,binding:s.binding||'',binding_side:notepadOrientationLabel(s.orientation),postpress,postpress_plain:postpress,services:postpress,services_plain:postpress,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
   }
-  function notepadFallbackText(result){const c=notepadCopyContext(result);return [`${c.title} ${c.format}`,`Тираж: ${c.quantity}`,`Количество листов: ${c.pages}`,`Обложка/подложка: ${c.cover}`,c.cover_lamination,`Блок: ${c.block}`,`Пружина: ${c.binding}`,`Брошюровка: ${c.binding_side}`,c.services,`Срок производства: ${c.lead_time}`,`Стоимость: ${c.total}`,`Цена за шт.: ${c.unit_price}`].filter(Boolean).join('\n');}
 
 
