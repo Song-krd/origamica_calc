@@ -154,7 +154,7 @@ function productFiles(string $root, string $out): array
     foreach ($it as $file) {
         if (!$file->isFile()) continue;
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-        if (preg_match('#^(\.git/|' . preg_quote($out, '#') . '/|node_modules/)#', $relative)) continue;
+        if (preg_match('#^(\.git/|\.github/|' . preg_quote($out, '#') . '/|node_modules/)#', $relative)) continue;
         if (preg_match('#(^|/)(\.DS_Store|Thumbs\.db)$|\.(sqlite|log|zip)$#', $relative)) continue;
         if ($relative === 'app/config/local.php' || $relative === 'storage/installed.lock') continue;
         if (str_starts_with($relative, 'storage/') && !preg_match('#^storage/(\.htaccess|[a-z]+/\.keep)$#', $relative)) continue;
