@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.12.0",
+  "version": "2.12.1",
   "schema_version": 5,
   "channel": "stable",
   "released_at": "2026-11-05",
-  "build": "2026-11-05-admin"
+  "build": "2026-11-05-toast-fix"
 }

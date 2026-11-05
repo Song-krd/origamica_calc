@@ -2,27 +2,15 @@
 /* Оформление интерфейса вне разделов администрирования (их оформляет admin.css). */
 @layer utilities {
   /* absolute */
-  :where(:is(.flash-close):not(.admin-view *), :is(.file-button input[type="file"]):not(.admin-view *)) {
+  :where(:is(.file-button input[type="file"]):not(.admin-view *)) {
     position: absolute;
-  }
-  /* relative */
-  :where(:is(.flash-message):not(.admin-view *)) {
-    position: relative;
   }
   /* inset-0 */
   :where(:is(.file-button input[type="file"]):not(.admin-view *)) {
     inset: 0px;
   }
-  /* top-2 */
-  :where(:is(.flash-close):not(.admin-view *)) {
-    top: calc(var(--spacing) * 2);
-  }
-  /* right-3 */
-  :where(:is(.flash-close):not(.admin-view *)) {
-    right: calc(var(--spacing) * 3);
-  }
   /* mb-4 */
-  :where(:is(.toolbar):not(.admin-view *), :is(.flash-message):not(.admin-view *)) {
+  :where(:is(.toolbar):not(.admin-view *)) {
     margin-bottom: calc(var(--spacing) * 4);
   }
   /* block */
@@ -134,16 +122,12 @@
   :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.card):not(.admin-view *)) {
     border-radius: var(--radius-lg);
   }
-  /* rounded-md */
-  :where(:is(.flash-close):not(.admin-view *)) {
-    border-radius: var(--radius-md);
-  }
   /* rounded-xl */
-  :where(:is(.flash-message):not(.admin-view *), :is(.table-wrap):not(.admin-view *)) {
+  :where(:is(.table-wrap):not(.admin-view *)) {
     border-radius: var(--radius-xl);
   }
   /* border */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="checkbox"]):not(.admin-view *), :is(input[type="radio"]):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.card):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.table-wrap):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="checkbox"]):not(.admin-view *), :is(input[type="radio"]):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.card):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.table-wrap):not(.admin-view *)) {
     border-style: var(--tw-border-style);
     border-width: 1px;
   }
@@ -201,10 +185,6 @@
   :where(:is(.secondary):not(.admin-view *), :is(.card):not(.admin-view *), :is(.result-empty):not(.admin-view *), :is(.admin-result-card):not(.admin-view *)) {
     background-color: var(--color-white);
   }
-  /* p-1 */
-  :where(:is(.flash-close):not(.admin-view *)) {
-    padding: var(--spacing);
-  }
   /* p-2.5 */
   :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *)) {
     padding: calc(var(--spacing) * 2.5);
@@ -229,10 +209,6 @@
   :where(:is(.small):not(.admin-view *)) {
     padding-inline: calc(var(--spacing) * 3);
   }
-  /* px-4 */
-  :where(:is(.flash-message):not(.admin-view *)) {
-    padding-inline: calc(var(--spacing) * 4);
-  }
   /* px-5 */
   :where(:is(.btn):not(.admin-view *)) {
     padding-inline: calc(var(--spacing) * 5);
@@ -254,7 +230,7 @@
     padding-block: calc(var(--spacing) * 2.5);
   }
   /* py-3 */
-  :where(:is(th):not(.admin-view *), :is(.flash-message):not(.admin-view *)) {
+  :where(:is(th):not(.admin-view *)) {
     padding-block: calc(var(--spacing) * 3);
   }
   /* py-4 */
@@ -284,7 +260,7 @@
     line-height: var(--tw-leading, var(--text-lg--line-height));
   }
   /* text-sm */
-  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(table):not(.admin-view *), :is(td):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.flash-message):not(.admin-view *), :is(.system-toggle-row strong):not(.admin-view *)) {
+  :where(:is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not(.code-editor), select:not(.code-editor)):not(.admin-view *), :is(textarea:not(.copy-template-textarea):not(.code-editor)):not(.admin-view *), :is(input[type="file"]:not(.file-button *)):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(table):not(.admin-view *), :is(td):not(.admin-view *), :is(.btn):not(.admin-view *), :is(.system-toggle-row strong):not(.admin-view *)) {
     font-size: var(--text-sm);
     line-height: var(--tw-leading, var(--text-sm--line-height));
   }
@@ -314,7 +290,7 @@
     font-weight: var(--font-weight-normal);
   }
   /* font-semibold */
-  :where(:is(button):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(th):not(.admin-view *), :is(.flash-message):not(.admin-view *)) {
+  :where(:is(button):not(.admin-view *), :is(label:not(:is(.check-label, .count-label, .remember-login-row, .system-toggle-row, .copy-template-check-row, .config-bool, .config-clean-switch, .banner-prokleyka-side, .brochure-logistic-check, .brochure-service-check, .calendar-logistic-check, .notepad-service-check, .sheet-logistic-check, .sheet-service-check, .config-choice))):not(.admin-view *), :is(th):not(.admin-view *)) {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
   }
@@ -335,10 +311,6 @@
   /* text-amber-800 */
   :where(:is(.draft):not(.admin-view *)) {
     color: var(--color-amber-800);
-  }
-  /* text-current */
-  :where(:is(.flash-close):not(.admin-view *)) {
-    color: currentcolor;
   }
   /* text-emerald-700 */
   :where(:is(.published):not(.admin-view *), :is(.saved):not(.admin-view *)) {
@@ -384,12 +356,8 @@
   :where(:is(.file-button input[type="file"]):not(.admin-view *)) {
     opacity: 0%;
   }
-  /* opacity-60 */
-  :where(:is(.flash-close):not(.admin-view *)) {
-    opacity: 60%;
-  }
   /* shadow-sm */
-  :where(:is(.card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *), :is(.flash-message):not(.admin-view *)) {
+  :where(:is(.card):not(.admin-view *), :is(.admin-result-card):not(.admin-view *)) {
     --tw-shadow: 0 1px 3px 0 var(--tw-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--tw-shadow-color, rgb(0 0 0 / 0.1));
     box-shadow: var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
   }
@@ -464,10 +432,6 @@
     /* hover:bg-slate-100 */
     :where(:is(.secondary):not(.admin-view *)):hover {
       background-color: var(--color-slate-100);
-    }
-    /* hover:opacity-100 */
-    :where(:is(.flash-close):not(.admin-view *)):hover {
-      opacity: 100%;
     }
     /* hover:file:bg-slate-200 */
     :where(:is(input[type="file"]:not(.file-button *)):not(.admin-view *)):hover::file-selector-button {
