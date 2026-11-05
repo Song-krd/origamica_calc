@@ -30,6 +30,7 @@ final class LoginThrottle
         }
         $until = strtotime((string)$row['locked_until']);
         if ($until !== false && $until > time()) {
+            AuditLog::write('system', 'login_blocked', ['scope' => $scope]);
             throw new LoginLockedException($until - time());
         }
     }

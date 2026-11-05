@@ -313,7 +313,20 @@ final class SystemService
     {
         $limit = max(1, min(500, $limit));
         $table = Database::table('audit_log');
-        return Database::connection()->query("SELECT `id`,`actor`,`action`,`details_json`,`created_at` FROM `{$table}` ORDER BY `id` DESC LIMIT {$limit}")->fetchAll();
+        $events = Database::connection()->query("SELECT `id`,`actor`,`action`,`details_json`,`created_at` FROM `{$table}` ORDER BY `id` DESC LIMIT {$limit}")->fetchAll();
+        $deadline = microtime(true) + 2.0;
+        $countries = [];
+        foreach ($events as &$event) {
+            $details = json_decode((string)$event['details_json'], true);
+            $event['client'] = is_array($details['client'] ?? null) ? $details['client'] : null;
+            $ip = $event['client']['ip'] ?? null;
+            if (is_string($ip) && ($event['client']['network'] ?? '') === 'public') {
+                if (!array_key_exists($ip, $countries)) $countries[$ip] = AuditGeoIp::country($ip, $deadline);
+                $event['client']['country_code'] = $countries[$ip];
+            }
+        }
+        unset($event);
+        return $events;
     }
 
     private function setting(string $key, string $default = ''): string

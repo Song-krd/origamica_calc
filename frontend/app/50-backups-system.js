@@ -35,7 +35,7 @@
     backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
     config_draft_discarded:'Удалён черновик прайса', config_imported:'Импортирована конфигурация', config_published:'Опубликована редакция прайса', config_rollback:'Возврат к прежней редакции прайса',
     favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
-    site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
+    site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_blocked:'Попытка входа во время блокировки', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
   };
   const AUDIT_ACTORS = { admin:'Администратор', manager:'Менеджер', system:'Система' };
 
@@ -140,7 +140,16 @@
       if ($('#faviconPreview')) $('#faviconPreview').innerHTML = b.favicon ? `<img src="${escapeHtml(b.favicon)}" alt="Favicon">` : 'C2';
       await loadSystemDiagnostics(false);
       const audit = await api('audit.list', { query:'limit=50' });
-      $('#auditList').innerHTML = audit.events.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Когда</th><th>Кто</th><th class="is-wide">Событие</th></tr></thead><tbody>${audit.events.map(e => `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td class="is-wide">${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
+      $('#auditList').innerHTML = audit.events.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Когда</th><th>Кто</th><th class="is-wide">Событие</th><th>IP / страна</th><th>Устройство / браузер</th></tr></thead><tbody>${audit.events.map(e => {
+        const client = e.client;
+        const network = client?.network === 'local' ? 'Локальная / служебная сеть' : 'Страна не определена';
+        const country = /^[A-Z]{2}$/.test(client?.country_code || '') ? client.country_code : '';
+        let countryName = country;
+        if (country && typeof Intl.DisplayNames === 'function') countryName = new Intl.DisplayNames(['ru'], {type:'region'}).of(country);
+        const flag = country ? String.fromCodePoint(...[...country].map(c => 127397 + c.charCodeAt(0))) : (client?.network === 'local' ? '🏠' : '🌐');
+        const device = client ? [client.device, client.os, client.browser].filter(Boolean).join(' · ') : 'Не записывалось';
+        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td class="is-wide">${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}</td></tr>`;
+      }).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
     } catch (e) { flash(e.message, 'error'); }
   }
 

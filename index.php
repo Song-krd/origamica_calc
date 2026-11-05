@@ -1183,7 +1183,7 @@ HTML;
 
                 <div class="system-tab" data-system-panel="events" hidden>
                     <section class="admin-card">
-                        <div class="admin-card-head"><div><h2>Журнал событий</h2><p>Последние 50 действий: входы, сохранения, публикации, резервные копии.</p></div></div>
+                        <div class="admin-card-head"><div><h2>Журнал событий</h2><p>Последние 50 действий: входы и попытки входа, изменения и резервные копии. IP и устройство записываются для новых событий; страна определяется по IP.</p></div></div>
                         <div id="auditList" class="audit-list"></div>
                     </section>
                 </div>

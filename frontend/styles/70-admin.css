@@ -609,3 +609,9 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 }
 
 }
+
+/* Audit request metadata stays readable in the horizontally scrollable table. */
+@layer ds-views {
+  .audit-client-note { display: block; color: var(--c-muted); margin-top: var(--sp-1); }
+  .audit-client-device { min-width: 180px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; }
+}
