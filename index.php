@@ -96,12 +96,14 @@ HTML;
 <div class="access-gate-shell">
     <div class="access-gate-card">
         <div class="brand access-gate-brand">
-            <div class="brand-mark">C2</div>
+            <div class="brand-mark" aria-hidden="true">C2</div>
             <div><div class="brand-title"><?= $brandTitle ?></div><?php if ($brandSubtitle !== ''): ?><div class="brand-subtitle"><?= $brandSubtitle ?></div><?php endif; ?></div>
         </div>
-        <div class="eyebrow">Закрытый доступ</div>
-        <h1>Вход в калькулятор</h1>
-        <p class="muted">Введите пароль доступа, выданный сотрудникам.</p>
+        <div>
+            <div class="eyebrow">Закрытый доступ</div>
+            <h1>Вход в калькулятор</h1>
+            <p class="muted">Введите пароль доступа, выданный сотрудникам.</p>
+        </div>
         <?php if ($siteAccessError !== ''): ?><div class="alert alert-error"><?= htmlspecialchars($siteAccessError, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <form method="post" class="stack-form">
             <label>Пароль<input name="site_access_password" type="password" required autofocus autocomplete="current-password"></label>
@@ -1191,11 +1193,11 @@ HTML;
     </div>
 </div>
 
-<div id="adminModal" class="modal hidden" role="dialog" aria-modal="true">
+<div id="adminModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
     <div class="modal-card">
-        <button class="modal-close" id="adminModalClose" aria-label="Закрыть">×</button>
+        <button class="modal-close" id="adminModalClose" type="button" aria-label="Закрыть"><span data-icon="close" data-icon-size="20"></span></button>
         <div class="eyebrow">Переключение режима</div>
-        <h2>Администратор</h2>
+        <h2 id="adminModalTitle">Администратор</h2>
         <p class="muted">Введите пароль, заданный при установке.</p>
         <form id="adminLoginForm" class="stack-form">
             <label>Пароль<input id="adminPassword" name="password" type="password" required autofocus autocomplete="current-password"></label>
