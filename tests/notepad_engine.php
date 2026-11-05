@@ -37,8 +37,8 @@ closeEnough((float)$r['admin']['cost']['block_paper'], 750.0, 'block paper');
 closeEnough((float)$r['admin']['cost']['block_print'], 4500.0, 'block print legacy coefficient');
 closeEnough((float)$r['admin']['cost']['binding'], 350.0, 'binding');
 closeEnough((float)$r['admin']['cost']['total'], 5875.0, 'total cost');
-closeEnough((float)$r['admin']['pricing']['markup_total'], 3525.0, 'markup');
-closeEnough((float)$r['selling_price'], 9400.0, 'selling price');
+closeEnough((float)$r['admin']['pricing']['markup_total'], 4370.0, 'markup');
+closeEnough((float)$r['selling_price'], 10250.0, 'selling price');
 
 $laminated = $base;
 $laminated['cover_lamination'] = 'Ламинация матовая (30 мкм)';

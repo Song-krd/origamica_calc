@@ -233,7 +233,7 @@
           <div><dt>Ячейка</dt><dd>${size(l.cell_width_mm)} × ${size(l.cell_height_mm)} мм</dd></div>
           <div><dt>Ряды</dt><dd>${formatInt(l.columns)} × ${formatInt(l.rows)}</dd></div>
           <div><dt>Итого</dt><dd>${formatInt(l.count)} шт.</dd></div></dl>` }],
-        markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
+        markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, limitMax: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
       };
     }
     renderCalcResult(CALCULATORS.stickers, result, model);

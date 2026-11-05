@@ -179,7 +179,7 @@ final class FilmCalculator
         if (!in_array($supplierMode, $allowedModes, true)) $supplierMode = 'auto_cheapest';
         $supplierId = $isAdmin && $supplierMode === 'manual' ? (string)($input['supplier_id'] ?? ($input['supplierId'] ?? '')) : '';
         if ($supplierMode === 'manual' && $this->core->supplier($supplierId) === null) throw new RuntimeException('Не выбран поставщик.');
-        $customMarkup = $isAdmin && array_key_exists('main_markup_percentage', $input) ? (float)$input['main_markup_percentage'] : null;
+        $customMarkup = $isAdmin ? $this->core->normalizeCustomMarkupPercent($input['main_markup_percentage'] ?? null) : null;
 
         return [
             'supplierMode' => $supplierMode,

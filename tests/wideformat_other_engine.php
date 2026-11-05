@@ -18,7 +18,7 @@ $cases = [
             'widthMm' => 1000, 'heightMm' => 1000, 'quantity' => 1,
             'supplierMode' => 'auto_cheapest', 'services' => [],
         ],
-        'supplier' => 'print_m2', 'roll' => 1270, 'cost' => 505, 'price' => 950,
+        'supplier' => 'print_m2', 'roll' => 1270, 'cost' => 505, 'price' => 1000,
     ],
     [
         'name' => 'Натуральный холст + резка',
@@ -27,7 +27,7 @@ $cases = [
             'widthMm' => 700, 'heightMm' => 1500, 'quantity' => 2,
             'supplierMode' => 'auto_cheapest', 'services' => ['rezka_pryamaya' => true],
         ],
-        'supplier' => 'print_m2', 'roll' => 910, 'cost' => 2930, 'price' => 5250,
+        'supplier' => 'print_m2', 'roll' => 910, 'cost' => 2930, 'price' => 5400,
     ],
     [
         'name' => 'Бэклит 1,2×2,4 м',
@@ -36,7 +36,7 @@ $cases = [
             'widthMm' => 1200, 'heightMm' => 2400, 'quantity' => 1,
             'supplierMode' => 'auto_cheapest', 'services' => [],
         ],
-        'supplier' => 'print_m2', 'roll' => 1270, 'cost' => 2215, 'price' => 4000,
+        'supplier' => 'print_m2', 'roll' => 1270, 'cost' => 2215, 'price' => 4150,
     ],
 ];
 

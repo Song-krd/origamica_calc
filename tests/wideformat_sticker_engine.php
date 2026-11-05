@@ -21,7 +21,7 @@ $area = $stickers->calculate([
 stickerAssertNear((float)$area['selection']['area_m2'], 1.0, 'площадь');
 if ((int)$area['selection']['count'] !== 361) throw new RuntimeException('Раскладка 50×50 на 1 м² должна дать 361 стикер.');
 stickerAssertNear((float)$area['admin']['costs']['supplier_cost'], 950, 'себестоимость 1 м² white eco');
-stickerAssertNear((float)$area['selling_price'], 1800, 'цена 1 м² white eco');
+stickerAssertNear((float)$area['selling_price'], 1850, 'цена 1 м² white eco');
 
 $quantity = $stickers->calculate([
     'material_id' => 'sticker_white', 'quality_id' => 'eco', 'calculation_mode' => 'quantity',
@@ -39,7 +39,7 @@ $small = $stickers->calculate([
 $extraIds = array_column($small['admin']['extras'], 'id');
 if (!in_array('sticker_small_surcharge', $extraIds, true)) throw new RuntimeException('Не добавлена доплата за мелкий стикер.');
 stickerAssertNear((float)$small['admin']['costs']['supplier_cost'], 1150, 'мелкий стикер себестоимость');
-stickerAssertNear((float)$small['selling_price'], 2050, 'мелкий стикер цена');
+stickerAssertNear((float)$small['selling_price'], 2200, 'мелкий стикер цена');
 
 $lam = $stickers->calculate([
     'material_id' => 'sticker_white', 'quality_id' => 'eco', 'calculation_mode' => 'area',
@@ -47,7 +47,7 @@ $lam = $stickers->calculate([
     'extra_lamination' => true,
 ], true);
 stickerAssertNear((float)$lam['admin']['costs']['supplier_cost'], 1550, 'ламинация себестоимость');
-stickerAssertNear((float)$lam['selling_price'], 2800, 'ламинация цена');
+stickerAssertNear((float)$lam['selling_price'], 2950, 'ламинация цена');
 
 $manager = $stickers->calculate([
     'material_id' => 'sticker_clear', 'quality_id' => 'uv_cmyk_white', 'calculation_mode' => 'area',

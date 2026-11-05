@@ -28,7 +28,7 @@ $cases = [
             'supplierMode' => 'auto_cheapest',
             'services' => ['prokleyka_sides' => ['top','bottom'], 'luvers' => true, 'luvers_step' => 300],
         ],
-        'supplier' => 'print_m2', 'roll' => 2200, 'cost' => 2635, 'price' => 4750,
+        'supplier' => 'print_m2', 'roll' => 2200, 'cost' => 2635, 'price' => 4900,
     ],
     [
         'name' => 'Панелирование + склейка',
@@ -37,7 +37,7 @@ $cases = [
             'widthMm' => 4000, 'heightMm' => 3500, 'quantity' => 1,
             'supplierMode' => 'auto_cheapest', 'services' => ['skleyka_image' => true],
         ],
-        'supplier' => 'print_m2', 'roll' => 2200, 'cost' => 6800, 'price' => 10900,
+        'supplier' => 'print_m2', 'roll' => 2200, 'cost' => 6800, 'price' => 11750,
         'panel_count' => 2,
     ],
 ];

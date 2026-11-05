@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace CalcV2\Calculation\Wideformat;
 
 use RuntimeException;
+use CalcV2\Calculation\MarkupPolicy;
+
+require_once __DIR__ . '/../MarkupPolicy.php';
 
 /**
  * Серверный порт legacy WideformatCore.
@@ -173,12 +176,7 @@ final class WideformatCore
 
     public function defaultMarkupRate(float $cost): float
     {
-        foreach ((array)($this->calculationConfig()['markup_thresholds'] ?? []) as $row) {
-            if (!is_array($row)) continue;
-            $max = array_key_exists('max', $row) && $row['max'] !== null ? $this->num($row['max'], INF) : INF;
-            if ($cost <= $max) return $this->num($row['markup'] ?? 0);
-        }
-        return 0.0;
+        return MarkupPolicy::progressiveRate($cost, (array)($this->calculationConfig()['markup_thresholds'] ?? []));
     }
 
     /** @return array<string,mixed> */
@@ -631,12 +629,10 @@ final class WideformatCore
         ];
     }
 
-    private function normalizeCustomMarkupPercent(mixed $value): ?float
+    public function normalizeCustomMarkupPercent(mixed $value): ?float
     {
-        if ($value === '' || $value === null) return null;
-        if (!is_numeric($value)) return null;
         $slider = is_array($this->calculationConfig()['markup_slider'] ?? null) ? $this->calculationConfig()['markup_slider'] : [];
-        return min(max((float)$value, $this->num($slider['min'] ?? 0)), $this->num($slider['max'] ?? 150, 150));
+        return MarkupPolicy::manualPercent($value, $this->num($slider['min'] ?? 0), $this->num($slider['max'] ?? 150, 150));
     }
 
     /** @return array{top:bool,right:bool,bottom:bool,left:bool} */

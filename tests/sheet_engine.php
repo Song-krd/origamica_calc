@@ -32,8 +32,8 @@ $manager = $calc->calculate([
 assertSameValue(isset($manager['admin']), false, 'manager must not receive admin costs');
 assertSameValue($manager['calculation_quantity'], 100, 'A4 quantity');
 assertSameValue($manager['format']['sheets'], 50, 'A4 sheets');
-assertNear((float)$manager['selling_price'], 3800.0, 'A4 selling price');
-assertNear((float)$manager['price_per_piece'], 38.0, 'A4 unit price');
+assertNear((float)$manager['selling_price'], 3950.0, 'A4 selling price');
+assertNear((float)$manager['price_per_piece'], 39.5, 'A4 unit price');
 
 $admin = $calc->calculate([
     'format' => 'A4',
@@ -50,8 +50,8 @@ assertNear((float)$admin['admin']['cost']['print'], 1750.0, 'print cost');
 assertNear((float)$admin['admin']['cost']['additional_services'], 100.0, 'creasing cost');
 assertNear((float)$admin['admin']['pricing']['additional_services_markup'], 50.0, 'creasing markup 50%');
 assertNear((float)$admin['admin']['cost']['logistics'], 500.0, 'delivery cost');
-assertNear((float)$admin['selling_price'], 4450.0, 'selling incl delivery');
-assertNear((float)$admin['price_per_piece'], 39.5, 'unit price excludes delivery');
+assertNear((float)$admin['selling_price'], 4600.0, 'selling incl delivery');
+assertNear((float)$admin['price_per_piece'], 41.0, 'unit price excludes delivery');
 
 $rounded = $calc->calculate([
     'format' => 'A5',

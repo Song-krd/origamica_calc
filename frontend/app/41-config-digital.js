@@ -244,13 +244,13 @@
       <div class="config-markup-value"><span>Наценка</span>${cleanConfigInput([...path,i,'markup'],{kind:'number',ratio:true,unit:'%'})}</div>
       ${deleteButton('delete-markup-tier',String(i),'Удалить диапазон')}
     </div>`).join('');
-    return `<div class="config-markup-list">${items || '<div class="config-empty-row">Градации не заданы — везде одна наценка.</div>'}</div><p class="hint">Наценка выбирается по первой подходящей строке сверху вниз. Пустое поле «Себестоимость до» в последней строке означает «и выше».</p>`;
+    return `<div class="config-markup-list">${items || '<div class="config-empty-row">Добавьте диапазон наценки перед сохранением.</div>'}</div><p class="hint">Процент каждого диапазона применяется только к части базы внутри него. В расчёте показана средняя наценка на всю базу. Пустое поле «Себестоимость до» в последней строке означает «и выше».</p>`;
   }
   const markupAddButton = () => state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-markup-tier">Добавить диапазон</button>' : '';
 
   function renderDigitalMarkup() {
-    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Наценка на себестоимость заказа — чем дороже заказ, тем ниже наценка в процентах.', markupAddButton())
-      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Добавляется к цене для клиента после наценки.');
+    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Прогрессивная шкала основной наценки. База зависит от калькулятора; дополнительные наценки учитываются отдельно.', markupAddButton())
+      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Рассчитывается от выручки и вычитается при расчёте прибыли. Не увеличивает цену для клиента.');
   }
 
   function calendarLeafField(key, val, path) {

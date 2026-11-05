@@ -1194,7 +1194,14 @@
       }
       if (action === 'add-markup-tier') {
         markupRoot[markupKey] ||= [];
-        markupRoot[markupKey].push({max:null,markup:0});
+        const rows = markupRoot[markupKey];
+        if (rows.length && rows[rows.length - 1].max === null) {
+          const last = rows.length - 1;
+          const previous = last ? Number(rows[last - 1].max) : 0;
+          rows.splice(last, 0, {max: previous + 1000, markup: rows[last].markup});
+        } else {
+          rows.push({max:null,markup:0});
+        }
         digitalConfigChanged(); return;
       }
       if (action === 'delete-markup-tier') {
@@ -1725,13 +1732,13 @@
       <div class="config-markup-value"><span>Наценка</span>${cleanConfigInput([...path,i,'markup'],{kind:'number',ratio:true,unit:'%'})}</div>
       ${deleteButton('delete-markup-tier',String(i),'Удалить диапазон')}
     </div>`).join('');
-    return `<div class="config-markup-list">${items || '<div class="config-empty-row">Градации не заданы — везде одна наценка.</div>'}</div><p class="hint">Наценка выбирается по первой подходящей строке сверху вниз. Пустое поле «Себестоимость до» в последней строке означает «и выше».</p>`;
+    return `<div class="config-markup-list">${items || '<div class="config-empty-row">Добавьте диапазон наценки перед сохранением.</div>'}</div><p class="hint">Процент каждого диапазона применяется только к части базы внутри него. В расчёте показана средняя наценка на всю базу. Пустое поле «Себестоимость до» в последней строке означает «и выше».</p>`;
   }
   const markupAddButton = () => state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-markup-tier">Добавить диапазон</button>' : '';
 
   function renderDigitalMarkup() {
-    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Наценка на себестоимость заказа — чем дороже заказ, тем ниже наценка в процентах.', markupAddButton())
-      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Добавляется к цене для клиента после наценки.');
+    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Прогрессивная шкала основной наценки. База зависит от калькулятора; дополнительные наценки учитываются отдельно.', markupAddButton())
+      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Рассчитывается от выручки и вычитается при расчёте прибыли. Не увеличивает цену для клиента.');
   }
 
   function calendarLeafField(key, val, path) {
@@ -1860,7 +1867,6 @@
     return toolbar + cleanCard('Данные поставщика', `<div class="wide-fields">
       ${cleanField('Название', [...path,'name'])}${cleanField('Короткое название', [...path,'short_name'])}
       ${cleanField('Приоритет', [...path,'priority'],{kind:'number',step:1,help:'Меньшее число выбирается первым.'})}
-      ${cleanField('Дополнительная маржа', [...path,'margin_percent'],{kind:'number',unit:'%'})}
       ${cleanField('Доступен в расчётах', [...path,'enabled'],{kind:'bool'})}
       ${cleanField('Комментарий', [...path,'comment'])}</div>`, 'Сроки задаются на вкладке «Сроки изготовления».');
   }
@@ -2005,7 +2011,7 @@
 
   function renderWideTechnology() {
     const c = state.configEditorData?.calculation || {};
-    return `${cleanCard('Округление и налог', `<div class="config-clean-grid two">${cleanField('Налог', ['calculation','tax_rate'], {kind:'number',ratio:true,unit:'%'})}${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`)}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Наценка выбирается по себестоимости заказа.', markupAddButton())}`;
+    return `${cleanCard('Округление и налог', `<div class="config-clean-grid two">${cleanField('Налог', ['calculation','tax_rate'], {kind:'number',ratio:true,unit:'%'})}${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`)}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
   }
 
   function copyTemplatePreviewContext(moduleId) {
@@ -2589,7 +2595,7 @@
           <div class="markup-control-head"><label for="${dom}MarkupNumber">${escapeHtml(m.label || 'Наценка')}</label><span>по конфигурации ${percentText(m.def)}</span></div>
           <input id="${dom}MarkupSlider" type="range" min="${Number(m.min ?? 0)}" max="${Number(m.max ?? 200)}" step="${Number(m.step ?? 1)}" value="${Number(m.value || 0)}" aria-label="${escapeHtml(m.label || 'Наценка')}, ползунок">
           <div class="markup-control-row">
-            <div class="markup-number"><input id="${dom}MarkupNumber" type="number" min="0" max="300" step="1" value="${Number(m.value || 0)}" inputmode="decimal"><span aria-hidden="true">%</span></div>
+            <div class="markup-number"><input id="${dom}MarkupNumber" type="number" min="${Number(m.min ?? 0)}" max="${Number(m.limitMax ?? 300)}" step="${Number(m.step ?? 1)}" value="${Number(m.value || 0)}" inputmode="decimal"><span aria-hidden="true">%</span></div>
             <button id="${dom}MarkupReset" class="btn small ghost" type="button">По умолчанию</button>
           </div>
         </div>` : ''}
@@ -2691,7 +2697,8 @@
     const slider = $(`#${dom}MarkupSlider`), number = $(`#${dom}MarkupNumber`);
     const later = recalc || (() => { window.clearTimeout(state[`${key}RecalcTimer`]); state[`${key}RecalcTimer`] = window.setTimeout(() => calc.calculate(false), 250); });
     const apply = value => {
-      const safe = Math.min(300, Math.max(0, Number(value || 0)));
+      const safe = Number(value);
+      if (!Number.isFinite(safe) || !number?.checkValidity()) { number?.reportValidity(); return; }
       state[`${key}MarkupOverride`] = safe;
       if (slider) slider.value = String(Math.min(sliderCap ?? Number(slider.max || 150), safe));
       if (number) number.value = String(safe);
@@ -2732,7 +2739,7 @@
       sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
       salesTotal: ['Цена реализации', '', costs.manager_price],
       extra: candidates.length > 1 ? [{ title: 'Сравнение предложений', html: wideCandidatesHtml(candidates) }] : [],
-      markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
+      markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, limitMax: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
     };
     return model;
   }
@@ -4429,7 +4436,7 @@
           <div><dt>Ячейка</dt><dd>${size(l.cell_width_mm)} × ${size(l.cell_height_mm)} мм</dd></div>
           <div><dt>Ряды</dt><dd>${formatInt(l.columns)} × ${formatInt(l.rows)}</dd></div>
           <div><dt>Итого</dt><dd>${formatInt(l.count)} шт.</dd></div></dl>` }],
-        markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
+        markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, limitMax: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
       };
     }
     renderCalcResult(CALCULATORS.stickers, result, model);

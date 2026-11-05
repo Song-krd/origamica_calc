@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace CalcV2\Calculation\Digital;
 
 use RuntimeException;
+use CalcV2\Calculation\MarkupPolicy;
+
+require_once __DIR__ . '/../MarkupPolicy.php';
 
 /** Presentation metadata is separate from PAPER_TYPES prices used by every engine. */
 final class SheetOptions
@@ -69,6 +72,7 @@ final class SheetOptions
 
     public static function validate(array $config): void
     {
+        MarkupPolicy::validateThresholds($config['MARKUP_THRESHOLDS'] ?? null);
         foreach ((array)($config['PAPER_GROUPS'] ?? []) as $id => $group) {
             if (!is_array($group) || trim((string)($group['label'] ?? '')) === '' || !is_numeric($group['sortOrder'] ?? 0)) {
                 throw new RuntimeException('У группы бумаги должны быть название и числовой порядок.');

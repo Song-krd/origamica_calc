@@ -315,7 +315,14 @@
       }
       if (action === 'add-markup-tier') {
         markupRoot[markupKey] ||= [];
-        markupRoot[markupKey].push({max:null,markup:0});
+        const rows = markupRoot[markupKey];
+        if (rows.length && rows[rows.length - 1].max === null) {
+          const last = rows.length - 1;
+          const previous = last ? Number(rows[last - 1].max) : 0;
+          rows.splice(last, 0, {max: previous + 1000, markup: rows[last].markup});
+        } else {
+          rows.push({max:null,markup:0});
+        }
         digitalConfigChanged(); return;
       }
       if (action === 'delete-markup-tier') {

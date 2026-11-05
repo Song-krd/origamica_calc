@@ -66,7 +66,7 @@ if (!isset($opts['skip-tests'])) {
     foreach ($files as $test) {
         if (!preg_match('#^tests/[^/]+\.php$#', $test)) continue;
         $output = [];
-        exec('php ' . escapeshellarg($test) . ' 2>&1', $output, $code);
+        exec('php -d zend.assertions=1 -d assert.exception=1 ' . escapeshellarg($test) . ' 2>&1', $output, $code);
         $text = implode("\n", $output);
         if (str_contains($text, 'CALC_DISPOSABLE_TEST')) {
             echo "  пропущен (нужна отдельная БД): {$test}\n";
@@ -154,7 +154,7 @@ function productFiles(string $root, string $out): array
     foreach ($it as $file) {
         if (!$file->isFile()) continue;
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-        if (preg_match('#^(\.git/|\.github/|' . preg_quote($out, '#') . '/|node_modules/|\.claude/)#', $relative)) continue;
+        if (preg_match('#^(\.git/|\.github/|' . preg_quote($out, '#') . '/|node_modules/|\.claude/|\.agents/)#', $relative)) continue;
         if (preg_match('#(^|/)(\.DS_Store|Thumbs\.db)$|\.(sqlite|log|zip)$#', $relative)) continue;
         if ($relative === 'app/config/local.php' || $relative === 'storage/installed.lock') continue;
         if ($relative === 'skills-lock.json') continue; // .claude/ skills are developer tooling, not product

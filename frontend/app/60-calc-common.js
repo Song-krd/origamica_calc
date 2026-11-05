@@ -94,7 +94,7 @@
           <div class="markup-control-head"><label for="${dom}MarkupNumber">${escapeHtml(m.label || 'Наценка')}</label><span>по конфигурации ${percentText(m.def)}</span></div>
           <input id="${dom}MarkupSlider" type="range" min="${Number(m.min ?? 0)}" max="${Number(m.max ?? 200)}" step="${Number(m.step ?? 1)}" value="${Number(m.value || 0)}" aria-label="${escapeHtml(m.label || 'Наценка')}, ползунок">
           <div class="markup-control-row">
-            <div class="markup-number"><input id="${dom}MarkupNumber" type="number" min="0" max="300" step="1" value="${Number(m.value || 0)}" inputmode="decimal"><span aria-hidden="true">%</span></div>
+            <div class="markup-number"><input id="${dom}MarkupNumber" type="number" min="${Number(m.min ?? 0)}" max="${Number(m.limitMax ?? 300)}" step="${Number(m.step ?? 1)}" value="${Number(m.value || 0)}" inputmode="decimal"><span aria-hidden="true">%</span></div>
             <button id="${dom}MarkupReset" class="btn small ghost" type="button">По умолчанию</button>
           </div>
         </div>` : ''}
@@ -196,7 +196,8 @@
     const slider = $(`#${dom}MarkupSlider`), number = $(`#${dom}MarkupNumber`);
     const later = recalc || (() => { window.clearTimeout(state[`${key}RecalcTimer`]); state[`${key}RecalcTimer`] = window.setTimeout(() => calc.calculate(false), 250); });
     const apply = value => {
-      const safe = Math.min(300, Math.max(0, Number(value || 0)));
+      const safe = Number(value);
+      if (!Number.isFinite(safe) || !number?.checkValidity()) { number?.reportValidity(); return; }
       state[`${key}MarkupOverride`] = safe;
       if (slider) slider.value = String(Math.min(sliderCap ?? Number(slider.max || 150), safe));
       if (number) number.value = String(safe);
@@ -237,7 +238,7 @@
       sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
       salesTotal: ['Цена реализации', '', costs.manager_price],
       extra: candidates.length > 1 ? [{ title: 'Сравнение предложений', html: wideCandidatesHtml(candidates) }] : [],
-      markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
+      markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, limitMax: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
     };
     return model;
   }

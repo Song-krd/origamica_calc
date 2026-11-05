@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace CalcV2\Calculation\Digital;
 
 use RuntimeException;
+use CalcV2\Calculation\MarkupPolicy;
+
+require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
 
@@ -491,7 +494,7 @@ final class BrochureCalculator
             'post_processing' => $services,
             'logistics' => array_values(array_unique($logistics)),
             'assembly_enabled' => $assemblyEnabled,
-            'main_markup_percentage' => $isAdmin && isset($input['main_markup_percentage']) ? (float)$input['main_markup_percentage'] : null,
+            'main_markup_percentage' => $isAdmin ? MarkupPolicy::manualPercent($input['main_markup_percentage'] ?? null) : null,
         ];
     }
 
@@ -741,13 +744,7 @@ final class BrochureCalculator
 
     private function markupRate(float $cost): float
     {
-        foreach ((array)($this->config['MARKUP_THRESHOLDS'] ?? []) as $row) {
-            $max = $row['max'] ?? null;
-            if ($max === null || $cost <= (float)$max) {
-                return max(0.0, (float)($row['markup'] ?? 0));
-            }
-        }
-        return 0.30;
+        return MarkupPolicy::progressiveRate($cost, (array)($this->config['MARKUP_THRESHOLDS'] ?? []));
     }
 
     /** @param array<int,array<string,mixed>> $items @return array<string,mixed> */

@@ -215,7 +215,7 @@ final class StickerCalculator
         $height = max(1, $this->num($input['sticker_height_mm'] ?? ($input['stickerHeightMm'] ?? ($defaults['sticker_height_mm'] ?? 50)), 50));
         $gap = max(0, $this->num($defaults['sticker_gap_mm'] ?? 2.5, 2.5));
         $roll = max(1, $this->num($defaults['roll_width_mm'] ?? 1000, 1000));
-        $customMarkup = $isAdmin && array_key_exists('main_markup_percentage', $input) ? (float)$input['main_markup_percentage'] : null;
+        $customMarkup = $isAdmin ? $this->core->normalizeCustomMarkupPercent($input['main_markup_percentage'] ?? null) : null;
 
         $extraLaminationAllowed = $materialId === 'sticker_white' && $qualityId === 'eco';
         $lakAllowed = in_array($materialId, ['sticker_white', 'sticker_clear'], true) && str_starts_with($qualityId, 'uv');

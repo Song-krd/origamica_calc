@@ -19,11 +19,11 @@ $q = $calc->calculate([
 ], true);
 same($q['admin']['cost']['printed_production'],3750,'quarterly printed production');
 same($q['admin']['cost']['total'],10000,'quarterly total cost');
-same($q['admin']['pricing']['main_markup'],2437.5,'quarterly main markup');
+same($q['admin']['pricing']['main_markup'],3032.5,'quarterly main markup');
 same($q['admin']['pricing']['standard_blocks_markup'],1625,'quarterly blocks markup');
 same($q['admin']['pricing']['components_markup'],1250,'quarterly components markup');
 same($q['admin']['pricing']['assembly_charge'],1500,'quarterly assembly');
-same($q['selling_price'],16850,'quarterly selling');
+same($q['selling_price'],17450,'quarterly selling');
 
 $m = $calc->calculate([
   'product_type'=>'mini-3-in-1','quantity'=>50,
@@ -35,7 +35,8 @@ $m = $calc->calculate([
 same($m['admin']['cost']['printed_production'],17625,'mini3 printed production');
 same($m['admin']['cost']['total'],19125,'mini3 total cost');
 same($m['admin']['pricing']['assembly_charge'],2868.75,'mini3 assembly');
-same($m['selling_price'],27800,'mini3 selling');
+// 19125 cost + 8932.50 progressive markup + 500 component markup + 2868.75 assembly.
+same($m['selling_price'],31450,'mini3 selling');
 
 $f = $calc->calculate([
   'product_type'=>'flip-a3-rigel','quantity'=>50,'block_paper'=>'Мелованная 150г','has_cover'=>false,'cover_paper'=>'','cover_lamination'=>'','assembly_enabled'=>true,'logistics'=>[]
@@ -43,7 +44,8 @@ $f = $calc->calculate([
 same($f['admin']['cost']['printed_production'],27000,'flip printed production');
 same($f['admin']['cost']['total'],28500,'flip total cost');
 same($f['admin']['pricing']['assembly_charge'],4275,'flip assembly');
-same($f['selling_price'],41250,'flip selling');
+// 28500 cost + 11745 progressive markup + 375 component markup + 4275 assembly.
+same($f['selling_price'],44900,'flip selling');
 
 // Manager response must not contain the admin financial block.
 $manager = $calc->calculate([

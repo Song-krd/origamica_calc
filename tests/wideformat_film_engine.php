@@ -18,7 +18,7 @@ $cases = [
             'widthMm' => 1000, 'heightMm' => 1000, 'quantity' => 1,
             'supplierMode' => 'auto_cheapest', 'services' => [],
         ],
-        'supplier' => 'print_m2', 'roll' => 1050, 'cost' => 610, 'price' => 1150,
+        'supplier' => 'print_m2', 'roll' => 1050, 'cost' => 610, 'price' => 1200,
     ],
     [
         'name' => 'Белая + резка',
@@ -27,7 +27,7 @@ $cases = [
             'widthMm' => 700, 'heightMm' => 1500, 'quantity' => 3,
             'supplierMode' => 'auto_cheapest', 'services' => ['rezka_pryamaya' => true],
         ],
-        'supplier' => 'print_m2', 'roll' => 1600, 'cost' => 2060, 'price' => 3700,
+        'supplier' => 'print_m2', 'roll' => 1600, 'cost' => 2060, 'price' => 3850,
     ],
     [
         'name' => 'Китай + ламинация',
@@ -36,7 +36,7 @@ $cases = [
             'widthMm' => 900, 'heightMm' => 2400, 'quantity' => 2,
             'supplierMode' => 'auto_cheapest', 'services' => ['laminaciya_id' => 'mat_gloss'],
         ],
-        'supplier' => 'print_m2', 'roll' => 1070, 'cost' => 3325, 'price' => 5500,
+        'supplier' => 'print_m2', 'roll' => 1070, 'cost' => 3325, 'price' => 6100,
     ],
     [
         'name' => 'Белая УФ + лак/фольга',
@@ -45,7 +45,7 @@ $cases = [
             'widthMm' => 900, 'heightMm' => 1200, 'quantity' => 2,
             'supplierMode' => 'auto_cheapest', 'services' => ['lak_folga' => true],
         ],
-        'supplier' => 'print_dias', 'roll' => 1270, 'cost' => 4020, 'price' => 6650,
+        'supplier' => 'print_dias', 'roll' => 1270, 'cost' => 4020, 'price' => 7250,
     ],
 ];
 
@@ -76,6 +76,6 @@ foreach (['supplier_cost', 'print_cost', 'waste_cost', 'markup_amount', 'print_m
     if (str_contains($managerJson, $forbidden)) throw new RuntimeException('Менеджерский ответ содержит внутреннее поле: ' . $forbidden);
 }
 if (str_contains($managerJson, 'print_m2') || str_contains($managerJson, 'print_m2')) throw new RuntimeException('Менеджерский ответ содержит внутренние данные.');
-if ((float)$manager['selling_price'] !== 1150.0) throw new RuntimeException('Менеджерская цена отличается от legacy.');
+if ((float)$manager['selling_price'] !== 1200.0) throw new RuntimeException('Менеджерская цена не соответствует прогрессивной шкале.');
 
 echo "wideformat_film_engine: OK\n";

@@ -32,7 +32,6 @@
     return toolbar + cleanCard('Данные поставщика', `<div class="wide-fields">
       ${cleanField('Название', [...path,'name'])}${cleanField('Короткое название', [...path,'short_name'])}
       ${cleanField('Приоритет', [...path,'priority'],{kind:'number',step:1,help:'Меньшее число выбирается первым.'})}
-      ${cleanField('Дополнительная маржа', [...path,'margin_percent'],{kind:'number',unit:'%'})}
       ${cleanField('Доступен в расчётах', [...path,'enabled'],{kind:'bool'})}
       ${cleanField('Комментарий', [...path,'comment'])}</div>`, 'Сроки задаются на вкладке «Сроки изготовления».');
   }
@@ -177,6 +176,6 @@
 
   function renderWideTechnology() {
     const c = state.configEditorData?.calculation || {};
-    return `${cleanCard('Округление и налог', `<div class="config-clean-grid two">${cleanField('Налог', ['calculation','tax_rate'], {kind:'number',ratio:true,unit:'%'})}${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`)}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Наценка выбирается по себестоимости заказа.', markupAddButton())}`;
+    return `${cleanCard('Округление и налог', `<div class="config-clean-grid two">${cleanField('Налог', ['calculation','tax_rate'], {kind:'number',ratio:true,unit:'%'})}${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`)}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
   }
 

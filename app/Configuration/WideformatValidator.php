@@ -3,12 +3,24 @@ declare(strict_types=1);
 namespace CalcV2\Configuration;
 
 use RuntimeException;
+use CalcV2\Calculation\MarkupPolicy;
+
+require_once __DIR__ . '/../Calculation/MarkupPolicy.php';
 
 /** Checks references and editable commercial values before a revision is saved. */
 final class WideformatValidator
 {
     public static function validate(array $data): void
     {
+        MarkupPolicy::validateThresholds($data['calculation']['markup_thresholds'] ?? null);
+        $slider = $data['calculation']['markup_slider'] ?? [];
+        if (!is_array($slider)) throw new RuntimeException('Некорректные ограничения ручной наценки.');
+        self::number($slider['min'] ?? 0, 'Минимальная наценка');
+        self::number($slider['max'] ?? 150, 'Максимальная наценка');
+        self::number($slider['step'] ?? 1, 'Шаг наценки', true);
+        if ((float)($slider['min'] ?? 0) > (float)($slider['max'] ?? 150)) {
+            throw new RuntimeException('Минимальная наценка не должна превышать максимальную.');
+        }
         foreach (['suppliers','modules','price_profiles'] as $key) {
             if (!isset($data[$key]) || !is_array($data[$key])) throw new RuntimeException("Отсутствует справочник {$key}.");
         }

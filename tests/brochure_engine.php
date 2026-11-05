@@ -33,7 +33,7 @@ brochureSame($r['calculation_block_pages'], 12, 'staple pages');
 brochureSame($r['sheets']['block'], 15, 'staple block sheets');
 brochureNear((float)$r['admin']['cost']['total'], 1115.50, 'staple total cost');
 brochureNear((float)$r['admin']['cost']['assembly'], 145.50, 'staple assembly');
-brochureNear((float)$r['selling_price'], 2050.00, 'staple selling');
+brochureNear((float)$r['selling_price'], 2200.00, 'staple selling');
 
 $combined = [
     'format'=>'A4','quantity'=>5,'block_pages'=>22,'binding_side'=>'long','binding'=>'Пружина металлическая',
@@ -47,7 +47,7 @@ brochureSame($r2['sheets']['block'], 30, 'combined sheets');
 brochureSame($r2['sheets']['cover'], 0, 'combined cover sheets');
 brochureSame($r2['sheets']['cover_lamination'], 3, 'cover lamination physical sheets');
 brochureNear((float)$r2['admin']['cost']['total'], 2616.25, 'combined total cost');
-brochureNear((float)$r2['selling_price'], 4750.00, 'combined selling');
+brochureNear((float)$r2['selling_price'], 4900.00, 'combined selling');
 
 $services = [
     'format'=>'A5','quantity'=>7,'block_pages'=>11,'binding_side'=>'short','binding'=>'Пружина пластиковая',
@@ -62,7 +62,7 @@ brochureSame($r3['sheets']['total'], 24, 'service case sheets');
 brochureNear((float)$r3['admin']['cost']['post_processing'], 31.50, 'service cost');
 brochureNear((float)$r3['admin']['cost']['logistics'], 500.00, 'logistics');
 brochureNear((float)$r3['admin']['cost']['total'], 3370.98, 'service total display');
-brochureNear((float)$r3['selling_price'], 5700.00, 'service selling');
+brochureNear((float)$r3['selling_price'], 5850.00, 'service selling');
 if (($r3['production_time']['label'] ?? '') !== '3–4 раб. дня') {
     throw new RuntimeException('production time mismatch');
 }

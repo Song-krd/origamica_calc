@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace CalcV2\Calculation\Digital;
 
 use RuntimeException;
+use CalcV2\Calculation\MarkupPolicy;
+
+require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/SheetOptions.php';
 
@@ -361,7 +364,7 @@ final class SheetCalculator
 
         $markup = null;
         if ($isAdmin && isset($input['main_markup_percentage']) && $input['main_markup_percentage'] !== '') {
-            $markup = min(300.0, max(0.0, (float)$input['main_markup_percentage']));
+            $markup = MarkupPolicy::manualPercent($input['main_markup_percentage']);
         }
 
         return [
@@ -586,13 +589,7 @@ final class SheetCalculator
 
     private function markupRate(float $cost): float
     {
-        foreach ((array)($this->config['MARKUP_THRESHOLDS'] ?? []) as $row) {
-            $max = $row['max'] ?? null;
-            if ($max === null || $cost <= (float)$max) {
-                return max(0.0, (float)($row['markup'] ?? 0));
-            }
-        }
-        return 0.30;
+        return MarkupPolicy::progressiveRate($cost, (array)($this->config['MARKUP_THRESHOLDS'] ?? []));
     }
 
     /** @param array<int,array<string,mixed>> $postItems @return array<string,mixed> */
