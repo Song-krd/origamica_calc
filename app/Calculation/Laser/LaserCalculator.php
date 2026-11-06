@@ -10,11 +10,12 @@ use RuntimeException;
  *
  * Цена строится не как наценка на закупку, а по времени работы у станка:
  *   время(мин) = площадь × заполнение / производительность(режим)
+ *              × (рамка ? 1 + наценка рамки% : 1)
  *              + накладное на задание + периметр / скорость реза + руки
  * Изделие вырезается всегда, поэтому рез контура входит в каждый расчёт.
- * Рамка — гравировка полосы по периметру вместе с текстом одним растром: головка
- * на каждой строке проходит всю ширину изделия, поэтому с рамкой гравируемая зона
- * равна всей площади изделия, независимо от уровня заполнения.
+ * Рамка по периметру увеличивает только время растра на процент из прайса
+ * (frame.engrave_markup_percent, по умолчанию 45 %); база, руки, накладное время,
+ * рез и материал от рамки не меняются.
  *   цена/шт    = материал + база + время(ч) × ставка ₽/час,  не ниже минималки заказа
  * Себестоимость из кармана = материал + машинное время × станко-час; налог
  * вычитается из выручки. Данные себестоимости и ставок доступны только администратору.
@@ -123,11 +124,12 @@ final class LaserCalculator
         $materialPerPiece = $areaCm2 * $pricePerCm2 / (1 - $wasteFactor);
 
         // Машинное время: растр гравируемой зоны + накладное + рез контура (всегда).
-        // Рамка по периметру растрируется вместе с текстом, и растр идёт по всей площади.
+        // Рамка по периметру — наценка на время растра (не на материал и не на рез).
         $rate = max(0.001, (float)($regime['rate_cm2_min'] ?? 0));
-        $coverage = $n['frame'] ? 1.0 : max(0.0, min(1.0, (float)($fill['coverage'] ?? 0)));
+        $coverage = max(0.0, min(1.0, (float)($fill['coverage'] ?? 0)));
         $engraveArea = $areaCm2 * $coverage;
-        $engraveMinutes = $engraveArea / $rate;
+        $frameMarkup = $n['frame'] ? $this->frameMarkupPercent() : 0.0;
+        $engraveMinutes = $engraveArea / $rate * (1 + $frameMarkup / 100);
         $overhead = max(0.0, (float)($calc['job_overhead_minutes'] ?? 0));
         $cutSpeed = max(0.001, (float)($calc['cut_speed_cm_min'] ?? 0));
         $cutMinutes = $perimeterCm / $cutSpeed;
@@ -180,6 +182,7 @@ final class LaserCalculator
                     'engrave_area_cm2' => $this->round2($engraveArea),
                     'perimeter_cm' => $this->round2($perimeterCm),
                     'engrave_minutes' => $this->round2($engraveMinutes),
+                    'frame_markup_percent' => $this->percent($frameMarkup),
                     'overhead_minutes' => $this->round2($overhead),
                     'cut_minutes' => $this->round2($cutMinutes),
                     'machine_minutes' => $this->round2($machineMinutes),
@@ -253,6 +256,14 @@ final class LaserCalculator
             'quantity' => $qty,
             'frame' => !empty($input['frame']),
         ];
+    }
+
+    /** Наценка рамки на время растра, %; если в прайсе ключа нет — 45 %. */
+    private function frameMarkupPercent(): float
+    {
+        $frame = is_array($this->config['frame'] ?? null) ? $this->config['frame'] : [];
+        $value = $frame['engrave_markup_percent'] ?? 45;
+        return is_numeric($value) ? max(0.0, (float)$value) : 45.0;
     }
 
     private function roundUp(float $value, float $step): float

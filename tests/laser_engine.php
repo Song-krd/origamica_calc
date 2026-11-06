@@ -51,7 +51,7 @@ laserAssertNear(
     'А4: машинное время = гравировка + накладное + рез'
 );
 
-// Рамка гравируется вместе с текстом одним растром → гравируемая зона = вся площадь.
+// Рамка: наценка на время растра (frame.engrave_markup_percent, seed 45 %).
 $noFrame = $laser->calculate([
     'material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium',
     'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => false,
@@ -64,13 +64,22 @@ laserAssert(
     (float)$frame['admin']['dimensions']['machine_minutes'] > (float)$noFrame['admin']['dimensions']['machine_minutes'],
     'Рамка не увеличила машинное время'
 );
-laserAssertNear((float)$frame['admin']['dimensions']['engrave_area_cm2'], (float)$frame['admin']['dimensions']['area_cm2'], 'Рамка: гравируемая зона = площадь изделия');
+laserAssertNear((float)$frame['admin']['dimensions']['engrave_minutes'], (float)$noFrame['admin']['dimensions']['engrave_minutes'] * 1.45, 'Рамка: +45 % ко времени растра');
+laserAssertNear((float)$frame['admin']['dimensions']['engrave_area_cm2'], (float)$noFrame['admin']['dimensions']['engrave_area_cm2'], 'Рамка не меняет площадь гравировки');
+laserAssertNear((float)$frame['admin']['per_piece']['material'], (float)$noFrame['admin']['per_piece']['material'], 'Рамка не меняет материал');
+laserAssert((float)$noFrame['selling_price'] === 1850.0 && (float)$frame['selling_price'] === 2400.0, 'А4: 1850 без рамки, 2400 с рамкой');
 laserAssertNear((float)$frame['admin']['dimensions']['cut_minutes'], (float)$noFrame['admin']['dimensions']['cut_minutes'], 'Рамка не меняет рез контура');
 $badgeFrame = $laser->calculate([
     'material_id' => 'plastic_silver', 'regime_id' => 'fine', 'fill_id' => 'light',
     'width_mm' => 70, 'height_mm' => 30, 'quantity' => 1, 'frame' => true,
 ], true);
-laserAssertNear((float)$badgeFrame['admin']['dimensions']['engrave_minutes'], 21.0 / 3.0, 'Бейдж с рамкой: растр всей площади');
+laserAssertNear((float)$badgeFrame['admin']['dimensions']['engrave_minutes'], 21.0 * 0.3 / 3.0 * 1.45, 'Бейдж с рамкой: растр × 1,45');
+$noMarkup = $config; $noMarkup['frame']['engrave_markup_percent'] = 0;
+$zero = (new LaserCalculator($noMarkup))->calculate(['material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium', 'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => true], true);
+laserAssertNear((float)$zero['admin']['dimensions']['engrave_minutes'], (float)$noFrame['admin']['dimensions']['engrave_minutes'], 'Наценка 0 %: рамка не меняет растр');
+$legacy = $config; unset($legacy['frame']['engrave_markup_percent']);
+$old = (new LaserCalculator($legacy))->calculate(['material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium', 'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => true], true);
+laserAssertNear((float)$old['admin']['dimensions']['engrave_minutes'], (float)$frame['admin']['dimensions']['engrave_minutes'], 'Прайс без ключа: наценка рамки 45 %');
 
 // Тираж: цена за штуку стабильна, итог = штука × тираж (округление сверху).
 $run = $laser->calculate([

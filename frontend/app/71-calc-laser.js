@@ -97,7 +97,7 @@
       if (diff > 0) salesRows.push(['Добор до минимума заказа', '', diff]);
     }
     salesRows.push(['Округление', '', pr.rounding], ['Налог', '', pr.tax]);
-    const engraveNote = s.frame ? 'гравировка с рамкой (вся площадь)' : 'гравировка';
+    const engraveNote = s.frame ? `гравировка с рамкой (+${formatMoney(dim.frame_markup_percent)} %)` : 'гравировка';
     model.notes = [`Машинное время ${formatMoney(dim.machine_minutes)} мин: ${engraveNote} ${formatMoney(dim.engrave_minutes)} + накладное ${formatMoney(dim.overhead_minutes)} + рез контура ${formatMoney(dim.cut_minutes)}; с руками ${formatMoney(dim.full_minutes)} мин.`];
     model.admin = {
       kpis: [
