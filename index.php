@@ -941,6 +941,49 @@ HTML;
                 </div>
             </section>
 
+            <section class="view hidden calc-view" id="view-laser">
+                <div class="page-head">
+                    <div>
+                        <div class="eyebrow">Лазерная гравировка</div>
+                        <h1>Лазерная гравировка</h1>
+                        <p>Таблички, бейджи и шильды. Цена по времени работы станка, материалу и минимальному заказу.</p>
+                    </div>
+                </div>
+
+                <div class="calc-layout">
+                    <div class="calc-main">
+                        <form id="laserCalculatorForm" class="calc-form" novalidate>
+                            <section class="form-panel">
+                                <h2 class="form-section-title">Материал и гравировка</h2>
+                                <div class="form-grid two">
+                                    <label>Материал<select id="laserMaterial" required></select></label>
+                                    <label>Режим качества<select id="laserRegime" required></select></label>
+                                </div>
+                                <div class="form-grid two">
+                                    <label>Уровень заполнения<select id="laserFill" required></select></label>
+                                </div>
+                            </section>
+                            <section class="form-panel">
+                                <h2 class="form-section-title">Размер и тираж</h2>
+                                <div class="form-grid two">
+                                    <label>Ширина, мм<input id="laserWidth" type="number" min="1" step="1" required></label>
+                                    <label>Высота, мм<input id="laserHeight" type="number" min="1" step="1" required></label>
+                                    <label>Количество, шт.<input id="laserQuantity" type="number" min="1" step="1" required></label>
+                                </div>
+                            </section>
+                            <section class="form-panel">
+                                <h2 class="form-section-title">Постобработка</h2>
+                                <div class="option-list compact">
+                                    <label class="check-label option-row simple"><input id="laserFrame" type="checkbox"><span id="laserFrameLabel">Рамка / контур по периметру</span></label>
+                                </div>
+                            </section>
+                        </form>
+                        <div id="laserResult" class="calc-details" aria-live="polite"></div>
+                    </div>
+<?= calcQuoteAside('laser') ?>
+                </div>
+            </section>
+
             <dialog id="proposalDialog" class="proposal-dialog" aria-labelledby="proposalTitle">
                 <div class="proposal-head">
                     <div>

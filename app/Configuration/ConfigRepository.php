@@ -88,9 +88,36 @@ final class ConfigRepository
     {
         $active = $this->activeVersion();
         if (!$active) {
-            return [];
+            return self::withBuiltInModules([]);
         }
-        return $this->document((int)$active['id'], 'module_catalog')['data'];
+        return self::withBuiltInModules($this->document((int)$active['id'], 'module_catalog')['data']);
+    }
+
+    /**
+     * Гарантирует присутствие встроенных модулей (например, лазерной гравировки) в
+     * каталоге, даже если опубликованный документ был создан до их появления. Так
+     * модуль виден в меню на уже установленных сайтах без ручной миграции каталога.
+     */
+    public static function withBuiltInModules(array $catalog): array
+    {
+        $groups = is_array($catalog['groups'] ?? null) ? $catalog['groups'] : [];
+        $hasModule = static function (string $id) use ($groups): bool {
+            foreach ($groups as $group) {
+                foreach ((array)($group['modules'] ?? []) as $module) {
+                    if (is_array($module) && (string)($module['id'] ?? '') === $id) return true;
+                }
+            }
+            return false;
+        };
+        if (!$hasModule('laser')) {
+            $groups[] = [
+                'id' => 'laser',
+                'title' => 'Лазерная гравировка',
+                'modules' => [['id' => 'laser', 'title' => 'Гравировка', 'status' => 'active']],
+            ];
+        }
+        $catalog['groups'] = $groups;
+        return $catalog;
     }
 
     public function publicCopyTemplates(bool $includeInternal = false): array
@@ -193,7 +220,7 @@ final class ConfigRepository
     public static function describeChanges(array $changes, string $empty = '', int $maxLength = 500): string
     {
         if (!$changes) return $empty;
-        $scopes = ['digital' => 'Цифровая печать', 'wideformat' => 'Широкоформатная печать', 'system' => 'Система', 'module_catalog' => 'Модули', 'copy_templates' => 'Шаблоны копирования'];
+        $scopes = ['digital' => 'Цифровая печать', 'wideformat' => 'Широкоформатная печать', 'system' => 'Система', 'module_catalog' => 'Модули', 'copy_templates' => 'Шаблоны копирования', 'laser' => 'Лазерная гравировка'];
         $format = static function (mixed $value): string {
             if ($value === null) return '—';
             if (is_bool($value)) return $value ? 'да' : 'нет';
@@ -309,6 +336,26 @@ final class ConfigRepository
                 }
             }
         }
+        // Лазерная гравировка — собственное производство (без поставщика): гарантируем
+        // клиентский шаблон, чтобы копирование работало и на установках без него в прайсе.
+        $laser = is_array($data['modules']['laser'] ?? null) ? $data['modules']['laser'] : null;
+        $laserHasClient = $laser && array_filter(
+            is_array($laser['templates'] ?? null) ? $laser['templates'] : [],
+            static fn($t): bool => is_array($t) && (($t['purpose'] ?? 'client') !== 'supplier')
+        );
+        if (!$laserHasClient) {
+            $templates = ($laser && is_array($laser['templates'] ?? null)) ? array_values(array_filter($laser['templates'], 'is_array')) : [];
+            array_unshift($templates, [
+                'id' => 'client', 'name' => 'Для клиента', 'purpose' => 'client', 'enabled' => true, 'show_in_calculator' => true,
+                'template' => "{title}\nМатериал: {material}\nРазмер: {size}\nЗаполнение: {fill}\nТираж: {quantity}\n{frame}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+            ]);
+            $data['modules']['laser'] = [
+                'title' => (string)($laser['title'] ?? 'Лазерная гравировка'),
+                'default' => 'client',
+                'templates' => $templates,
+            ];
+        }
+
         foreach ($data['modules'] as $moduleId => &$module) {
             if (!is_array($module)) {
                 $module = [];

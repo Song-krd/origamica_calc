@@ -15,7 +15,8 @@
     wideformat: 'Широкоформатная печать',
     system: 'Системные настройки',
     module_catalog: 'Каталог модулей',
-    copy_templates: 'Шаблоны копирования'
+    copy_templates: 'Шаблоны копирования',
+    laser: 'Лазерная гравировка'
   };
 
   const CONFIG_LABELS = {
@@ -442,6 +443,7 @@
     banner: '<rect x="2" y="6" width="20" height="11" rx="2"/><path d="M6 17v4M18 17v4"/><circle cx="5" cy="9" r=".5"/><circle cx="19" cy="9" r=".5"/>',
     other: '<path d="m12 3 9 9-9 9-9-9z"/>',
     stickers: '<path d="M15 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h7l8-8V6a3 3 0 0 0-3-3z"/><path d="M13 21v-5a3 3 0 0 1 3-3h5"/>',
+    laser: '<path d="M12 2v6"/><path d="M8 8h8l2 5H6z"/><path d="M12 13v3"/><path d="M5 20h14"/><path d="M9 20l1-4M15 20l-1-4"/>',
     config: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
     versions: '<path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
     backups: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
@@ -539,18 +541,23 @@
       state.stickerMeta = null;
       loadStickerMeta(true);
     }
+    if (state.currentView === 'laser') {
+      state.laserMeta = null;
+      loadLaserMeta(true);
+    }
     renderHomeDashboard();
     renderProposal();
   }
 
   // Recent navigation only. No prices, parameters or client details are persisted.
   const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
-  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers'];
+  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser'];
   const HOME_DESCRIPTIONS = {
     sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
     brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
     film:'Печать на плёнке', banner:'Баннерная продукция',
-    other:'Другие широкоформатные изделия', stickers:'Наклейки и стикеры'
+    other:'Другие широкоформатные изделия', stickers:'Наклейки и стикеры',
+    laser:'Таблички, бейджи и шильды'
   };
   function homeCatalog() {
     const groups = state.modules?.groups || [];
@@ -603,13 +610,14 @@
     if (id === 'banner') return openBannerCalculator();
     if (id === 'other') return openOtherCalculator();
     if (id === 'stickers') return openStickerCalculator();
+    if (id === 'laser') return openLaserCalculator();
   }
 
   function renderModules(catalog) {
     const root = $('#sidebarModules');
     if (!root) return;
     const groups = catalog?.groups || [];
-    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers']);
+    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser']);
     root.innerHTML = groups.map(group => {
       const modules = (group.modules || []).filter(m => supported.has(m.id));
       if (!modules.length) return '';
@@ -626,7 +634,7 @@
   }
 
   function updateSidebarActiveModule() {
-    const map = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers' };
+    const map = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers', laser:'laser' };
     const active = map[state.currentView] || '';
     $$('.sidebar-module-item').forEach(b => b.classList.toggle('active', b.dataset.openModule === active));
   }
@@ -2338,7 +2346,8 @@
     try {
       if (!scope || forceScope && !$('#configScope')?.options.length) {
         const probe = await api('config.document', { query:`version_id=${versionId}&scope=system` });
-        const ordered = [...probe.scopes].sort((a,b) => ['digital','wideformat','copy_templates','system','module_catalog'].indexOf(a.scope) - ['digital','wideformat','copy_templates','system','module_catalog'].indexOf(b.scope));
+        const scopeOrder = ['digital','wideformat','laser','copy_templates','system','module_catalog'];
+        const ordered = [...probe.scopes].sort((a,b) => scopeOrder.indexOf(a.scope) - scopeOrder.indexOf(b.scope));
         $('#configScope').innerHTML = ordered.map(s => `<option value="${escapeHtml(s.scope)}">${escapeHtml(configScopeLabel(s.scope))}</option>`).join('');
         scope = ordered.some(s => s.scope === 'digital') ? 'digital' : ordered[0]?.scope || '';
         $('#configScope').value = scope;
@@ -2862,7 +2871,7 @@
   //            costTotal: [подпись, пояснение, сумма], sales: [[…]], salesTotal: [подпись, пояснение, сумма],
   //            extra: [{ title, html }], markup: { label, value, def, min, max, step } }
   // }
-  const QUOTE_MODULES = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers' };
+  const QUOTE_MODULES = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers', laser:'laser' };
   const QUOTE_STATUS = { idle:'Заполните параметры заказа', busy:'Пересчитываем…', ok:'Расчёт актуален' };
 
   // Начальное состояние калькуляторов цифровой печати — пустое: у обязательных списков
@@ -2995,6 +3004,7 @@
     banner:   { module:'banner',   dom:'banner',   key:'banner',   calculate:s => calculateBanner(s), collect:() => collectBannerParams(),   render:r => renderBannerResult(r) },
     other:    { module:'other',    dom:'other',    key:'other',    calculate:s => calculateOther(s), collect:() => collectOtherParams(),    render:r => renderOtherResult(r) },
     stickers: { module:'stickers', dom:'stickers', key:'sticker',  calculate:s => calculateStickers(s), collect:() => collectStickerParams(),  render:r => renderStickerResult(r), before:() => updateStickerLayoutPreview() },
+    laser:    { module:'laser',    dom:'laser',    key:'laser',    calculate:s => calculateLaser(s), collect:() => collectLaserParams(),    render:r => renderLaserResult(r) },
   };
 
   async function runCalculation(calc, showErrors = true) {
@@ -5597,6 +5607,126 @@
   }
 
   function renderProposalHeadOnly() { $('#proposalSub').textContent = 'Черновик не сохранён в историю.'; }
+  // Лазерная гравировка: собственное производство. Цена строится по времени у станка
+  // (площадь × заполнение / производительность режима + рез + руки), не как наценка на
+  // закупку. Форма и блок результата — те же общие компоненты, что у остальных модулей.
+  async function openLaserCalculator() {
+    showView('laser');
+    if (!state.laserMeta) await loadLaserMeta(false);
+  }
+
+  async function loadLaserMeta(preserve = false) {
+    const previous = preserve && state.laserMeta ? collectLaserParams() : null;
+    if (!preserve) setQuoteStatus('laser', 'busy', 'Загружаем настройки…');
+    try {
+      const data = await api('calculator.meta', { query:'module=laser' });
+      state.laserMeta = data.meta;
+      renderLaserMeta(data.meta, previous);
+      window.setTimeout(() => scheduleLaserRecalc(), 0);
+      if (state.laserHasCalculated && preserve) await calculateLaser(false);
+    } catch (e) {
+      setQuoteStatus('laser', 'error', `Не удалось загрузить настройки: ${e.message}`);
+    }
+  }
+
+  function renderLaserMeta(meta, previous = null) {
+    const d = meta.defaults || {}, limits = meta.limits || {};
+    fillFilmSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
+    fillFilmSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
+    fillFilmSelect('#laserFill', meta.fill_levels || [], previous?.fill_id || '', EMPTY_CHOICE);
+    const w = $('#laserWidth'), h = $('#laserHeight'), q = $('#laserQuantity');
+    if (w) { w.min = limits.min_width_mm ?? 1; w.max = limits.max_width_mm ?? 2000; w.value = String(previous?.width_mm ?? d.width_mm ?? 70); }
+    if (h) { h.min = limits.min_height_mm ?? 1; h.max = limits.max_height_mm ?? 2000; h.value = String(previous?.height_mm ?? d.height_mm ?? 30); }
+    if (q) { q.max = limits.max_quantity ?? 100000; q.value = String(previous?.quantity ?? d.quantity ?? 1); }
+    const frame = $('#laserFrame'); if (frame) frame.checked = !!previous?.frame;
+    const frameLabel = $('#laserFrameLabel'); if (frameLabel && meta.frame_label) frameLabel.textContent = meta.frame_label;
+  }
+
+  function collectLaserParams() {
+    return {
+      material_id: $('#laserMaterial')?.value || '',
+      regime_id: $('#laserRegime')?.value || '',
+      fill_id: $('#laserFill')?.value || '',
+      width_mm: Number($('#laserWidth')?.value || 0),
+      height_mm: Number($('#laserHeight')?.value || 0),
+      quantity: Number($('#laserQuantity')?.value || 0),
+      frame: !!$('#laserFrame')?.checked,
+    };
+  }
+
+  function laserMissing(p) {
+    return !p.material_id || !p.regime_id || !p.fill_id || !(p.width_mm > 0) || !(p.height_mm > 0) || !(p.quantity > 0);
+  }
+
+  function scheduleLaserRecalc() { scheduleCalculation(CALCULATORS.laser); }
+
+  async function calculateLaser(showErrors = true) { return runCalculation(CALCULATORS.laser, showErrors); }
+
+  function laserCopyContext(result) {
+    const s = result.selection || {};
+    return {
+      title: 'Лазерная гравировка',
+      material: s.material || '',
+      size: (s.width_mm && s.height_mm) ? `${formatInt(s.width_mm)}×${formatInt(s.height_mm)} мм` : '',
+      fill: s.fill || '',
+      regime: s.regime || '',
+      quantity: s.quantity ? `${formatInt(s.quantity)} шт.` : '',
+      frame: s.frame ? 'С рамкой / контуром' : '',
+      total: `${formatMoney(result.selling_price)} ₽`,
+      unit_price: `${formatMoney(result.price_per_piece)} ₽`,
+    };
+  }
+
+  function laserModel(result) {
+    const s = result.selection || {};
+    const model = {
+      total: result.selling_price,
+      unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
+      params: [
+        ['Материал', s.material],
+        ['Размер', (s.width_mm && s.height_mm) ? `${formatInt(s.width_mm)} × ${formatInt(s.height_mm)} мм` : ''],
+        ['Заполнение', s.fill],
+        ['Режим', s.regime],
+        ['Рамка / контур', s.frame ? 'да' : 'нет'],
+        ['Тираж', s.quantity ? `${formatInt(s.quantity)} шт.` : ''],
+      ],
+      copy: laserCopyContext,
+    };
+    if (!result.admin) return model;
+    const a = result.admin || {}, dim = a.dimensions || {}, cost = a.cost || {}, pr = a.pricing || {};
+    const qty = s.quantity || 0;
+    const hourly = pr.hourly_rate || 0;
+    const salesRows = [
+      ['Материал', '', pr.material],
+      ['База (приладка, минимум)', '', pr.base_fee],
+      ['Время работы', `${formatMoney(dim.full_minutes)} мин × ${formatMoney(hourly)} ₽/час × ${formatInt(qty)}`, pr.time_amount],
+    ];
+    if (pr.min_order_applied) {
+      const diff = Number(pr.raw_selling_price || 0) - (Number(pr.material || 0) + Number(pr.base_fee || 0) + Number(pr.time_amount || 0));
+      if (diff > 0) salesRows.push(['Добор до минимума заказа', '', diff]);
+    }
+    salesRows.push(['Округление', '', pr.rounding], ['Налог', '', pr.tax]);
+    model.notes = [`Время: гравировка + накладное ${formatMoney(dim.machine_minutes)} мин, с руками ${formatMoney(dim.full_minutes)} мин.`];
+    model.admin = {
+      kpis: [
+        ['Себестоимость', cost.total, unitCostText(cost.total, qty)],
+        ['Оплата времени и прибыль', pr.labour_profit, `ставка ${formatMoney(hourly)} ₽/час`],
+        ['Налог', pr.tax, percentText(pr.tax_rate_percentage)],
+      ],
+      costs: [{ title: 'Материал и станок', rows: [
+        ['Материал', `${formatMoney(dim.area_cm2)} см² заготовки (с отходом)`, cost.material],
+        ['Машинное время', `${formatMoney(dim.machine_minutes)} мин × станко-час`, cost.machine],
+      ] }],
+      costTotal: ['Итого себестоимость', `гравируемая зона ${formatMoney(dim.engrave_area_cm2)} см²`, cost.total],
+      sales: salesRows,
+      salesTotal: ['Цена реализации', '', pr.selling_price],
+    };
+    return model;
+  }
+
+  function renderLaserResult(result) {
+    renderCalcResult(CALCULATORS.laser, result, laserModel(result));
+  }
   function clearAdminOverrides() {
     state.sheetMarkupOverride = null;
     state.notepadMarkupOverride = null;
@@ -5712,7 +5842,7 @@
       notepad: scheduleNotepadRecalc, brochure: scheduleBrochureRecalc,
       calendar: scheduleCalendarRecalc, film: scheduleFilmRecalc,
       banner: scheduleBannerRecalc, other: scheduleOtherRecalc,
-      stickers: scheduleStickerRecalc,
+      stickers: scheduleStickerRecalc, laser: scheduleLaserRecalc,
     };
     Object.entries(autoSchedulers).forEach(([id, schedule]) => {
       const form = document.getElementById(id + 'CalculatorForm');
@@ -5778,6 +5908,10 @@
     $('#stickersMode')?.addEventListener('change', scheduleStickerRecalc);
     ['#stickersArea','#stickersRequiredQuantity','#stickersWidth','#stickersHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleStickerRecalc));
     ['#stickersExtraLamination','#stickersLakFolga'].forEach(sel => $(sel)?.addEventListener('change', scheduleStickerRecalc));
+    $('#laserCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateLaser(true); });
+    ['#laserMaterial','#laserRegime','#laserFill'].forEach(sel => $(sel)?.addEventListener('change', scheduleLaserRecalc));
+    ['#laserWidth','#laserHeight','#laserQuantity'].forEach(sel => $(sel)?.addEventListener('input', scheduleLaserRecalc));
+    $('#laserFrame')?.addEventListener('change', scheduleLaserRecalc);
     [
       '#calendarQuarterlyHeaderPaper','#calendarQuarterlyHeaderPrint','#calendarQuarterlyHeaderLamination','#calendarQuarterlyBlockStock','#calendarQuarterlyBlockPricingMode','#calendarQuarterlyBlockPaper','#calendarQuarterlyBlockBackground','#calendarQuarterlyHanger',
       '#calendarMini3HeaderPaper','#calendarMini3HeaderPrint','#calendarMini3HeaderLamination','#calendarMini3BackingPaper','#calendarMini3BackingPrint','#calendarMini3BackingLamination','#calendarMini3BlockStock','#calendarMini3BlockPricingMode','#calendarMini3BlockPaper','#calendarMini3Cursor',

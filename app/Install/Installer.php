@@ -154,7 +154,7 @@ final class Installer
 
             $documents = $prefix . 'config_documents';
             $stmt = $pdo->prepare("INSERT INTO `{$documents}` (`version_id`,`scope`,`data_json`,`checksum`,`updated_at`) VALUES (?,?,?,?,NOW())");
-            foreach (ConfigTransfer::SCOPES as $scope) {
+            foreach (array_merge(ConfigTransfer::SCOPES, ConfigTransfer::OPTIONAL_SCOPES) as $scope) {
                 $path = $root . '/database/seeds/' . $scope . '.json';
                 $json = $import[$scope] ?? file_get_contents($path);
                 if ($json === false) {
@@ -171,7 +171,7 @@ final class Installer
 
             $migrations = $prefix . 'app_migrations';
             $stmt = $pdo->prepare("INSERT INTO `{$migrations}` (`migration`,`applied_at`) VALUES (?,NOW())");
-            foreach (['0001_initial', '0002_admin_remember_tokens', '0003_copy_templates', '0004_private_access_branding', '0005_history_login_throttle', '0006_history_comments_proposals'] as $migration) {
+            foreach (['0001_initial', '0002_admin_remember_tokens', '0003_copy_templates', '0004_private_access_branding', '0005_history_login_throttle', '0006_history_comments_proposals', '0007_laser_pricing'] as $migration) {
                 $stmt->execute([$migration]);
             }
 

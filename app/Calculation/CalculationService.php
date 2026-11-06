@@ -13,17 +13,26 @@ use CalcV2\Calculation\Wideformat\FilmCalculator;
 use CalcV2\Calculation\Wideformat\BannerCalculator;
 use CalcV2\Calculation\Wideformat\OtherCalculator;
 use CalcV2\Calculation\Wideformat\StickerCalculator;
+use CalcV2\Calculation\Laser\LaserConfig;
+use CalcV2\Calculation\Laser\LaserCalculator;
 use RuntimeException;
 
 final class CalculationService
 {
     private DigitalConfig $digital;
     private WideformatConfig $wideformat;
+    private ?LaserConfig $laserConfig = null;
 
     public function __construct(?DigitalConfig $digital = null, ?WideformatConfig $wideformat = null)
     {
         $this->digital = $digital ?? new DigitalConfig();
         $this->wideformat = $wideformat ?? new WideformatConfig();
+    }
+
+    /** Прайс гравировки читается лениво: отдельный документ со встроенным резервом. */
+    private function laser(): LaserConfig
+    {
+        return $this->laserConfig ??= new LaserConfig();
     }
 
     /** @return array<string,mixed> */
@@ -54,6 +63,9 @@ final class CalculationService
             'stickers' => (new StickerCalculator($this->wideformat->all()))->meta($isAdmin) + [
                 'config_version' => $this->wideformat->versionNo(),
             ],
+            'laser' => (new LaserCalculator($this->laser()->all()))->meta($isAdmin) + [
+                'config_version' => $this->laser()->versionNo(),
+            ],
             default => throw new RuntimeException('Модуль ещё не перенесён в V2.'),
         };
     }
@@ -61,6 +73,7 @@ final class CalculationService
     /** Number of the published price edition a module calculates with right now. */
     public function configVersion(string $module): int
     {
+        if ($module === 'laser') return $this->laser()->versionNo();
         return in_array($module, ['film','banner','other','stickers'], true) ? $this->wideformat->versionNo() : $this->digital->versionNo();
     }
 
@@ -76,9 +89,10 @@ final class CalculationService
             'banner' => (new BannerCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
             'other' => (new OtherCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
             'stickers' => (new StickerCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
+            'laser' => (new LaserCalculator($this->laser()->all()))->calculate($input, $isAdmin),
             default => throw new RuntimeException('Модуль ещё не перенесён в V2.'),
         };
-        $result['config_version'] = in_array($module, ['film','banner','other','stickers'], true) ? $this->wideformat->versionNo() : $this->digital->versionNo();
+        $result['config_version'] = $this->configVersion($module);
         return $result;
     }
 }

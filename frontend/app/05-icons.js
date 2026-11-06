@@ -11,6 +11,7 @@
     banner: '<rect x="2" y="6" width="20" height="11" rx="2"/><path d="M6 17v4M18 17v4"/><circle cx="5" cy="9" r=".5"/><circle cx="19" cy="9" r=".5"/>',
     other: '<path d="m12 3 9 9-9 9-9-9z"/>',
     stickers: '<path d="M15 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h7l8-8V6a3 3 0 0 0-3-3z"/><path d="M13 21v-5a3 3 0 0 1 3-3h5"/>',
+    laser: '<path d="M12 2v6"/><path d="M8 8h8l2 5H6z"/><path d="M12 13v3"/><path d="M5 20h14"/><path d="M9 20l1-4M15 20l-1-4"/>',
     config: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
     versions: '<path d="M6 3v12"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
     backups: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',

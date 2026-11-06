@@ -61,6 +61,17 @@
           "status": "legacy"
         }
       ]
+    },
+    {
+      "id": "laser",
+      "title": "Лазерная гравировка",
+      "modules": [
+        {
+          "id": "laser",
+          "title": "Гравировка",
+          "status": "active"
+        }
+      ]
     }
   ],
   "source_hashes": {

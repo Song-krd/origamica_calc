@@ -91,7 +91,8 @@
     try {
       if (!scope || forceScope && !$('#configScope')?.options.length) {
         const probe = await api('config.document', { query:`version_id=${versionId}&scope=system` });
-        const ordered = [...probe.scopes].sort((a,b) => ['digital','wideformat','copy_templates','system','module_catalog'].indexOf(a.scope) - ['digital','wideformat','copy_templates','system','module_catalog'].indexOf(b.scope));
+        const scopeOrder = ['digital','wideformat','laser','copy_templates','system','module_catalog'];
+        const ordered = [...probe.scopes].sort((a,b) => scopeOrder.indexOf(a.scope) - scopeOrder.indexOf(b.scope));
         $('#configScope').innerHTML = ordered.map(s => `<option value="${escapeHtml(s.scope)}">${escapeHtml(configScopeLabel(s.scope))}</option>`).join('');
         scope = ordered.some(s => s.scope === 'digital') ? 'digital' : ordered[0]?.scope || '';
         $('#configScope').value = scope;

@@ -312,6 +312,28 @@
         }
       ],
       "supplier_default": "supplier"
+    },
+    "laser": {
+      "title": "Лазерная гравировка",
+      "default": "client",
+      "templates": [
+        {
+          "id": "client",
+          "name": "Для клиента",
+          "enabled": true,
+          "template": "{title}\nМатериал: {material}\nРазмер: {size}\nЗаполнение: {fill}\nТираж: {quantity}\n{frame}\n\nСтоимость: {total}\nЦена за шт.: {unit_price}",
+          "purpose": "client",
+          "show_in_calculator": true
+        },
+        {
+          "id": "short",
+          "name": "Краткий",
+          "enabled": true,
+          "template": "{title}: {size}, {quantity}\nСтоимость: {total}",
+          "purpose": "client",
+          "show_in_calculator": true
+        }
+      ]
     }
   }
 }

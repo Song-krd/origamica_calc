@@ -113,7 +113,7 @@
       notepad: scheduleNotepadRecalc, brochure: scheduleBrochureRecalc,
       calendar: scheduleCalendarRecalc, film: scheduleFilmRecalc,
       banner: scheduleBannerRecalc, other: scheduleOtherRecalc,
-      stickers: scheduleStickerRecalc,
+      stickers: scheduleStickerRecalc, laser: scheduleLaserRecalc,
     };
     Object.entries(autoSchedulers).forEach(([id, schedule]) => {
       const form = document.getElementById(id + 'CalculatorForm');
@@ -179,6 +179,10 @@
     $('#stickersMode')?.addEventListener('change', scheduleStickerRecalc);
     ['#stickersArea','#stickersRequiredQuantity','#stickersWidth','#stickersHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleStickerRecalc));
     ['#stickersExtraLamination','#stickersLakFolga'].forEach(sel => $(sel)?.addEventListener('change', scheduleStickerRecalc));
+    $('#laserCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateLaser(true); });
+    ['#laserMaterial','#laserRegime','#laserFill'].forEach(sel => $(sel)?.addEventListener('change', scheduleLaserRecalc));
+    ['#laserWidth','#laserHeight','#laserQuantity'].forEach(sel => $(sel)?.addEventListener('input', scheduleLaserRecalc));
+    $('#laserFrame')?.addEventListener('change', scheduleLaserRecalc);
     [
       '#calendarQuarterlyHeaderPaper','#calendarQuarterlyHeaderPrint','#calendarQuarterlyHeaderLamination','#calendarQuarterlyBlockStock','#calendarQuarterlyBlockPricingMode','#calendarQuarterlyBlockPaper','#calendarQuarterlyBlockBackground','#calendarQuarterlyHanger',
       '#calendarMini3HeaderPaper','#calendarMini3HeaderPrint','#calendarMini3HeaderLamination','#calendarMini3BackingPaper','#calendarMini3BackingPrint','#calendarMini3BackingLamination','#calendarMini3BlockStock','#calendarMini3BlockPricingMode','#calendarMini3BlockPaper','#calendarMini3Cursor',

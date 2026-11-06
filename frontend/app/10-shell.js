@@ -67,18 +67,23 @@
       state.stickerMeta = null;
       loadStickerMeta(true);
     }
+    if (state.currentView === 'laser') {
+      state.laserMeta = null;
+      loadLaserMeta(true);
+    }
     renderHomeDashboard();
     renderProposal();
   }
 
   // Recent navigation only. No prices, parameters or client details are persisted.
   const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
-  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers'];
+  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser'];
   const HOME_DESCRIPTIONS = {
     sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
     brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
     film:'Печать на плёнке', banner:'Баннерная продукция',
-    other:'Другие широкоформатные изделия', stickers:'Наклейки и стикеры'
+    other:'Другие широкоформатные изделия', stickers:'Наклейки и стикеры',
+    laser:'Таблички, бейджи и шильды'
   };
   function homeCatalog() {
     const groups = state.modules?.groups || [];
@@ -131,13 +136,14 @@
     if (id === 'banner') return openBannerCalculator();
     if (id === 'other') return openOtherCalculator();
     if (id === 'stickers') return openStickerCalculator();
+    if (id === 'laser') return openLaserCalculator();
   }
 
   function renderModules(catalog) {
     const root = $('#sidebarModules');
     if (!root) return;
     const groups = catalog?.groups || [];
-    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers']);
+    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser']);
     root.innerHTML = groups.map(group => {
       const modules = (group.modules || []).filter(m => supported.has(m.id));
       if (!modules.length) return '';
@@ -154,7 +160,7 @@
   }
 
   function updateSidebarActiveModule() {
-    const map = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers' };
+    const map = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers', laser:'laser' };
     const active = map[state.currentView] || '';
     $$('.sidebar-module-item').forEach(b => b.classList.toggle('active', b.dataset.openModule === active));
   }

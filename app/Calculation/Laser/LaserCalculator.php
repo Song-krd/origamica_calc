@@ -1,0 +1,258 @@
+<?php
+declare(strict_types=1);
+
+namespace CalcV2\Calculation\Laser;
+
+use RuntimeException;
+
+/**
+ * Лазерная гравировка табличек, бейджей и шильдов (собственное производство).
+ *
+ * Цена строится не как наценка на закупку, а по времени работы у станка:
+ *   время(мин) = площадь × заполнение / производительность(режим)
+ *              + накладное на задание + (рамка? периметр/скорость реза) + руки
+ *   цена/шт    = материал + база + время(ч) × ставка ₽/час,  не ниже минималки заказа
+ * Себестоимость из кармана = материал + машинное время × станко-час; налог
+ * вычитается из выручки. Данные себестоимости и ставок доступны только администратору.
+ */
+final class LaserCalculator
+{
+    /** @var array<string,mixed> */
+    private array $config;
+
+    /** @param array<string,mixed> $config */
+    public function __construct(array $config)
+    {
+        $this->config = $config;
+    }
+
+    /** @return array<string,mixed> */
+    private function calc(): array
+    {
+        return is_array($this->config['calculation'] ?? null) ? $this->config['calculation'] : [];
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function materials(): array
+    {
+        return array_values(array_filter((array)($this->config['materials'] ?? []), 'is_array'));
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function fillLevels(): array
+    {
+        return array_values(array_filter((array)($this->config['fill_levels'] ?? []), 'is_array'));
+    }
+
+    /** @return array<int,array<string,mixed>> */
+    private function regimes(): array
+    {
+        return array_values(array_filter((array)($this->config['regimes'] ?? []), 'is_array'));
+    }
+
+    /** @param array<int,array<string,mixed>> $rows */
+    private function find(array $rows, string $id): ?array
+    {
+        foreach ($rows as $row) {
+            if ((string)($row['id'] ?? '') === $id && $id !== '') return $row;
+        }
+        return null;
+    }
+
+    /** @return array<string,mixed> */
+    public function meta(bool $isAdmin = false): array
+    {
+        $calc = $this->calc();
+        $materials = array_map(static fn(array $m): array => [
+            'id' => (string)($m['id'] ?? ''),
+            'label' => (string)($m['label'] ?? ($m['id'] ?? '')),
+            'group' => (string)($m['group'] ?? 'Материал'),
+        ], $this->materials());
+        $fill = array_map(static fn(array $f): array => [
+            'id' => (string)($f['id'] ?? ''),
+            'label' => (string)($f['label'] ?? ($f['id'] ?? '')),
+        ], $this->fillLevels());
+        $regimes = array_map(static fn(array $r): array => [
+            'id' => (string)($r['id'] ?? ''),
+            'label' => (string)($r['label'] ?? ($r['id'] ?? '')),
+        ], $this->regimes());
+
+        return [
+            'module' => 'laser',
+            'title' => 'Лазерная гравировка',
+            'materials' => $materials,
+            'fill_levels' => $fill,
+            'regimes' => $regimes,
+            'frame_label' => (string)(($this->config['frame']['label'] ?? null) ?? 'Рамка / контур по периметру'),
+            'defaults' => [
+                'width_mm' => (float)($calc['default_width_mm'] ?? 70),
+                'height_mm' => (float)($calc['default_height_mm'] ?? 30),
+                'quantity' => (int)($calc['default_quantity'] ?? 1),
+            ],
+            'limits' => [
+                'min_width_mm' => (float)($calc['min_width_mm'] ?? 1),
+                'min_height_mm' => (float)($calc['min_height_mm'] ?? 1),
+                'max_width_mm' => (float)($calc['max_width_mm'] ?? 2000),
+                'max_height_mm' => (float)($calc['max_height_mm'] ?? 2000),
+                'max_quantity' => (int)($calc['max_quantity'] ?? 100000),
+            ],
+            'rounding_step' => (float)($calc['selling_round_step'] ?? 50),
+        ];
+    }
+
+    /** @param array<string,mixed> $input @return array<string,mixed> */
+    public function calculate(array $input, bool $isAdmin = false): array
+    {
+        $n = $this->normalize($input);
+        $calc = $this->calc();
+        $material = $n['material'];
+        $regime = $n['regime'];
+        $fill = $n['fill'];
+
+        $areaCm2 = ($n['widthMm'] / 10.0) * ($n['heightMm'] / 10.0);
+        $perimeterCm = 2.0 * ($n['widthMm'] + $n['heightMm']) / 10.0;
+
+        // Материал: цена листа → ₽/см², с учётом отхода.
+        $sheetArea = max(0.0, (float)($material['sheet_width_mm'] ?? 0) / 10.0 * (float)($material['sheet_height_mm'] ?? 0) / 10.0);
+        $pricePerCm2 = $sheetArea > 0 ? (float)($material['sheet_price'] ?? 0) / $sheetArea : 0.0;
+        $wasteFactor = max(0.0, min(0.95, (float)($calc['waste_percent'] ?? 0) / 100));
+        $materialPerPiece = $areaCm2 * $pricePerCm2 / (1 - $wasteFactor);
+
+        // Машинное время: заливка гравируемой зоны + накладное + рез контура.
+        $rate = max(0.001, (float)($regime['rate_cm2_min'] ?? 0));
+        $coverage = max(0.0, min(1.0, (float)($fill['coverage'] ?? 0)));
+        $engraveArea = $areaCm2 * $coverage;
+        $overhead = max(0.0, (float)($calc['job_overhead_minutes'] ?? 0));
+        $cutSpeed = max(0.001, (float)($calc['cut_speed_cm_min'] ?? 0));
+        $cutMinutes = $n['frame'] ? $perimeterCm / $cutSpeed : 0.0;
+        $machineMinutes = $engraveArea / $rate + $overhead + $cutMinutes;
+        $handling = max(0.0, (float)($calc['handling_minutes'] ?? 0));
+        $fullMinutes = $machineMinutes + $handling;
+
+        $hourlyRate = max(0.0, (float)($calc['hourly_rate'] ?? 0));
+        $baseFee = max(0.0, (float)($calc['base_fee'] ?? 0));
+        $machineHourCost = max(0.0, (float)($calc['machine_hour_cost'] ?? 0));
+
+        $timePricePerPiece = $materialPerPiece + $baseFee + $fullMinutes / 60.0 * $hourlyRate;
+        $costPerPiece = $materialPerPiece + $machineMinutes / 60.0 * $machineHourCost;
+
+        $qty = $n['quantity'];
+        $minOrder = max(0.0, (float)($calc['min_order'] ?? 0));
+        $rawSelling = max($minOrder, $timePricePerPiece * $qty);
+        $sellingStep = max(0.0, (float)($calc['selling_round_step'] ?? 0));
+        $selling = $this->roundUp($rawSelling, $sellingStep);
+        $rounding = $selling - $rawSelling;
+        $totalCost = $costPerPiece * $qty;
+        $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
+        $tax = $selling * $taxRate;
+        $labourProfit = $selling - $tax - $totalCost;
+        $unitPrice = $qty > 0 ? $selling / $qty : 0.0;
+
+        $result = [
+            'module' => 'laser',
+            'title' => 'Лазерная гравировка',
+            'selection' => [
+                'material_id' => (string)($material['id'] ?? ''),
+                'material' => (string)($material['label'] ?? ''),
+                'regime_id' => (string)($regime['id'] ?? ''),
+                'regime' => (string)($regime['label'] ?? ''),
+                'fill_id' => (string)($fill['id'] ?? ''),
+                'fill' => (string)($fill['label'] ?? ''),
+                'width_mm' => $n['widthMm'],
+                'height_mm' => $n['heightMm'],
+                'quantity' => $qty,
+                'frame' => $n['frame'],
+            ],
+            'selling_price' => $this->money($selling),
+            'price_per_piece' => $this->money($unitPrice),
+        ];
+
+        if ($isAdmin) {
+            $result['admin'] = [
+                'dimensions' => [
+                    'area_cm2' => $this->round2($areaCm2),
+                    'engrave_area_cm2' => $this->round2($engraveArea),
+                    'perimeter_cm' => $this->round2($perimeterCm),
+                    'machine_minutes' => $this->round2($machineMinutes),
+                    'full_minutes' => $this->round2($fullMinutes),
+                ],
+                'per_piece' => [
+                    'material' => $this->money($materialPerPiece),
+                    'machine_cost' => $this->money($machineMinutes / 60.0 * $machineHourCost),
+                    'time_price' => $this->money($timePricePerPiece),
+                    'cost' => $this->money($costPerPiece),
+                ],
+                'cost' => [
+                    'material' => $this->money($materialPerPiece * $qty),
+                    'machine' => $this->money($machineMinutes / 60.0 * $machineHourCost * $qty),
+                    'total' => $this->money($totalCost),
+                ],
+                'pricing' => [
+                    'material' => $this->money($materialPerPiece * $qty),
+                    'base_fee' => $this->money($baseFee * $qty),
+                    'time_amount' => $this->money($fullMinutes / 60.0 * $hourlyRate * $qty),
+                    'hourly_rate' => $this->money($hourlyRate),
+                    'min_order_applied' => $rawSelling <= $minOrder && $timePricePerPiece * $qty < $minOrder,
+                    'raw_selling_price' => $this->money($rawSelling),
+                    'rounding' => $this->money($rounding),
+                    'selling_price' => $this->money($selling),
+                    'tax_rate_percentage' => $this->percent($taxRate * 100),
+                    'tax' => $this->money($tax),
+                    'labour_profit' => $this->money($labourProfit),
+                    'margin_percentage' => $selling > 0 ? $this->percent(($labourProfit / $selling) * 100) : 0.0,
+                ],
+            ];
+        }
+
+        return $result;
+    }
+
+    /** @param array<string,mixed> $input @return array<string,mixed> */
+    private function normalize(array $input): array
+    {
+        $calc = $this->calc();
+        $materialId = (string)($input['material_id'] ?? '');
+        $material = $this->find($this->materials(), $materialId);
+        if ($material === null) throw new RuntimeException('Не выбран материал.');
+
+        $regimeId = (string)($input['regime_id'] ?? '');
+        $regime = $this->find($this->regimes(), $regimeId);
+        if ($regime === null) throw new RuntimeException('Не выбран режим гравировки.');
+
+        $fillId = (string)($input['fill_id'] ?? '');
+        $fill = $this->find($this->fillLevels(), $fillId);
+        if ($fill === null) throw new RuntimeException('Не выбран уровень заполнения.');
+
+        $width = (float)($input['width_mm'] ?? 0);
+        $height = (float)($input['height_mm'] ?? 0);
+        $qty = (int)($input['quantity'] ?? 0);
+        $minW = (float)($calc['min_width_mm'] ?? 1);
+        $minH = (float)($calc['min_height_mm'] ?? 1);
+        $maxW = (float)($calc['max_width_mm'] ?? 2000);
+        $maxH = (float)($calc['max_height_mm'] ?? 2000);
+        $maxQty = (int)($calc['max_quantity'] ?? 100000);
+        if (!is_finite($width) || $width < $minW || $width > $maxW) throw new RuntimeException('Неверная ширина изделия.');
+        if (!is_finite($height) || $height < $minH || $height > $maxH) throw new RuntimeException('Неверная высота изделия.');
+        if ($qty < 1 || $qty > $maxQty) throw new RuntimeException('Неверное количество.');
+
+        return [
+            'material' => $material,
+            'regime' => $regime,
+            'fill' => $fill,
+            'widthMm' => $width,
+            'heightMm' => $height,
+            'quantity' => $qty,
+            'frame' => !empty($input['frame']),
+        ];
+    }
+
+    private function roundUp(float $value, float $step): float
+    {
+        if ($step <= 0) return round($value, 2);
+        return ceil($value / $step - 1e-9) * $step;
+    }
+
+    private function money(float $value): float { return round($value, 2); }
+    private function round2(float $value): float { return round($value, 2); }
+    private function percent(float $value): float { return round($value, 2); }
+}

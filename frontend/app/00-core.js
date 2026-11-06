@@ -14,7 +14,8 @@
     wideformat: 'Широкоформатная печать',
     system: 'Системные настройки',
     module_catalog: 'Каталог модулей',
-    copy_templates: 'Шаблоны копирования'
+    copy_templates: 'Шаблоны копирования',
+    laser: 'Лазерная гравировка'
   };
 
   const CONFIG_LABELS = {

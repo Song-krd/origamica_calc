@@ -9,6 +9,9 @@ use RuntimeException;
 final class ConfigTransfer
 {
     public const SCOPES = ['digital', 'wideformat', 'system', 'module_catalog', 'copy_templates'];
+    /** Разделы, появившиеся позже базовых пяти. В экспорте присутствуют, но старые
+     *  файлы без них импортируются: отсутствующий раздел переносится из активной версии. */
+    public const OPTIONAL_SCOPES = ['laser'];
     private const FORMAT = 'origamica-config-v1';
 
     public static function export(): array
@@ -85,6 +88,19 @@ final class ConfigTransfer
             self::validateValues($data);
             $changes[] = ['scope' => $scope, 'changed' => $data != $current];
         }
+        foreach (self::OPTIONAL_SCOPES as $scope) {
+            if (!array_key_exists($scope, $documents)) {
+                continue; // Старый файл без раздела: значение активной версии сохранится.
+            }
+            $data = json_decode($documents[$scope], true, 512, JSON_THROW_ON_ERROR);
+            $current = null;
+            try { $current = $this->document((int)$active['id'], $scope)['data']; } catch (\Throwable) {}
+            if (is_array($current)) {
+                self::validateStructure($data, $current, $scope);
+            }
+            self::validateValues($data);
+            $changes[] = ['scope' => $scope, 'changed' => $data != $current];
+        }
         return ['version_id' => (int)$active['id'], 'scopes' => $changes];
     }
 
@@ -145,6 +161,19 @@ final class ConfigTransfer
                 $json = $documents[$scope];
                 $insert->execute([$id,$scope,$json,hash('sha256',$json)]);
             }
+            // Необязательные разделы: берём из файла, иначе переносим из активной версии,
+            // чтобы импорт старого файла не обнулял, например, прайс лазерной гравировки.
+            $read = $pdo->prepare("SELECT data_json FROM `{$docs}` WHERE version_id=? AND scope=? LIMIT 1");
+            foreach (self::OPTIONAL_SCOPES as $scope) {
+                $json = $documents[$scope] ?? null;
+                if ($json === null) {
+                    $read->execute([$active, $scope]);
+                    $existing = $read->fetchColumn();
+                    if ($existing === false) continue;
+                    $json = (string)$existing;
+                }
+                $insert->execute([$id,$scope,$json,hash('sha256',$json)]);
+            }
             $pdo->prepare("UPDATE `{$versions}` SET status='archived' WHERE id=?")->execute([$active]);
             $pdo->commit();
             return ['version_id'=>$id,'version_no'=>$next];
@@ -156,12 +185,18 @@ final class ConfigTransfer
 
     private static function validate(array $documents): void
     {
-        if (array_diff(array_keys($documents), self::SCOPES)) {
+        if (array_diff(array_keys($documents), array_merge(self::SCOPES, self::OPTIONAL_SCOPES))) {
             throw new RuntimeException('Файл содержит неизвестные разделы конфигурации.');
         }
         foreach (self::SCOPES as $scope) {
             if (!is_object($documents[$scope] ?? null) || !get_object_vars($documents[$scope])) {
                 throw new RuntimeException("Отсутствует или повреждён раздел «{$scope}».");
+            }
+        }
+        foreach (self::OPTIONAL_SCOPES as $scope) {
+            // Необязательный раздел либо отсутствует, либо должен быть непустым объектом.
+            if (array_key_exists($scope, $documents) && (!is_object($documents[$scope]) || !get_object_vars($documents[$scope]))) {
+                throw new RuntimeException("Повреждён раздел «{$scope}».");
             }
         }
     }
