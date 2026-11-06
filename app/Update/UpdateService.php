@@ -18,6 +18,9 @@ final class UpdateService
         'storage/installed.lock',
     ];
 
+    private const MAX_ENTRIES = 20000;
+    private const MAX_UNPACKED = 268435456;
+
     public function applyUploaded(array $upload): array
     {
         if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
@@ -306,7 +309,15 @@ final class UpdateService
 
     private function validateZipEntries(ZipArchive $zip): void
     {
+        if ($zip->numFiles > self::MAX_ENTRIES) {
+            throw new RuntimeException('Пакет содержит слишком много файлов.');
+        }
+        $total = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
+            $total += (int)($zip->statIndex($i)['size'] ?? 0);
+            if ($total > self::MAX_UNPACKED) {
+                throw new RuntimeException('Распакованный размер пакета превышает допустимый.');
+            }
             $name = str_replace('\\', '/', (string)$zip->getNameIndex($i));
             if ($name === '' || str_starts_with($name, '/') || preg_match('#(^|/)\.\.(/|$)#', $name)) {
                 throw new RuntimeException('Пакет содержит небезопасный путь: ' . $name);
@@ -317,7 +328,8 @@ final class UpdateService
     private function assertTargetAllowed(string $relative): void
     {
         $relative = ltrim(str_replace('\\', '/', $relative), '/');
-        if (in_array($relative, self::FORBIDDEN_TARGETS, true) || str_starts_with($relative, 'storage/')) {
+        $lower = strtolower($relative);
+        if (in_array($lower, self::FORBIDDEN_TARGETS, true) || str_starts_with($lower, 'storage/')) {
             throw new RuntimeException('Пакет пытается изменить защищённый файл: ' . $relative);
         }
     }
