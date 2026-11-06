@@ -53,7 +53,7 @@
       cleanConfigInput(['PAPER_TYPES',name],{kind:'number'}),
       cleanConfigInput(['PAPER_DETAILS',name,'group'],{kind:'select',options}),
       cleanConfigInput(['PAPER_DETAILS',name,'density'],{kind:'number',nullable:true,min:1}),
-      deleteButton('delete-paper',name,'Удалить бумагу')
+      rowActions(renameButton('rename-paper',name,'Переименовать бумагу'), deleteButton('delete-paper',name,'Удалить бумагу'))
     ]);
     const addGroup = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-paper-group">Добавить группу</button>' : '';
     const addPaper = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-paper">Добавить бумагу</button>' : '';
@@ -212,7 +212,7 @@
     const cards = sortedFormatEntries(formats).map(([name,f]) => {
       const sizeText = f.width && f.height ? `${f.width} × ${f.height} мм` : 'Размер задаётся в калькуляторе';
       const body = `<div class="config-format-layout"><div class="config-clean-grid two">${cleanField('Ширина', ['SERVICES','PRODUCT_FORMATS',name,'width'], {kind:'number',unit:'мм',nullable:true})}${cleanField('Высота', ['SERVICES','PRODUCT_FORMATS',name,'height'], {kind:'number',unit:'мм',nullable:true})}${piecesField(name)}${cleanField('Минимальный тираж', ['SERVICES','PRODUCT_FORMATS',name,'minQuantity'], {kind:'number',unit:'шт.'})}${cleanField('Бумага по умолчанию', ['SERVICES','PRODUCT_FORMATS',name,'defaultPaperType'], {kind:'select',options:[{value:'',label:'— не задана —'},...papers]})}</div><div class="config-choice-section"><div class="config-choice-title">Доступные калькуляторы</div>${cleanMultiChoice(['SERVICES','PRODUCT_FORMATS',name,'modules'], DIGITAL_MODULE_OPTIONS, 'compact inline-list')}</div><div class="config-choice-section config-choice-section-wide"><div class="config-choice-title">Доступная бумага</div>${paperPicker(['SERVICES','PRODUCT_FORMATS',name,'allowedPaperTypes'], 'inline')}</div></div>`;
-      const headAction = deleteButton('delete-format',name,'Удалить формат');
+      const headAction = rowActions(name === 'Кастомный' ? '' : renameButton('rename-format',name,'Переименовать формат'), deleteButton('delete-format',name,'Удалить формат'));
       return `<section class="config-clean-card config-format-card" data-config-search-text="${escapeHtml(name.toLowerCase())}"><div class="config-clean-card-head"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(sizeText)}</p></div>${headAction}</div><div class="config-clean-card-body">${body}</div></section>`;
     }).join('');
     const area = `<div class="config-clean-grid three">${cleanField('Рабочая ширина SRA3', ['PRINTABLE_AREA','width'], {kind:'number',unit:'мм'})}${cleanField('Рабочая высота SRA3', ['PRINTABLE_AREA','height'], {kind:'number',unit:'мм'})}${cleanField('Вылеты', ['PRINTABLE_AREA','bleed'], {kind:'number',unit:'мм'})}</div>`;
@@ -227,7 +227,7 @@
 
   function renderDigitalServices(group, title, subtitle) {
     const items = state.configEditorData?.SERVICES?.[group] || {};
-    const rows = Object.entries(items).map(([name,v]) => `<tr data-config-search-text="${escapeHtml(name.toLowerCase())}"><td class="config-service-name"><strong>${escapeHtml(name)}</strong></td><td class="config-service-price">${cleanConfigInput(['SERVICES',group,name,'price'],{kind:'number',unit:'₽'})}</td><td class="config-service-type">${serviceTypeSelect(['SERVICES',group,name,'type'])}</td><td class="config-service-unit">${cleanConfigInput(['SERVICES',group,name,'unit'])}</td><td class="config-service-modules-cell"><div class="config-service-modules">${cleanMultiChoice(['SERVICES',group,name,'modules'], DIGITAL_MODULE_SHORT, 'inline-list service-inline-list')}</div></td>${state.configEditorEditable ? `<td class="config-actions-cell">${deleteButton('delete-service',`${group}::${name}`,'Удалить услугу')}</td>`:''}</tr>`).join('');
+    const rows = Object.entries(items).map(([name,v]) => `<tr data-config-search-text="${escapeHtml(name.toLowerCase())}"><td class="config-service-name"><strong>${escapeHtml(name)}</strong></td><td class="config-service-price">${cleanConfigInput(['SERVICES',group,name,'price'],{kind:'number',unit:'₽'})}</td><td class="config-service-type">${serviceTypeSelect(['SERVICES',group,name,'type'])}</td><td class="config-service-unit">${cleanConfigInput(['SERVICES',group,name,'unit'])}</td><td class="config-service-modules-cell"><div class="config-service-modules">${cleanMultiChoice(['SERVICES',group,name,'modules'], DIGITAL_MODULE_SHORT, 'inline-list service-inline-list')}</div></td>${state.configEditorEditable ? `<td class="config-actions-cell">${rowActions(renameButton('rename-service',`${group}::${name}`,'Переименовать'), deleteButton('delete-service',`${group}::${name}`,'Удалить услугу'))}</td>`:''}</tr>`).join('');
     const cols = state.configEditorEditable ? 6 : 5;
     const empty = rows || `<tr><td colspan="${cols}" class="config-empty-row">Позиции пока не добавлены.</td></tr>`;
     const add = state.configEditorEditable ? `<button class="btn secondary small" type="button" data-config-action="add-service" data-group="${escapeHtml(group)}">Добавить позицию</button>` : '';

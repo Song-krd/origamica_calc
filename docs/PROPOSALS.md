@@ -142,10 +142,15 @@
 или тираж). Правила те же, что у остальных шаблонов: строка с пустым полем пропускается.
 
 - Предложение (собирается на сервере, `ProposalService::buildText`): `{head}`, `{title}`, `{number}`,
-  `{items}`, `{items_count}`, `{total}`; в строке позиции — `{n}`, `{title}`, `{quantity}`,
-  `{description}`, `{adjusted_note}`, `{price}`, `{total}`, `{unit_price}`, `{lead_time}`, `{delivery_note}`.
-- Сравнение (собирается в браузере, `compareTableText`): `{title}`, `{params}`, `{variants}`;
-  в строке тиража — `{quantity}`, `{total}`, `{unit_price}`, `{calculation_quantity}`, `{lead_time}`, `{notes}`.
+  `{date}`, `{datetime}`, `{items}`, `{items_count}`, `{items_titles}`, `{total}`, `{total_number}`, `{delivery_count}`;
+  в строке позиции — `{n}`, `{title}`, `{product}`, `{format}`, `{quantity}`, `{quantity_number}`,
+  `{calculation_quantity}`, `{description}`, `{description_lines}`, `{adjusted_note}`, `{price}`, `{total}`,
+  `{total_number}`, `{unit_price}`, `{unit_price_number}`, `{lead_time}`, `{delivery_note}`.
+- Сравнение (собирается в браузере, `compareTableText`): `{title}`, `{params}`, `{date}`, `{datetime}`, `{variants}`,
+  `{variants_count}`, `{quantities}`, `{min_total}`, `{best_unit_price}`, `{best_unit_quantity}`;
+  в строке тиража — `{n}`, `{quantity}`, `{quantity_number}`, `{total}`, `{total_number}`, `{unit_price}`,
+  `{unit_price_number}`, `{calculation_quantity}`, `{lead_time}`, `{delivery_note}`, `{best_note}`, `{notes}`.
+  Поля `*_number` — число без «₽»/«шт.»; пустое поле скрывает свою строку.
 
 Копирование из панели предложения выполняется внутри модального `<dialog>`: запасной textarea
 добавляется в открытый диалог, а уведомление показывается через popover (top layer).

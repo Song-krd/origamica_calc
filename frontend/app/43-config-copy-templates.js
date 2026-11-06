@@ -18,16 +18,16 @@
     const text = String(tpl.template || ''), itemText = String(tpl.item_template || '');
     if (moduleId === 'proposal') {
       const items = [
-        { n:'1', title:'Листовая продукция A4 (210×297 мм)', quantity:'100 шт.', description:'Формат: A4 (210×297 мм); Бумага: Мелованная 300г; Печать: 4+4', adjusted_note:'', price:'6 400,00 ₽ (64,00 ₽ / шт.)', total:'6 400,00 ₽', unit_price:'64,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'' },
-        { n:'2', title:'Листовая продукция A6 (105×148 мм)', quantity:'100 шт.', description:'Формат: A6 (105×148 мм); Бумага: Мелованная 300г; Печать: 4+4', adjusted_note:'Рассчитано на 104 шт. по производственной кратности', price:'1 900,00 ₽ (19,00 ₽ / шт.)', total:'1 900,00 ₽', unit_price:'19,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'Доставка включена в стоимость позиции' },
+        { n:'1', title:'Листовая продукция A4 (210×297 мм)', quantity:'100 шт.', description:'Формат: A4 (210×297 мм); Бумага: Мелованная 300г; Печать: 4+4', description_lines:'Формат: A4 (210×297 мм)\nБумага: Мелованная 300г\nПечать: 4+4', product:'Листовая продукция', format:'A4 (210×297 мм)', quantity_number:'100', calculation_quantity:'', total_number:'6 400,00', unit_price_number:'64,00', adjusted_note:'', price:'6 400,00 ₽ (64,00 ₽ / шт.)', total:'6 400,00 ₽', unit_price:'64,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'' },
+        { n:'2', title:'Листовая продукция A6 (105×148 мм)', quantity:'100 шт.', description:'Формат: A6 (105×148 мм); Бумага: Мелованная 300г; Печать: 4+4', description_lines:'Формат: A6 (105×148 мм)\nБумага: Мелованная 300г\nПечать: 4+4', product:'Листовая продукция', format:'A6 (105×148 мм)', quantity_number:'100', calculation_quantity:'104 шт.', total_number:'1 900,00', unit_price_number:'19,00', adjusted_note:'Рассчитано на 104 шт. по производственной кратности', price:'1 900,00 ₽ (19,00 ₽ / шт.)', total:'1 900,00 ₽', unit_price:'19,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'Доставка включена в стоимость позиции' },
       ];
-      return renderCopyTemplate(text, { head:'Коммерческое предложение № 13: Клиент', title:'Клиент', number:'№ 13', items:items.map(i => renderCopyTemplate(itemText, i)).join('\n\n'), items_count:'2', total:'8 300,00 ₽' });
+      return renderCopyTemplate(text, { head:'Коммерческое предложение № 13: Клиент', title:'Клиент', number:'№ 13', items:items.map(i => renderCopyTemplate(itemText, i)).join('\n\n'), items_count:'2', items_titles:'Листовая продукция A4, Листовая продукция A6', total:'8 300,00 ₽', total_number:'8 300,00', date:'06.11.2026', datetime:'06.11.2026 12:00', delivery_count:'1' });
     }
     const variants = [
-      { quantity:'50 шт.', total:'3 550,00 ₽', unit_price:'71,00 ₽', calculation_quantity:'', lead_time:'2–3 раб. дня', notes:'; срок: 2–3 раб. дня' },
-      { quantity:'100 шт.', total:'6 400,00 ₽', unit_price:'64,00 ₽', calculation_quantity:'104 шт.', lead_time:'2–3 раб. дня', notes:'; рассчитано на 104 шт.; срок: 2–3 раб. дня' },
+      { n:'1', quantity:'50 шт.', quantity_number:'50', total_number:'3 550,00', unit_price_number:'71,00', delivery_note:'', best_note:'', total:'3 550,00 ₽', unit_price:'71,00 ₽', calculation_quantity:'', lead_time:'2–3 раб. дня', notes:'; срок: 2–3 раб. дня' },
+      { n:'2', quantity:'100 шт.', quantity_number:'100', total_number:'6 400,00', unit_price_number:'64,00', delivery_note:'Доставка включена', best_note:'Дешевле за шт.', total:'6 400,00 ₽', unit_price:'64,00 ₽', calculation_quantity:'104 шт.', lead_time:'2–3 раб. дня', notes:'; рассчитано на 104 шт.; срок: 2–3 раб. дня' },
     ];
-    return renderCopyTemplate(text, { title:'Листовая продукция', params:'Параметры: Формат: A4 (210×297 мм); Бумага: Мелованная 300г', variants:variants.map(v => renderCopyTemplate(itemText, v)).join('\n') });
+    return renderCopyTemplate(text, { title:'Листовая продукция', params:'Параметры: Формат: A4 (210×297 мм); Бумага: Мелованная 300г', variants:variants.map(v => renderCopyTemplate(itemText, v)).join('\n'), date:'06.11.2026', datetime:'06.11.2026 12:00', variants_count:'2', quantities:'50, 100', min_total:'3 550,00 ₽', best_unit_price:'64,00 ₽', best_unit_quantity:'100 шт.' });
   }
 
   function renderCopyTemplateConfig() {

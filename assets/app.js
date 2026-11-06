@@ -64,12 +64,12 @@
   // Документы из нескольких строк: у них есть шаблон всего текста и шаблон одной строки/позиции.
   const COPY_TEMPLATE_DOC_MODULES = {
     proposal: { label:'Предложение', doc:true,
-      vars:{ head:'Заголовок (название и номер)', title:'Название предложения', number:'Номер предложения', items:'Список позиций', items_count:'Число позиций', total:'Итого по предложению' },
-      itemVars:{ n:'Номер позиции', title:'Название позиции', quantity:'Тираж', description:'Параметры позиции', adjusted_note:'Пометка о производственной кратности', price:'Стоимость (с ценой за шт.)', total:'Стоимость позиции', unit_price:'Цена за шт.', lead_time:'Срок', delivery_note:'Пометка о доставке' },
+      vars:{ head:'Заголовок (название и номер)', title:'Название предложения', number:'Номер предложения', date:'Дата (ДД.ММ.ГГГГ)', datetime:'Дата и время', items:'Список позиций', items_count:'Число позиций', items_titles:'Названия позиций через запятую', total:'Итого по предложению', total_number:'Итого — только число', delivery_count:'Позиций с доставкой' },
+      itemVars:{ n:'Номер позиции', title:'Название позиции', product:'Изделие без формата', format:'Формат', quantity:'Тираж', quantity_number:'Тираж — только число', calculation_quantity:'Производственный тираж', description:'Параметры позиции (в строку)', description_lines:'Параметры позиции (каждый с новой строки)', adjusted_note:'Пометка о производственной кратности', price:'Стоимость (с ценой за шт.)', total:'Стоимость позиции', total_number:'Стоимость — только число', unit_price:'Цена за шт.', unit_price_number:'Цена за шт. — только число', lead_time:'Срок', delivery_note:'Пометка о доставке' },
       itemLabel:'Шаблон одной позиции' },
     compare: { label:'Сравнение тиражей', doc:true,
-      vars:{ title:'Название изделия', params:'Параметры изделия', variants:'Список тиражей' },
-      itemVars:{ quantity:'Тираж', total:'Стоимость', unit_price:'Цена за шт.', calculation_quantity:'Производственный тираж', lead_time:'Срок', notes:'Пометки (расчёт на N шт., срок, доставка)' },
+      vars:{ title:'Название изделия', params:'Параметры изделия', date:'Дата (ДД.ММ.ГГГГ)', datetime:'Дата и время', variants:'Список тиражей', variants_count:'Число тиражей', quantities:'Тиражи через запятую', min_total:'Наименьшая стоимость', best_unit_price:'Наименьшая цена за шт.', best_unit_quantity:'Тираж с наименьшей ценой за шт.' },
+      itemVars:{ n:'Номер варианта', quantity:'Тираж', quantity_number:'Тираж — только число', total:'Стоимость', total_number:'Стоимость — только число', unit_price:'Цена за шт.', unit_price_number:'Цена за шт. — только число', calculation_quantity:'Производственный тираж', lead_time:'Срок', delivery_note:'Пометка о доставке', best_note:'Пометка «Дешевле за шт.»', notes:'Пометки (расчёт на N шт., срок, доставка)' },
       itemLabel:'Шаблон одного тиража' },
   };
   const COPY_TEMPLATE_DEFAULT_COMPARE = { template:'Сравнение тиражей: {title}\n{params}\n\n{variants}\n\nВарианты — альтернативы: выберите один тираж, стоимости не суммируются.', item_template:'{quantity} — {total} ({unit_price} за шт.){notes}' };
@@ -1136,6 +1136,38 @@
     });
   }
 
+  // Переименование ключа объекта с сохранением порядка записей.
+  function renameObjectKey(obj, oldKey, newKey) {
+    if (!obj || !Object.prototype.hasOwnProperty.call(obj, oldKey)) return;
+    const entries = Object.entries(obj);
+    entries.forEach(([k]) => delete obj[k]);
+    entries.forEach(([k, v]) => { obj[k === oldKey ? newKey : k] = v; });
+  }
+
+  // Заменяет строку в списках ссылок (разрешённая бумага, операции срока и т. п.) и в «бумаге по умолчанию».
+  function renameConfigReferences(node, oldName, newName, listKeys, valueKeys = [], parentKey = '') {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      if (listKeys.includes(parentKey)) {
+        for (let i = 0; i < node.length; i++) if (node[i] === oldName) node[i] = newName;
+      } else node.forEach(item => renameConfigReferences(item, oldName, newName, listKeys, valueKeys, parentKey));
+      return;
+    }
+    Object.entries(node).forEach(([key, val]) => {
+      if (valueKeys.includes(key) && val === oldName) node[key] = newName;
+      else renameConfigReferences(val, oldName, newName, listKeys, valueKeys, key);
+    });
+  }
+
+  function askNewName(label, current, existing) {
+    const value = prompt(label, current);
+    if (value === null) return null;
+    const name = value.trim();
+    if (!name || name === current) return null;
+    if (existing.some(n => n.toLowerCase() === name.toLowerCase() && n !== current)) { flash('Такое название уже существует.', 'error'); return null; }
+    return name;
+  }
+
   function digitalConfigChanged() {
     renderStructuredConfig();
     configMarkDirty();
@@ -1180,6 +1212,29 @@
         delete digital.PAPER_TYPES[key];
         delete digital.PAPER_DETAILS?.[key];
         removePaperReferences(digital, key);
+        digitalConfigChanged(); return;
+      }
+      if (action === 'rename-paper') {
+        const name = askNewName('Новое название бумаги:', key, Object.keys(digital.PAPER_TYPES || {}));
+        if (!name) return;
+        renameObjectKey(digital.PAPER_TYPES, key, name);
+        renameObjectKey(digital.PAPER_DETAILS, key, name);
+        renameConfigReferences(digital, key, name, ['allowedPaperTypes'], ['defaultPaperType']);
+        digitalConfigChanged(); return;
+      }
+      if (action === 'rename-format') {
+        const name = askNewName('Новое название формата:', key, Object.keys(services.PRODUCT_FORMATS || {}));
+        if (!name || key === 'Кастомный') return;
+        renameObjectKey(services.PRODUCT_FORMATS, key, name);
+        digitalConfigChanged(); return;
+      }
+      if (action === 'rename-service') {
+        const [group,oldName] = key.split('::');
+        if (!group || !oldName) return;
+        const name = askNewName('Новое название:', oldName, Object.keys(services[group] || {}));
+        if (!name) return;
+        renameObjectKey(services[group], oldName, name);
+        renameConfigReferences(digital.PRODUCTION_TIMES, oldName, name, ['operations']);
         digitalConfigChanged(); return;
       }
       if (action === 'add-print-tier') {
@@ -1533,6 +1588,16 @@
     });
   }
 
+  function renameButton(action, key, label = 'Переименовать') {
+    if (!state.configEditorEditable) return '';
+    return `<button class="config-icon-btn" type="button" data-config-action="${escapeHtml(action)}" data-key="${escapeHtml(key)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label + ' · ' + key)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>`;
+  }
+
+  function rowActions(...buttons) {
+    const html = buttons.join('');
+    return html ? `<div class="config-row-actions">${html}</div>` : '';
+  }
+
   function deleteButton(action, key, label = 'Удалить') {
     if (!state.configEditorEditable) return '';
     return `<button class="config-icon-btn danger" type="button" data-config-action="${escapeHtml(action)}" data-key="${escapeHtml(key)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label + ' · ' + key)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>`;
@@ -1593,7 +1658,7 @@
       cleanConfigInput(['PAPER_TYPES',name],{kind:'number'}),
       cleanConfigInput(['PAPER_DETAILS',name,'group'],{kind:'select',options}),
       cleanConfigInput(['PAPER_DETAILS',name,'density'],{kind:'number',nullable:true,min:1}),
-      deleteButton('delete-paper',name,'Удалить бумагу')
+      rowActions(renameButton('rename-paper',name,'Переименовать бумагу'), deleteButton('delete-paper',name,'Удалить бумагу'))
     ]);
     const addGroup = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-paper-group">Добавить группу</button>' : '';
     const addPaper = state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-paper">Добавить бумагу</button>' : '';
@@ -1752,7 +1817,7 @@
     const cards = sortedFormatEntries(formats).map(([name,f]) => {
       const sizeText = f.width && f.height ? `${f.width} × ${f.height} мм` : 'Размер задаётся в калькуляторе';
       const body = `<div class="config-format-layout"><div class="config-clean-grid two">${cleanField('Ширина', ['SERVICES','PRODUCT_FORMATS',name,'width'], {kind:'number',unit:'мм',nullable:true})}${cleanField('Высота', ['SERVICES','PRODUCT_FORMATS',name,'height'], {kind:'number',unit:'мм',nullable:true})}${piecesField(name)}${cleanField('Минимальный тираж', ['SERVICES','PRODUCT_FORMATS',name,'minQuantity'], {kind:'number',unit:'шт.'})}${cleanField('Бумага по умолчанию', ['SERVICES','PRODUCT_FORMATS',name,'defaultPaperType'], {kind:'select',options:[{value:'',label:'— не задана —'},...papers]})}</div><div class="config-choice-section"><div class="config-choice-title">Доступные калькуляторы</div>${cleanMultiChoice(['SERVICES','PRODUCT_FORMATS',name,'modules'], DIGITAL_MODULE_OPTIONS, 'compact inline-list')}</div><div class="config-choice-section config-choice-section-wide"><div class="config-choice-title">Доступная бумага</div>${paperPicker(['SERVICES','PRODUCT_FORMATS',name,'allowedPaperTypes'], 'inline')}</div></div>`;
-      const headAction = deleteButton('delete-format',name,'Удалить формат');
+      const headAction = rowActions(name === 'Кастомный' ? '' : renameButton('rename-format',name,'Переименовать формат'), deleteButton('delete-format',name,'Удалить формат'));
       return `<section class="config-clean-card config-format-card" data-config-search-text="${escapeHtml(name.toLowerCase())}"><div class="config-clean-card-head"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(sizeText)}</p></div>${headAction}</div><div class="config-clean-card-body">${body}</div></section>`;
     }).join('');
     const area = `<div class="config-clean-grid three">${cleanField('Рабочая ширина SRA3', ['PRINTABLE_AREA','width'], {kind:'number',unit:'мм'})}${cleanField('Рабочая высота SRA3', ['PRINTABLE_AREA','height'], {kind:'number',unit:'мм'})}${cleanField('Вылеты', ['PRINTABLE_AREA','bleed'], {kind:'number',unit:'мм'})}</div>`;
@@ -1767,7 +1832,7 @@
 
   function renderDigitalServices(group, title, subtitle) {
     const items = state.configEditorData?.SERVICES?.[group] || {};
-    const rows = Object.entries(items).map(([name,v]) => `<tr data-config-search-text="${escapeHtml(name.toLowerCase())}"><td class="config-service-name"><strong>${escapeHtml(name)}</strong></td><td class="config-service-price">${cleanConfigInput(['SERVICES',group,name,'price'],{kind:'number',unit:'₽'})}</td><td class="config-service-type">${serviceTypeSelect(['SERVICES',group,name,'type'])}</td><td class="config-service-unit">${cleanConfigInput(['SERVICES',group,name,'unit'])}</td><td class="config-service-modules-cell"><div class="config-service-modules">${cleanMultiChoice(['SERVICES',group,name,'modules'], DIGITAL_MODULE_SHORT, 'inline-list service-inline-list')}</div></td>${state.configEditorEditable ? `<td class="config-actions-cell">${deleteButton('delete-service',`${group}::${name}`,'Удалить услугу')}</td>`:''}</tr>`).join('');
+    const rows = Object.entries(items).map(([name,v]) => `<tr data-config-search-text="${escapeHtml(name.toLowerCase())}"><td class="config-service-name"><strong>${escapeHtml(name)}</strong></td><td class="config-service-price">${cleanConfigInput(['SERVICES',group,name,'price'],{kind:'number',unit:'₽'})}</td><td class="config-service-type">${serviceTypeSelect(['SERVICES',group,name,'type'])}</td><td class="config-service-unit">${cleanConfigInput(['SERVICES',group,name,'unit'])}</td><td class="config-service-modules-cell"><div class="config-service-modules">${cleanMultiChoice(['SERVICES',group,name,'modules'], DIGITAL_MODULE_SHORT, 'inline-list service-inline-list')}</div></td>${state.configEditorEditable ? `<td class="config-actions-cell">${rowActions(renameButton('rename-service',`${group}::${name}`,'Переименовать'), deleteButton('delete-service',`${group}::${name}`,'Удалить услугу'))}</td>`:''}</tr>`).join('');
     const cols = state.configEditorEditable ? 6 : 5;
     const empty = rows || `<tr><td colspan="${cols}" class="config-empty-row">Позиции пока не добавлены.</td></tr>`;
     const add = state.configEditorEditable ? `<button class="btn secondary small" type="button" data-config-action="add-service" data-group="${escapeHtml(group)}">Добавить позицию</button>` : '';
@@ -2086,16 +2151,16 @@
     const text = String(tpl.template || ''), itemText = String(tpl.item_template || '');
     if (moduleId === 'proposal') {
       const items = [
-        { n:'1', title:'Листовая продукция A4 (210×297 мм)', quantity:'100 шт.', description:'Формат: A4 (210×297 мм); Бумага: Мелованная 300г; Печать: 4+4', adjusted_note:'', price:'6 400,00 ₽ (64,00 ₽ / шт.)', total:'6 400,00 ₽', unit_price:'64,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'' },
-        { n:'2', title:'Листовая продукция A6 (105×148 мм)', quantity:'100 шт.', description:'Формат: A6 (105×148 мм); Бумага: Мелованная 300г; Печать: 4+4', adjusted_note:'Рассчитано на 104 шт. по производственной кратности', price:'1 900,00 ₽ (19,00 ₽ / шт.)', total:'1 900,00 ₽', unit_price:'19,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'Доставка включена в стоимость позиции' },
+        { n:'1', title:'Листовая продукция A4 (210×297 мм)', quantity:'100 шт.', description:'Формат: A4 (210×297 мм); Бумага: Мелованная 300г; Печать: 4+4', description_lines:'Формат: A4 (210×297 мм)\nБумага: Мелованная 300г\nПечать: 4+4', product:'Листовая продукция', format:'A4 (210×297 мм)', quantity_number:'100', calculation_quantity:'', total_number:'6 400,00', unit_price_number:'64,00', adjusted_note:'', price:'6 400,00 ₽ (64,00 ₽ / шт.)', total:'6 400,00 ₽', unit_price:'64,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'' },
+        { n:'2', title:'Листовая продукция A6 (105×148 мм)', quantity:'100 шт.', description:'Формат: A6 (105×148 мм); Бумага: Мелованная 300г; Печать: 4+4', description_lines:'Формат: A6 (105×148 мм)\nБумага: Мелованная 300г\nПечать: 4+4', product:'Листовая продукция', format:'A6 (105×148 мм)', quantity_number:'100', calculation_quantity:'104 шт.', total_number:'1 900,00', unit_price_number:'19,00', adjusted_note:'Рассчитано на 104 шт. по производственной кратности', price:'1 900,00 ₽ (19,00 ₽ / шт.)', total:'1 900,00 ₽', unit_price:'19,00 ₽', lead_time:'2–3 раб. дня', delivery_note:'Доставка включена в стоимость позиции' },
       ];
-      return renderCopyTemplate(text, { head:'Коммерческое предложение № 13: Клиент', title:'Клиент', number:'№ 13', items:items.map(i => renderCopyTemplate(itemText, i)).join('\n\n'), items_count:'2', total:'8 300,00 ₽' });
+      return renderCopyTemplate(text, { head:'Коммерческое предложение № 13: Клиент', title:'Клиент', number:'№ 13', items:items.map(i => renderCopyTemplate(itemText, i)).join('\n\n'), items_count:'2', items_titles:'Листовая продукция A4, Листовая продукция A6', total:'8 300,00 ₽', total_number:'8 300,00', date:'06.11.2026', datetime:'06.11.2026 12:00', delivery_count:'1' });
     }
     const variants = [
-      { quantity:'50 шт.', total:'3 550,00 ₽', unit_price:'71,00 ₽', calculation_quantity:'', lead_time:'2–3 раб. дня', notes:'; срок: 2–3 раб. дня' },
-      { quantity:'100 шт.', total:'6 400,00 ₽', unit_price:'64,00 ₽', calculation_quantity:'104 шт.', lead_time:'2–3 раб. дня', notes:'; рассчитано на 104 шт.; срок: 2–3 раб. дня' },
+      { n:'1', quantity:'50 шт.', quantity_number:'50', total_number:'3 550,00', unit_price_number:'71,00', delivery_note:'', best_note:'', total:'3 550,00 ₽', unit_price:'71,00 ₽', calculation_quantity:'', lead_time:'2–3 раб. дня', notes:'; срок: 2–3 раб. дня' },
+      { n:'2', quantity:'100 шт.', quantity_number:'100', total_number:'6 400,00', unit_price_number:'64,00', delivery_note:'Доставка включена', best_note:'Дешевле за шт.', total:'6 400,00 ₽', unit_price:'64,00 ₽', calculation_quantity:'104 шт.', lead_time:'2–3 раб. дня', notes:'; рассчитано на 104 шт.; срок: 2–3 раб. дня' },
     ];
-    return renderCopyTemplate(text, { title:'Листовая продукция', params:'Параметры: Формат: A4 (210×297 мм); Бумага: Мелованная 300г', variants:variants.map(v => renderCopyTemplate(itemText, v)).join('\n') });
+    return renderCopyTemplate(text, { title:'Листовая продукция', params:'Параметры: Формат: A4 (210×297 мм); Бумага: Мелованная 300г', variants:variants.map(v => renderCopyTemplate(itemText, v)).join('\n'), date:'06.11.2026', datetime:'06.11.2026 12:00', variants_count:'2', quantities:'50, 100', min_total:'3 550,00 ₽', best_unit_price:'64,00 ₽', best_unit_quantity:'100 шт.' });
   }
 
   function renderCopyTemplateConfig() {
@@ -4823,17 +4888,30 @@
     if (!s.data || s.stale) return '';
     const title = $(`#view-${dom} h1`)?.textContent.trim() || 'Изделие';
     const tpl = compareTemplate();
-    const lines = s.data.variants.map(v => {
+    const ok = s.data.variants.filter(v => v.ok);
+    const bestUnit = ok.length ? Math.min(...ok.map(v => v.price_per_piece)) : null;
+    const best = ok.find(v => v.price_per_piece === bestUnit);
+    const now = new Date(), two = n => String(n).padStart(2, '0');
+    const date = `${two(now.getDate())}.${two(now.getMonth() + 1)}.${now.getFullYear()}`;
+    const lines = s.data.variants.map((v, i) => {
       if (!v.ok) return `${formatInt(v.requested_quantity)} шт. — не рассчитано: ${v.error}`;
       const notes = (v.quantity_adjusted ? `; рассчитано на ${formatInt(v.calculation_quantity)} шт.` : '')
         + (v.production_time?.label ? `; срок: ${v.production_time.label}` : '')
         + (v.delivery_included ? '; доставка включена' : '');
       return renderCopyTemplate(tpl.item_template, {
-        quantity: `${formatInt(v.requested_quantity)} шт.`, total: moneyText(v.selling_price), unit_price: moneyText(v.price_per_piece),
-        calculation_quantity: v.quantity_adjusted ? `${formatInt(v.calculation_quantity)} шт.` : '', lead_time: v.production_time?.label || '', notes,
+        n: String(i + 1), quantity: `${formatInt(v.requested_quantity)} шт.`, quantity_number: formatInt(v.requested_quantity),
+        total: moneyText(v.selling_price), total_number: formatMoney(v.selling_price),
+        unit_price: moneyText(v.price_per_piece), unit_price_number: formatMoney(v.price_per_piece),
+        calculation_quantity: v.quantity_adjusted ? `${formatInt(v.calculation_quantity)} шт.` : '', lead_time: v.production_time?.label || '',
+        delivery_note: v.delivery_included ? 'Доставка включена' : '', best_note: ok.length > 1 && v.price_per_piece === bestUnit ? 'Дешевле за шт.' : '', notes,
       });
     });
-    return renderCopyTemplate(tpl.template, { title, params: s.paramsText || '', variants: lines.join('\n') });
+    return renderCopyTemplate(tpl.template, {
+      title, params: s.paramsText || '', variants: lines.join('\n'), date, datetime: `${date} ${two(now.getHours())}:${two(now.getMinutes())}`,
+      variants_count: String(s.data.variants.length), quantities: s.data.variants.map(v => formatInt(v.requested_quantity)).join(', '),
+      min_total: ok.length ? moneyText(Math.min(...ok.map(v => v.selling_price))) : '', best_unit_price: bestUnit !== null ? moneyText(bestUnit) : '',
+      best_unit_quantity: best ? `${formatInt(best.requested_quantity)} шт.` : '',
+    });
   }
 
   function compareSelect(dom, quantity) {

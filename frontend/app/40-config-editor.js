@@ -205,6 +205,38 @@
     });
   }
 
+  // Переименование ключа объекта с сохранением порядка записей.
+  function renameObjectKey(obj, oldKey, newKey) {
+    if (!obj || !Object.prototype.hasOwnProperty.call(obj, oldKey)) return;
+    const entries = Object.entries(obj);
+    entries.forEach(([k]) => delete obj[k]);
+    entries.forEach(([k, v]) => { obj[k === oldKey ? newKey : k] = v; });
+  }
+
+  // Заменяет строку в списках ссылок (разрешённая бумага, операции срока и т. п.) и в «бумаге по умолчанию».
+  function renameConfigReferences(node, oldName, newName, listKeys, valueKeys = [], parentKey = '') {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      if (listKeys.includes(parentKey)) {
+        for (let i = 0; i < node.length; i++) if (node[i] === oldName) node[i] = newName;
+      } else node.forEach(item => renameConfigReferences(item, oldName, newName, listKeys, valueKeys, parentKey));
+      return;
+    }
+    Object.entries(node).forEach(([key, val]) => {
+      if (valueKeys.includes(key) && val === oldName) node[key] = newName;
+      else renameConfigReferences(val, oldName, newName, listKeys, valueKeys, key);
+    });
+  }
+
+  function askNewName(label, current, existing) {
+    const value = prompt(label, current);
+    if (value === null) return null;
+    const name = value.trim();
+    if (!name || name === current) return null;
+    if (existing.some(n => n.toLowerCase() === name.toLowerCase() && n !== current)) { flash('Такое название уже существует.', 'error'); return null; }
+    return name;
+  }
+
   function digitalConfigChanged() {
     renderStructuredConfig();
     configMarkDirty();
@@ -249,6 +281,29 @@
         delete digital.PAPER_TYPES[key];
         delete digital.PAPER_DETAILS?.[key];
         removePaperReferences(digital, key);
+        digitalConfigChanged(); return;
+      }
+      if (action === 'rename-paper') {
+        const name = askNewName('Новое название бумаги:', key, Object.keys(digital.PAPER_TYPES || {}));
+        if (!name) return;
+        renameObjectKey(digital.PAPER_TYPES, key, name);
+        renameObjectKey(digital.PAPER_DETAILS, key, name);
+        renameConfigReferences(digital, key, name, ['allowedPaperTypes'], ['defaultPaperType']);
+        digitalConfigChanged(); return;
+      }
+      if (action === 'rename-format') {
+        const name = askNewName('Новое название формата:', key, Object.keys(services.PRODUCT_FORMATS || {}));
+        if (!name || key === 'Кастомный') return;
+        renameObjectKey(services.PRODUCT_FORMATS, key, name);
+        digitalConfigChanged(); return;
+      }
+      if (action === 'rename-service') {
+        const [group,oldName] = key.split('::');
+        if (!group || !oldName) return;
+        const name = askNewName('Новое название:', oldName, Object.keys(services[group] || {}));
+        if (!name) return;
+        renameObjectKey(services[group], oldName, name);
+        renameConfigReferences(digital.PRODUCTION_TIMES, oldName, name, ['operations']);
         digitalConfigChanged(); return;
       }
       if (action === 'add-print-tier') {
@@ -600,6 +655,16 @@
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
       input.addEventListener('blur', commit);
     });
+  }
+
+  function renameButton(action, key, label = 'Переименовать') {
+    if (!state.configEditorEditable) return '';
+    return `<button class="config-icon-btn" type="button" data-config-action="${escapeHtml(action)}" data-key="${escapeHtml(key)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label + ' · ' + key)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>`;
+  }
+
+  function rowActions(...buttons) {
+    const html = buttons.join('');
+    return html ? `<div class="config-row-actions">${html}</div>` : '';
   }
 
   function deleteButton(action, key, label = 'Удалить') {

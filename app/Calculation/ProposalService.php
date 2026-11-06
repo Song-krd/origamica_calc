@@ -223,7 +223,7 @@ final class ProposalService
                 $out[] = [
                     'index' => $index, 'module' => $module,
                     'title' => $title !== '' ? $title : trim($product . ($format !== '' ? ' ' . $format : '')),
-                    'product' => $product, 'params' => $params,
+                    'product' => $product, 'format' => $format, 'params' => $params,
                     'quantity' => $requested, 'calculation_quantity' => $calculation, 'quantity_adjusted' => $calculation !== $requested,
                     'selling_price' => $price, 'unit_price' => $unit,
                     'production_time' => (string)($time['label'] ?? ''),
@@ -350,6 +350,7 @@ final class ProposalService
         $tpl ??= self::loadTemplate();
         $money = static fn(float $v): string => number_format($v, 2, ',', "\u{00A0}") . "\u{00A0}₽";
         $qty = static fn(int $v): string => number_format($v, 0, '', "\u{00A0}") . "\u{00A0}шт.";
+        $num = static fn(float $v): string => number_format($v, 2, ',', "\u{00A0}");
         $head = self::DEFAULT_TITLE . ($number !== null ? ' ' . $number : '');
         if ($title !== null && $title !== '' && $title !== self::DEFAULT_TITLE) $head .= ': ' . $title;
         $blocks = [];
@@ -360,6 +361,13 @@ final class ProposalService
                 'title' => (string)$item['title'],
                 'quantity' => $qty((int)$item['quantity']),
                 'description' => (string)$item['description'],
+                'description_lines' => str_replace('; ', "\n", (string)$item['description']),
+                'product' => (string)($item['product'] ?? ''),
+                'format' => (string)($item['format'] ?? ''),
+                'quantity_number' => number_format((int)$item['quantity'], 0, '', "\u{00A0}"),
+                'calculation_quantity' => !empty($item['quantity_adjusted']) ? $qty((int)$item['calculation_quantity']) : '',
+                'total_number' => $num((float)$item['selling_price']),
+                'unit_price_number' => $item['unit_price'] !== null ? $num((float)$item['unit_price']) : '',
                 'adjusted_note' => !empty($item['quantity_adjusted']) ? 'Рассчитано на ' . $qty((int)$item['calculation_quantity']) . ' по производственной кратности' : '',
                 'total' => $money((float)$item['selling_price']),
                 'unit_price' => $unit,
@@ -375,6 +383,11 @@ final class ProposalService
             'items' => implode("\n\n", $blocks),
             'items_count' => (string)count($items),
             'total' => $money($total),
+            'total_number' => $num($total),
+            'date' => date('d.m.Y'),
+            'datetime' => date('d.m.Y H:i'),
+            'items_titles' => implode(', ', array_map(static fn(array $i): string => (string)$i['title'], $items)),
+            'delivery_count' => (string)count(array_filter($items, static fn(array $i): bool => !empty($i['delivery_included']))) ?: '',
         ]);
     }
 

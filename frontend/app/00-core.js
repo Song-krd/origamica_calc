@@ -63,12 +63,12 @@
   // Документы из нескольких строк: у них есть шаблон всего текста и шаблон одной строки/позиции.
   const COPY_TEMPLATE_DOC_MODULES = {
     proposal: { label:'Предложение', doc:true,
-      vars:{ head:'Заголовок (название и номер)', title:'Название предложения', number:'Номер предложения', items:'Список позиций', items_count:'Число позиций', total:'Итого по предложению' },
-      itemVars:{ n:'Номер позиции', title:'Название позиции', quantity:'Тираж', description:'Параметры позиции', adjusted_note:'Пометка о производственной кратности', price:'Стоимость (с ценой за шт.)', total:'Стоимость позиции', unit_price:'Цена за шт.', lead_time:'Срок', delivery_note:'Пометка о доставке' },
+      vars:{ head:'Заголовок (название и номер)', title:'Название предложения', number:'Номер предложения', date:'Дата (ДД.ММ.ГГГГ)', datetime:'Дата и время', items:'Список позиций', items_count:'Число позиций', items_titles:'Названия позиций через запятую', total:'Итого по предложению', total_number:'Итого — только число', delivery_count:'Позиций с доставкой' },
+      itemVars:{ n:'Номер позиции', title:'Название позиции', product:'Изделие без формата', format:'Формат', quantity:'Тираж', quantity_number:'Тираж — только число', calculation_quantity:'Производственный тираж', description:'Параметры позиции (в строку)', description_lines:'Параметры позиции (каждый с новой строки)', adjusted_note:'Пометка о производственной кратности', price:'Стоимость (с ценой за шт.)', total:'Стоимость позиции', total_number:'Стоимость — только число', unit_price:'Цена за шт.', unit_price_number:'Цена за шт. — только число', lead_time:'Срок', delivery_note:'Пометка о доставке' },
       itemLabel:'Шаблон одной позиции' },
     compare: { label:'Сравнение тиражей', doc:true,
-      vars:{ title:'Название изделия', params:'Параметры изделия', variants:'Список тиражей' },
-      itemVars:{ quantity:'Тираж', total:'Стоимость', unit_price:'Цена за шт.', calculation_quantity:'Производственный тираж', lead_time:'Срок', notes:'Пометки (расчёт на N шт., срок, доставка)' },
+      vars:{ title:'Название изделия', params:'Параметры изделия', date:'Дата (ДД.ММ.ГГГГ)', datetime:'Дата и время', variants:'Список тиражей', variants_count:'Число тиражей', quantities:'Тиражи через запятую', min_total:'Наименьшая стоимость', best_unit_price:'Наименьшая цена за шт.', best_unit_quantity:'Тираж с наименьшей ценой за шт.' },
+      itemVars:{ n:'Номер варианта', quantity:'Тираж', quantity_number:'Тираж — только число', total:'Стоимость', total_number:'Стоимость — только число', unit_price:'Цена за шт.', unit_price_number:'Цена за шт. — только число', calculation_quantity:'Производственный тираж', lead_time:'Срок', delivery_note:'Пометка о доставке', best_note:'Пометка «Дешевле за шт.»', notes:'Пометки (расчёт на N шт., срок, доставка)' },
       itemLabel:'Шаблон одного тиража' },
   };
   const COPY_TEMPLATE_DEFAULT_COMPARE = { template:'Сравнение тиражей: {title}\n{params}\n\n{variants}\n\nВарианты — альтернативы: выберите один тираж, стоимости не суммируются.', item_template:'{quantity} — {total} ({unit_price} за шт.){notes}' };
