@@ -104,6 +104,11 @@
     const staple=brochureBindingKind()==='staple';
     input.step=staple?'4':'1';
     input.min=staple?($('#brochureHasCover')?.checked?'8':'4'):'1';
+    // Для скобы число полос кратно 4 (с обложкой — не меньше 8); для пружины и без скрепления сервер принимает любое.
+    if (staple && input.value!=='') {
+      const next=snapToMultiple(input.value,4,Number(input.min),Number(input.max)||Infinity);
+      if (String(next)!==input.value) input.value=String(next);
+    }
     if (hint) hint.textContent=staple
       ? 'Для скобы общее количество полос должно быть кратно 4. Если включена отдельная обложка и подложка, её 4 полосы входят в общее количество.'
       : 'Указывайте общее количество полос готовой брошюры. При отдельной обложке 4 полосы относятся к обложке, остальные — к блоку.';

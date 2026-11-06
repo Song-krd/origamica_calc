@@ -385,7 +385,7 @@ HTML;
                                         <select id="notepadBlockPrint" required></select>
                                     </label>
                                 <label>Количество листов в блокноте
-                                    <input id="notepadPages" type="number" min="10" max="200" step="1" value="50" required>
+                                    <input id="notepadPages" type="number" min="4" max="200" step="4" value="50" required>
                                     <span class="hint">Сохраняется логика текущего калькулятора: указанное количество полностью участвует в расчёте блока.</span>
                                 </label>
                                 </div>

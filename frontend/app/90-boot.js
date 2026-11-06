@@ -128,6 +128,9 @@
     });
     $('#notepadCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateNotepad(true); });
     $('#notepadFormat')?.addEventListener('change', updateNotepadFormat);
+    $('#notepadPages')?.addEventListener('change', () => { normalizeNotepadPages(); updateNotepadSheetInfo(); scheduleNotepadRecalc(); });
+    ['#notepadWidth','#notepadHeight'].forEach(sel => $(sel)?.addEventListener('change', () => { normalizeNotepadPages(); updateNotepadSheetInfo(); scheduleNotepadRecalc(); }));
+    $('#brochureTotalPages')?.addEventListener('change', () => { updateBrochurePagesRules(); updateBrochureLayoutInfo(); scheduleBrochureRecalc(); });
     ['#notepadQuantity','#notepadPages','#notepadWidth','#notepadHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleNotepadRecalc));
     ['#notepadOrientation','#notepadBinding','#notepadCoverPaper','#notepadCoverPrint','#notepadCoverLamination','#notepadBlockPaper','#notepadBlockPrint'].forEach(sel => $(sel)?.addEventListener('change', scheduleNotepadRecalc));
     $('#brochureCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateBrochure(true); });

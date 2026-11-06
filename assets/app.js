@@ -3451,11 +3451,49 @@
     return Math.max(normal, rotated);
   }
 
+  function pluralRu(n, one, few, many) {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+    return many;
+  }
+
+  // Округляет значение до ближайшего кратного step (середина — вверх): 9→8, 10→12, 11→12.
+  function snapToMultiple(value, step, min = step, max = Infinity) {
+    if (!step || step < 1) return value;
+    let v = Math.round(Number(value || 0) / step) * step;
+    if (v < min) v = Math.ceil(min / step) * step;
+    if (v > max) v = Math.floor(max / step) * step;
+    return v;
+  }
+
+  function notepadPiecesPerSheet() {
+    const meta = state.notepadMeta;
+    if (!meta) return 0;
+    const row = (meta.formats || []).find(x => x.id === $('#notepadFormat').value);
+    return Number(row?.custom ? notepadCustomPieces() : (row?.pieces || 0));
+  }
+
+  // Количество листов блока кратно раскладке: шаг +/- и ручной ввод подстраиваются автоматически.
+  function normalizeNotepadPages(snap = true) {
+    const input = $('#notepadPages');
+    const pieces = notepadPiecesPerSheet();
+    if (!input || !pieces) return;
+    input.step = String(pieces);
+    input.min = String(pieces);
+    const raw = input.value;
+    if (snap && raw !== '') {
+      const next = snapToMultiple(raw, pieces, pieces, Number(input.max) || Infinity);
+      if (String(next) !== raw) input.value = String(next);
+    }
+  }
+
   function updateNotepadFormat() {
     const meta = state.notepadMeta;
     if (!meta) return;
     const row = (meta.formats || []).find(x => x.id === $('#notepadFormat').value);
     $('#notepadCustomSize').classList.toggle('hidden', !row?.custom);
+    normalizeNotepadPages();
     updateNotepadSheetInfo();
     scheduleNotepadRecalc();
   }
@@ -3473,10 +3511,7 @@
       box.innerHTML = 'Укажите формат, размеры, тираж и количество листов для расчёта раскладки.';
       return;
     }
-    const coverSheets = Math.ceil((quantity * 2) / pieces);
-    const blockSheets = Math.ceil((quantity * pages) / pieces);
-    const total = coverSheets + blockSheets;
-    box.innerHTML = `<strong>Раскладка:</strong> ${formatInt(pieces)} стр. на SRA3 · <strong>обложка/подложка:</strong> ${formatInt(coverSheets)} лист. · <strong>блок:</strong> ${formatInt(blockSheets)} лист. · <strong>всего:</strong> ${formatInt(total)} лист. SRA3`;
+    box.innerHTML = `<strong>Раскладка:</strong> ${formatInt(pieces)} ${pluralRu(pieces, 'лист', 'листа', 'листов')} на SRA3`;
   }
 
   function collectNotepadParams() {
@@ -3656,6 +3691,11 @@
     const staple=brochureBindingKind()==='staple';
     input.step=staple?'4':'1';
     input.min=staple?($('#brochureHasCover')?.checked?'8':'4'):'1';
+    // Для скобы число полос кратно 4 (с обложкой — не меньше 8); для пружины и без скрепления сервер принимает любое.
+    if (staple && input.value!=='') {
+      const next=snapToMultiple(input.value,4,Number(input.min),Number(input.max)||Infinity);
+      if (String(next)!==input.value) input.value=String(next);
+    }
     if (hint) hint.textContent=staple
       ? 'Для скобы общее количество полос должно быть кратно 4. Если включена отдельная обложка и подложка, её 4 полосы входят в общее количество.'
       : 'Указывайте общее количество полос готовой брошюры. При отдельной обложке 4 полосы относятся к обложке, остальные — к блоку.';
@@ -5626,6 +5666,9 @@
     });
     $('#notepadCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateNotepad(true); });
     $('#notepadFormat')?.addEventListener('change', updateNotepadFormat);
+    $('#notepadPages')?.addEventListener('change', () => { normalizeNotepadPages(); updateNotepadSheetInfo(); scheduleNotepadRecalc(); });
+    ['#notepadWidth','#notepadHeight'].forEach(sel => $(sel)?.addEventListener('change', () => { normalizeNotepadPages(); updateNotepadSheetInfo(); scheduleNotepadRecalc(); }));
+    $('#brochureTotalPages')?.addEventListener('change', () => { updateBrochurePagesRules(); updateBrochureLayoutInfo(); scheduleBrochureRecalc(); });
     ['#notepadQuantity','#notepadPages','#notepadWidth','#notepadHeight'].forEach(sel => $(sel)?.addEventListener('input', scheduleNotepadRecalc));
     ['#notepadOrientation','#notepadBinding','#notepadCoverPaper','#notepadCoverPrint','#notepadCoverLamination','#notepadBlockPaper','#notepadBlockPrint'].forEach(sel => $(sel)?.addEventListener('change', scheduleNotepadRecalc));
     $('#brochureCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateBrochure(true); });
