@@ -9,6 +9,7 @@ use CalcV2\Calculation\MarkupPolicy;
 require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
+require_once __DIR__ . '/PrintTiers.php';
 
 final class NotepadCalculator
 {
@@ -195,12 +196,15 @@ final class NotepadCalculator
 
         // Для legacy-блокнотов вся производственная себестоимость участвует
         // в единой основной наценке. Отдельной 50%-ной наценки на услуги здесь нет.
-        $defaultMarkupRate = $this->markupRate($totalCost);
+        // Скидка границы диапазона печати уменьшает только цену клиенту, не себестоимость.
+        $printTierDiscount = max(0.0, ($coverPrintCost - (float)($coverPrint['billed_cost'] ?? $coverPrintCost)) + ($blockPrintCost - (float)($blockPrint['billed_cost'] ?? $blockPrintCost)));
+        $markupBase = $totalCost - $printTierDiscount;
+        $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $n['main_markup_percentage'] !== null
             ? max(0.0, (float)$n['main_markup_percentage'] / 100)
             : $defaultMarkupRate;
-        $markup = $totalCost * $appliedMarkupRate;
-        $rawSellingPrice = $totalCost + $markup;
+        $markup = $markupBase * $appliedMarkupRate;
+        $rawSellingPrice = $markupBase + $markup;
         $sellingPrice = $this->roundUp($rawSellingPrice, 50.0);
         $rounding = $sellingPrice - $rawSellingPrice;
         $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
@@ -313,7 +317,7 @@ final class NotepadCalculator
                     'total' => $this->money($totalCost),
                 ],
                 'pricing' => [
-                    'markup_base' => $this->money($totalCost),
+                    'markup_base' => $this->money($markupBase),
                     'default_markup_percentage' => $this->percent($defaultMarkupRate * 100),
                     'applied_markup_percentage' => $this->percent($appliedMarkupRate * 100),
                     'main_markup' => $this->money($markup),
@@ -555,11 +559,13 @@ final class NotepadCalculator
         if ($prices) {
             $rangeKey = $this->legacyPriceRangeKey($totalSheets);
             $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+            $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $totalSheets);
             return [
                 'range_key' => $rangeKey,
                 'range_sheets' => $totalSheets,
                 'price_per_sheet' => $price,
                 'total_cost' => $price * $specificSheets,
+                'billed_cost' => $billedPrice * $specificSheets,
                 'description' => "Диапазон {$rangeKey} по общим {$totalSheets} листам",
             ];
         }
@@ -578,10 +584,10 @@ final class NotepadCalculator
 
     private function legacyPriceRangeKey(int $sheets): string
     {
-        if ($sheets <= 10) return '0-10';
-        if ($sheets <= 50) return '10-50';
-        if ($sheets <= 100) return '50-100';
-        if ($sheets <= 200) return '100-200';
+        if ($sheets < 10) return '0-10';
+        if ($sheets < 50) return '10-50';
+        if ($sheets < 100) return '50-100';
+        if ($sheets < 200) return '100-200';
         return '>200';
     }
 
@@ -631,7 +637,7 @@ final class NotepadCalculator
 
     private function roundUp(float $value, float $step): float
     {
-        return $step > 0 ? ceil($value / $step) * $step : $value;
+        return $step > 0 ? ceil(round($value / $step, 6)) * $step : $value;
     }
 
     private function money(float $value): float

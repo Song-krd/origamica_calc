@@ -9,6 +9,7 @@ use CalcV2\Calculation\MarkupPolicy;
 require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
+require_once __DIR__ . '/PrintTiers.php';
 
 final class BrochureCalculator
 {
@@ -238,7 +239,9 @@ final class BrochureCalculator
         }
 
         $totalCost = $assemblyBase + $assemblyCost + $logisticsCost;
-        $markupBase = max(0.0, $totalCost - $logisticsCost);
+        // Скидка границы диапазона печати уменьшает только цену клиенту, не себестоимость.
+        $printTierDiscount = max(0.0, ((float)$blockPrint['total_cost'] - (float)($blockPrint['billed_cost'] ?? $blockPrint['total_cost'])) + ((float)$coverPrint['total_cost'] - (float)($coverPrint['billed_cost'] ?? $coverPrint['total_cost'])));
+        $markupBase = max(0.0, $totalCost - $logisticsCost - $printTierDiscount);
         $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $n['main_markup_percentage'] !== null
             ? max(0.0, (float)$n['main_markup_percentage'] / 100)
@@ -442,6 +445,7 @@ final class BrochureCalculator
         $coverLam = $hasCover ? $this->normalizeLamination($input['cover_lamination'] ?? '') : '';
 
         $services = [];
+        $seenServices = [];
         foreach ((array)($input['post_processing'] ?? []) as $raw) {
             if (is_string($raw)) {
                 $name = trim($raw);
@@ -450,9 +454,12 @@ final class BrochureCalculator
                 $name = trim((string)($raw['name'] ?? ''));
                 $count = max(1, (int)($raw['count'] ?? 1));
             } else continue;
-            if ($name === '' || !$this->isAllowedAdditionalService($name)) {
+            if ($name === '') continue;
+            if (!$this->isAllowedAdditionalService($name)) {
                 throw new RuntimeException('Недоступная дополнительная услуга: ' . $name);
             }
+            if (isset($seenServices[$name])) continue;
+            $seenServices[$name] = true;
             $row = (array)$this->postProcessing()[$name];
             $max = isset($row['maxPerPiece']) ? (int)$row['maxPerPiece'] : (isset($row['maxCorners']) ? (int)$row['maxCorners'] : 99);
             if ($max > 0) $count = min($count, $max);
@@ -612,13 +619,15 @@ final class BrochureCalculator
         $coefficient = null;
         if ($prices) {
             $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+            $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
             $description = "Диапазон {$rangeKey} по общим {$rangeSheets} листам";
         } else {
             $coefficient = (float)($this->config['PRINT_COEFFICIENTS'][$type] ?? 1);
             $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
             $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
-            $basePrice = (float)($basePrices[$rangeKey] ?? $basePrices['0-10'] ?? 0);
-            $price = $basePrice * $coefficient;
+            $scaled = array_map(static fn($v): float => (float)$v * $coefficient, $basePrices);
+            $price = (float)($scaled[$rangeKey] ?? $scaled['0-10'] ?? 0);
+            $billedPrice = PrintTiers::effectivePrice($scaled, $rangeKey, $rangeSheets);
             $description = "Коэффициент {$coefficient} от {$baseType}; диапазон {$rangeKey} по общим {$rangeSheets} листам";
         }
         return [
@@ -626,6 +635,7 @@ final class BrochureCalculator
             'range_sheets' => $rangeSheets,
             'price_per_sheet' => $price,
             'total_cost' => $price * $specificSheets,
+            'billed_cost' => $billedPrice * $specificSheets,
             'description' => $description,
             'base_type' => $baseType,
             'coefficient' => $coefficient,
@@ -862,7 +872,7 @@ final class BrochureCalculator
     /** @return array<string,mixed> */
     private function paperTypes(): array { return (array)($this->config['PAPER_TYPES'] ?? []); }
 
-    private function roundUp(float $value, float $step): float { return $step > 0 ? ceil($value / $step) * $step : $value; }
+    private function roundUp(float $value, float $step): float { return $step > 0 ? ceil(round($value / $step, 6)) * $step : $value; }
     private function money(float $value): float { return round($value + 0.0000001, 2); }
     private function percent(float $value): float { return round($value + 0.0000001, 1); }
 }

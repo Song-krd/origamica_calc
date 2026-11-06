@@ -9,6 +9,7 @@ use CalcV2\Calculation\MarkupPolicy;
 require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
+require_once __DIR__ . '/PrintTiers.php';
 
 final class CalendarCalculator
 {
@@ -183,7 +184,7 @@ final class CalendarCalculator
         }
         $logistics = $this->normalizeLogistics($input['logistics'] ?? []);
         // Менеджер не может отключить сборку через подмену запроса.
-        $assembly = $isAdmin ? (bool)($input['assembly_enabled'] ?? true) : true;
+        $assembly = $isAdmin ? filter_var($input['assembly_enabled'] ?? true, FILTER_VALIDATE_BOOL) : true;
         $markup = null;
         if ($isAdmin && isset($input['main_markup_percentage']) && $input['main_markup_percentage'] !== '') {
             $markup = MarkupPolicy::manualPercent($input['main_markup_percentage']);
@@ -510,7 +511,9 @@ final class CalendarCalculator
     /** @param array<string,mixed> $calc @param array<string,mixed> $common @return array<string,mixed> */
     private function finalize(array $calc, array $common, bool $isAdmin): array
     {
-        $markupBase=max(0.0,(float)$calc['printed_production_cost']);
+        $printTierDiscount=0.0;
+        foreach ((array)$calc['printed_parts'] as $part) { $printTierDiscount+=max(0.0,(float)$part['print_cost']-(float)($part['print_billed_cost']??$part['print_cost'])); }
+        $markupBase=max(0.0,(float)$calc['printed_production_cost']-$printTierDiscount);
         $defaultRate=$this->markupRate($markupBase);
         $appliedRate=$isAdmin && $common['main_markup_percentage']!==null ? max(0.0,(float)$common['main_markup_percentage']/100) : $defaultRate;
         $mainMarkup=$markupBase*$appliedRate;
@@ -591,6 +594,7 @@ final class CalendarCalculator
                 $parts[$i]['print_price_per_sheet']=(float)$detail['price_per_sheet'];
                 $parts[$i]['print_range_key']=(string)$detail['range_key'];
                 $parts[$i]['print_cost']=(int)$parts[$i]['sheets']*(float)$detail['price_per_sheet'];
+                $parts[$i]['print_billed_cost']=(int)$parts[$i]['sheets']*(float)$detail['billed_price_per_sheet'];
                 $parts[$i]['total']=(float)$parts[$i]['paper_cost']+(float)$parts[$i]['print_cost']+(float)$parts[$i]['lamination_cost'];
             }
         }
@@ -651,12 +655,12 @@ final class CalendarCalculator
     {
         if ($type==='0+0'||$sheets<=0) return ['range_key'=>'0+0','price_per_sheet'=>0.0,'total_cost'=>0.0];
         $range=$this->priceRangeKey($sheets); $direct=(array)($this->config['PRINT_PRICES'][$type]??[]);
-        if ($direct) $price=(float)($direct[$range]??$direct['0-10']??0);
-        else {
+        if (!$direct) {
             $coeff=(float)($this->config['PRINT_COEFFICIENTS'][$type]??1); $baseType=str_ends_with($type,'+1')?'4+4':'4+0';
-            $base=(array)($this->config['PRINT_PRICES'][$baseType]??$this->config['PRINT_PRICES']['4+0']??[]); $price=(float)($base[$range]??$base['0-10']??0)*$coeff;
+            $base=(array)($this->config['PRINT_PRICES'][$baseType]??$this->config['PRINT_PRICES']['4+0']??[]); $direct=array_map(static fn($v):float=>(float)$v*$coeff,$base);
         }
-        return ['range_key'=>$range,'price_per_sheet'=>$price,'total_cost'=>$price*$sheets];
+        $price=(float)($direct[$range]??$direct['0-10']??0); $billed=PrintTiers::effectivePrice($direct,$range,$sheets);
+        return ['range_key'=>$range,'price_per_sheet'=>$price,'total_cost'=>$price*$sheets,'billed_price_per_sheet'=>$billed];
     }
 
     private function priceRangeKey(int $sheets): string
@@ -732,7 +736,7 @@ final class CalendarCalculator
     /** @param array<string,mixed> $row */ private function supportsCalendarOrSheet(array $row): bool { $mods=array_map('strval',(array)($row['modules']??[])); return !$mods||in_array('calendar',$mods,true)||in_array('sheet',$mods,true); }
     /** @param array<string,mixed> $row @return array{width:int,height:int} */ private function publicDimensions(array $row): array { return ['width'=>(int)($row['width']??0),'height'=>(int)($row['height']??0)]; }
     private function rateDescription(float $rate): string { return 'Фиксированная наценка '.$this->percent($rate*100).'%'; }
-    private function roundUp(float $value,float $step): float { return $step>0?ceil($value/$step)*$step:$value; }
+    private function roundUp(float $value,float $step): float { return $step>0?ceil(round($value/$step,6))*$step:$value; }
     private function money(float $value): float { return round($value+0.0000001,2); }
     private function percent(float $value): float { return round($value+0.0000001,1); }
 }

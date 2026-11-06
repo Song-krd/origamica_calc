@@ -392,6 +392,13 @@ try {
             if (!is_array($params)) {
                 JsonResponse::error('Поле params должно содержать параметры расчёта.', 422);
             }
+            // Ограничение частоты: защита таблицы истории от засорения одной сессией.
+            $window = time() - 600;
+            $_SESSION['history_save_log'] = array_values(array_filter((array)($_SESSION['history_save_log'] ?? []), static fn($t) => is_int($t) && $t > $window));
+            if (count($_SESSION['history_save_log']) >= 60) {
+                JsonResponse::error('Слишком много сохранений подряд. Повторите через несколько минут.', 429);
+            }
+            $_SESSION['history_save_log'][] = time();
             $saved = (new HistoryService())->save((string)($input['module'] ?? ''), $params, (string)($input['text'] ?? ''), AdminAccess::isAdmin());
             JsonResponse::ok(['saved' => $saved]);
         }

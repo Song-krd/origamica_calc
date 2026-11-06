@@ -73,6 +73,20 @@ final class SheetOptions
     public static function validate(array $config): void
     {
         MarkupPolicy::validateThresholds($config['MARKUP_THRESHOLDS'] ?? null);
+        if (array_key_exists('TAX_RATE', $config)) {
+            $tax = $config['TAX_RATE'];
+            if (!is_numeric($tax) || (float)$tax < 0 || (float)$tax > 0.5) {
+                throw new RuntimeException('Ставка налога должна быть долей от 0 до 0,5 (например, 0,07 для 7%).');
+            }
+        }
+        foreach ((array)($config['PRINT_PRICES'] ?? []) as $type => $tiers) {
+            if (!is_array($tiers) || $tiers === []) continue;
+            foreach (['0-10', '10-50', '50-100', '100-200', '>200'] as $range) {
+                if (!array_key_exists($range, $tiers)) {
+                    throw new RuntimeException('Для печати «' . $type . '» не задана цена диапазона ' . $range . '.');
+                }
+            }
+        }
         foreach ((array)($config['PAPER_GROUPS'] ?? []) as $id => $group) {
             if (!is_array($group) || trim((string)($group['label'] ?? '')) === '' || !is_numeric($group['sortOrder'] ?? 0)) {
                 throw new RuntimeException('У группы бумаги должны быть название и числовой порядок.');

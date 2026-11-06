@@ -12,6 +12,8 @@ require_once __DIR__ . '/SheetOptions.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
 
+require_once __DIR__ . '/PrintTiers.php';
+
 final class SheetCalculator
 {
     /** @var array<string,mixed> */
@@ -123,6 +125,8 @@ final class SheetCalculator
         $paperCost = $paperPrice * $sheets;
         $print = $this->printDetails($normalized['print_type'], $sheets, $sheets);
         $printCost = (float)$print['total_cost'];
+        // Себестоимость — строго по тарифу поставщика; клиенту печать не дороже первого заказа следующего диапазона.
+        $printBilledCost = (float)($print['billed_cost'] ?? $printCost);
 
         $postItems = [];
         $laminationCost = 0.0;
@@ -152,7 +156,7 @@ final class SheetCalculator
         }
 
         $totalCost = $paperCost + $printCost + $postProcessingCost + $logisticsCost;
-        $markupBase = $paperCost + $printCost + $laminationCost;
+        $markupBase = $paperCost + $printBilledCost + $laminationCost;
         $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $normalized['main_markup_percentage'] !== null
             ? max(0.0, (float)$normalized['main_markup_percentage'] / 100)
@@ -274,6 +278,11 @@ final class SheetCalculator
     /** @param array<string,mixed> $input @return array<string,mixed> */
     private function normalize(array $input, bool $isAdmin): array
     {
+        foreach (['format', 'quantity', 'width', 'height', 'print_type', 'paper_type'] as $field) {
+            if (isset($input[$field]) && !is_scalar($input[$field])) {
+                throw new RuntimeException('Некорректное значение поля «' . $field . '».');
+            }
+        }
         $format = trim((string)($input['format'] ?? ''));
         $formats = $this->productFormats();
         if ($format === '' || !isset($formats[$format]) || !$this->supportsModule((array)$formats[$format], 'sheet')) {
@@ -283,6 +292,9 @@ final class SheetCalculator
         $requestedQuantity = (int)($input['quantity'] ?? 0);
         if ($requestedQuantity < 1) {
             throw new RuntimeException('Укажите корректный тираж.');
+        }
+        if ($requestedQuantity > 1000000) {
+            throw new RuntimeException('Тираж не может превышать 1 000 000 шт.');
         }
 
         $width = null;
@@ -512,19 +524,20 @@ final class SheetCalculator
         }
         $rangeKey = $this->priceRangeKey($rangeSheets);
         $prices = (array)($this->config['PRINT_PRICES'][$type] ?? []);
-        if ($prices) {
-            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
-        } else {
+        if (!$prices) {
             $coeff = (float)($this->config['PRINT_COEFFICIENTS'][$type] ?? 1);
             $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
             $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
-            $price = (float)($basePrices[$rangeKey] ?? $basePrices['0-10'] ?? 0) * $coeff;
+            $prices = array_map(static fn($v): float => (float)$v * $coeff, $basePrices);
         }
+        $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+        $billed = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
         return [
             'range_key' => $rangeKey,
             'range_sheets' => $rangeSheets,
             'price_per_sheet' => $price,
             'total_cost' => $price * $specificSheets,
+            'billed_cost' => $billed * $specificSheets,
         ];
     }
 
@@ -598,7 +611,7 @@ final class SheetCalculator
     private function roundUp(float $value, float $step): float
     {
         if ($step <= 0) return $value;
-        return ceil($value / $step) * $step;
+        return ceil(round($value / $step, 6)) * $step;
     }
 
     private function money(float $value): float
