@@ -107,6 +107,7 @@
       $('#configConflict').hidden = true;
       state.configEditorData = structuredClone(data.document.data);
       if (scope === 'wideformat') normalizeWideEditor(state.configEditorData);
+      if (scope === 'copy_templates') normalizeCopyTemplatesEditor(state.configEditorData);
       state.configEditorOriginal = structuredClone(state.configEditorData);
       state.configEditorScope = scope;
       $$('[data-config-scope]').forEach(btn => btn.classList.toggle('active', btn.dataset.configScope === scope));

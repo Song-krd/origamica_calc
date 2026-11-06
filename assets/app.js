@@ -2192,22 +2192,32 @@
     return renderCopyTemplate(text, { title:'Листовая продукция', params:'Параметры: Формат: A4 (210×297 мм); Бумага: Мелованная 300г', variants:variants.map(v => renderCopyTemplate(itemText, v)).join('\n'), date:'06.11.2026', datetime:'06.11.2026 12:00', variants_count:'2', quantities:'50, 100', min_total:'3 550,00 ₽', best_unit_price:'64,00 ₽', best_unit_quantity:'100 шт.' });
   }
 
+  // Значения по умолчанию, которые редактор подразумевает для каждого модуля. Применяется
+  // при загрузке и к данным, и к «оригиналу» (см. loadConfigDocument), поэтому простой
+  // просмотр раздела не считается несохранённой правкой.
+  function normalizeCopyTemplatesEditor(data) {
+    if (!data || typeof data !== 'object') return data;
+    data.modules ||= {};
+    for (const [moduleId, meta] of Object.entries({ ...COPY_TEMPLATE_MODULES, ...COPY_TEMPLATE_DOC_MODULES })) {
+      data.modules[moduleId] ||= { title:meta.label, default:'', supplier_default:'', templates:[] };
+      const mod = data.modules[moduleId];
+      mod.templates ||= [];
+      mod.templates.forEach(t => {
+        if (!t.purpose) t.purpose = 'client';
+        if (t.show_in_calculator === undefined) t.show_in_calculator = true;
+      });
+      const clientTemplates = mod.templates.filter(t => templatePurpose(t) === 'client');
+      const supplierTemplates = mod.templates.filter(t => templatePurpose(t) === 'supplier');
+      if (!mod.default) mod.default = clientTemplates.find(t=>t.enabled!==false)?.id || clientTemplates[0]?.id || '';
+      if (!mod.supplier_default) mod.supplier_default = supplierTemplates.find(t=>t.enabled!==false)?.id || supplierTemplates[0]?.id || '';
+    }
+    return data;
+  }
+
   function renderCopyTemplateConfig() {
     const moduleId = state.configUiSection || 'sheet';
     const meta = COPY_TEMPLATE_MODULES[moduleId] || COPY_TEMPLATE_DOC_MODULES[moduleId] || COPY_TEMPLATE_MODULES.sheet;
-    const root = state.configEditorData || {};
-    root.modules ||= {};
-    root.modules[moduleId] ||= { title:meta.label, default:'', supplier_default:'', templates:[] };
-    const mod = root.modules[moduleId];
-    mod.templates ||= [];
-    mod.templates.forEach(t => {
-      if (!t.purpose) t.purpose = 'client';
-      if (t.show_in_calculator === undefined) t.show_in_calculator = true;
-    });
-    const clientTemplates = mod.templates.filter(t => templatePurpose(t) === 'client');
-    const supplierTemplates = mod.templates.filter(t => templatePurpose(t) === 'supplier');
-    if (!mod.default) mod.default = clientTemplates.find(t=>t.enabled!==false)?.id || clientTemplates[0]?.id || '';
-    if (!mod.supplier_default) mod.supplier_default = supplierTemplates.find(t=>t.enabled!==false)?.id || supplierTemplates[0]?.id || '';
+    const mod = normalizeCopyTemplatesEditor(state.configEditorData || {}).modules[moduleId];
     const chips = (vars, target) => Object.entries(vars).map(([key,label]) => `<button type="button" class="copy-variable-chip" data-copy-insert-var="${escapeHtml(key)}" data-copy-target="${target}" title="Вставить {${escapeHtml(key)}}"><span>${escapeHtml(label)}</span><code>{${escapeHtml(key)}}</code></button>`).join('');
     const variables = chips(meta.vars, 'template');
     const itemVariables = meta.doc ? chips(meta.itemVars, 'item_template') : '';
@@ -2369,6 +2379,7 @@
       $('#configConflict').hidden = true;
       state.configEditorData = structuredClone(data.document.data);
       if (scope === 'wideformat') normalizeWideEditor(state.configEditorData);
+      if (scope === 'copy_templates') normalizeCopyTemplatesEditor(state.configEditorData);
       state.configEditorOriginal = structuredClone(state.configEditorData);
       state.configEditorScope = scope;
       $$('[data-config-scope]').forEach(btn => btn.classList.toggle('active', btn.dataset.configScope === scope));
