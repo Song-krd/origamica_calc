@@ -102,16 +102,18 @@
     const input=$('#brochureTotalPages'), hint=$('#brochurePagesHint');
     if (!input) return;
     const staple=brochureBindingKind()==='staple';
-    input.step=staple?'4':'1';
-    input.min=staple?($('#brochureHasCover')?.checked?'8':'4'):'1';
-    // Для скобы число полос кратно 4 (с обложкой — не меньше 8); для пружины и без скрепления сервер принимает любое.
-    if (staple && input.value!=='') {
-      const next=snapToMultiple(input.value,4,Number(input.min),Number(input.max)||Infinity);
+    const cover=!!$('#brochureHasCover')?.checked;
+    // Скоба: тетрадный разворот = 4 полосы. Пружина и без скрепления: лист = 2 полосы (8 листов = 16 полос).
+    const step=staple?4:2, min=staple?(cover?8:4):(cover?6:2);
+    input.step=String(step);
+    input.min=String(min);
+    if (input.value!=='') {
+      const next=snapToMultiple(input.value,step,min,Number(input.max)||Infinity);
       if (String(next)!==input.value) input.value=String(next);
     }
     if (hint) hint.textContent=staple
       ? 'Для скобы общее количество полос должно быть кратно 4. Если включена отдельная обложка и подложка, её 4 полосы входят в общее количество.'
-      : 'Указывайте общее количество полос готовой брошюры. При отдельной обложке 4 полосы относятся к обложке, остальные — к блоку.';
+      : 'Количество полос кратно 2: один лист — две полосы (8 листов = 16 полос). При отдельной обложке 4 полосы относятся к обложке, остальные — к блоку.';
   }
 
   function updateBrochureAssemblyVisibility() {
