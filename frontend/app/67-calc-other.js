@@ -40,6 +40,8 @@
   }
 
   function renderOtherMeta(meta, previous = null) {
+    renderExtraServices('other', meta, () => scheduleOtherRecalc());
+    if (previous?.logistics) setExtraServices('other', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     if (state.admin) {
       fillFilmSelect('#otherSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
@@ -97,6 +99,7 @@
       quantity: Number($('#otherQuantity')?.value || 0),
       services: { rezka_pryamaya: !!$('#otherRezka')?.checked },
     };
+    params.logistics = selectedExtraServices('other');
     if (state.admin && state.otherMarkupOverride !== null) params.main_markup_percentage = state.otherMarkupOverride;
     return params;
   }

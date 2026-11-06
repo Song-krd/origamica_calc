@@ -33,7 +33,7 @@ final class ProposalService
     private const DESCRIPTION = [
         'sheet' => [['paper_type', 'Бумага'], ['print_type', 'Печать'], ['post_processing', 'Обработка'], ['logistics', 'Доп. услуги']],
         'notepad' => [['pages', 'Страниц'], ['cover_paper', 'Обложка'], ['cover_print', 'Печать обложки'], ['cover_lamination', 'Ламинация обложки'],
-            ['block_paper', 'Блок'], ['block_print', 'Печать блока'], ['binding', 'Крепление'], ['post_processing', 'Обработка']],
+            ['block_paper', 'Блок'], ['block_print', 'Печать блока'], ['binding', 'Крепление'], ['post_processing', 'Обработка'], ['logistics', 'Доп. услуги']],
         'brochure' => [['total_pages', 'Полос'], ['block_paper', 'Блок'], ['block_print', 'Печать блока'], ['block_lamination', 'Ламинация блока'],
             ['cover_paper', 'Обложка'], ['cover_print', 'Печать обложки'], ['cover_lamination', 'Ламинация обложки'], ['binding', 'Крепление'],
             ['post_processing', 'Обработка'], ['logistics', 'Доп. услуги']],

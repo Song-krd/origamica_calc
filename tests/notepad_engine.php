@@ -5,7 +5,9 @@ require_once __DIR__ . '/../app/Calculation/Digital/NotepadCalculator.php';
 
 use CalcV2\Calculation\Digital\NotepadCalculator;
 
+require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(__DIR__ . '/../database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
+$config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $calc = new NotepadCalculator($config);
 
 function closeEnough(float $actual, float $expected, string $label): void {

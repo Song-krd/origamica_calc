@@ -15,6 +15,7 @@ use CalcV2\Calculation\Wideformat\OtherCalculator;
 use CalcV2\Calculation\Wideformat\StickerCalculator;
 use CalcV2\Calculation\Laser\LaserConfig;
 use CalcV2\Calculation\Laser\LaserCalculator;
+use CalcV2\Configuration\ConfigRepository;
 use RuntimeException;
 
 final class CalculationService
@@ -22,11 +23,42 @@ final class CalculationService
     private DigitalConfig $digital;
     private WideformatConfig $wideformat;
     private ?LaserConfig $laserConfig = null;
+    /** @var array<string,mixed>|null */
+    private ?array $system;
 
-    public function __construct(?DigitalConfig $digital = null, ?WideformatConfig $wideformat = null)
+    /** @param array<string,mixed>|null $system «Настройки системы»; по умолчанию — из опубликованной редакции */
+    public function __construct(?DigitalConfig $digital = null, ?WideformatConfig $wideformat = null, ?array $system = null)
     {
         $this->digital = $digital ?? new DigitalConfig();
         $this->wideformat = $wideformat ?? new WideformatConfig();
+        $this->system = $system !== null ? SystemSettings::normalize($system) : null;
+    }
+
+    /** Единый налог и доп. услуги из «Настроек системы» активной редакции. */
+    private function system(): array
+    {
+        if ($this->system !== null) return $this->system;
+        try {
+            $repository = new ConfigRepository();
+            $active = $repository->activeVersion();
+            $data = $active ? ($repository->document((int)$active['id'], 'system')['data'] ?? null) : null;
+            $this->system = SystemSettings::normalize(is_array($data) ? $data : [], $this->digital->all());
+        } catch (\Throwable) {
+            $this->system = SystemSettings::normalize([], $this->digital->all());
+        }
+        return $this->system;
+    }
+
+    /** Прайс модуля с подставленными общим налогом и доп. услугами. */
+    private function config(string $module): array
+    {
+        $raw = match ($module) {
+            'sheet', 'notepad', 'brochure', 'calendar' => $this->digital->all(),
+            'film', 'banner', 'other', 'stickers' => $this->wideformat->all(),
+            'laser' => $this->laser()->all(),
+            default => throw new RuntimeException('Модуль ещё не перенесён в V2.'),
+        };
+        return SystemSettings::apply($module, $raw, $this->system());
     }
 
     /** Прайс гравировки читается лениво: отдельный документ со встроенным резервом. */
@@ -39,31 +71,31 @@ final class CalculationService
     public function meta(string $module, bool $isAdmin = false): array
     {
         return match ($module) {
-            'sheet' => (new SheetCalculator($this->digital->all()))->meta() + [
+            'sheet' => (new SheetCalculator($this->config('sheet')))->meta() + [
                 'config_version' => $this->digital->versionNo(),
             ],
-            'notepad' => (new NotepadCalculator($this->digital->all()))->meta() + [
+            'notepad' => (new NotepadCalculator($this->config('notepad')))->meta() + [
                 'config_version' => $this->digital->versionNo(),
             ],
-            'calendar' => (new CalendarCalculator($this->digital->all()))->meta() + [
+            'calendar' => (new CalendarCalculator($this->config('calendar')))->meta() + [
                 'config_version' => $this->digital->versionNo(),
             ],
-            'brochure' => (new BrochureCalculator($this->digital->all()))->meta() + [
+            'brochure' => (new BrochureCalculator($this->config('brochure')))->meta() + [
                 'config_version' => $this->digital->versionNo(),
             ],
-            'film' => (new FilmCalculator($this->wideformat->all()))->meta($isAdmin) + [
+            'film' => (new FilmCalculator($this->config('film')))->meta($isAdmin) + [
                 'config_version' => $this->wideformat->versionNo(),
             ],
-            'banner' => (new BannerCalculator($this->wideformat->all()))->meta($isAdmin) + [
+            'banner' => (new BannerCalculator($this->config('banner')))->meta($isAdmin) + [
                 'config_version' => $this->wideformat->versionNo(),
             ],
-            'other' => (new OtherCalculator($this->wideformat->all()))->meta($isAdmin) + [
+            'other' => (new OtherCalculator($this->config('other')))->meta($isAdmin) + [
                 'config_version' => $this->wideformat->versionNo(),
             ],
-            'stickers' => (new StickerCalculator($this->wideformat->all()))->meta($isAdmin) + [
+            'stickers' => (new StickerCalculator($this->config('stickers')))->meta($isAdmin) + [
                 'config_version' => $this->wideformat->versionNo(),
             ],
-            'laser' => (new LaserCalculator($this->laser()->all()))->meta($isAdmin) + [
+            'laser' => (new LaserCalculator($this->config('laser')))->meta($isAdmin) + [
                 'config_version' => $this->laser()->versionNo(),
             ],
             default => throw new RuntimeException('Модуль ещё не перенесён в V2.'),
@@ -81,15 +113,15 @@ final class CalculationService
     public function calculate(string $module, array $input, bool $isAdmin): array
     {
         $result = match ($module) {
-            'sheet' => (new SheetCalculator($this->digital->all()))->calculate($input, $isAdmin),
-            'notepad' => (new NotepadCalculator($this->digital->all()))->calculate($input, $isAdmin),
-            'calendar' => (new CalendarCalculator($this->digital->all()))->calculate($input, $isAdmin),
-            'brochure' => (new BrochureCalculator($this->digital->all()))->calculate($input, $isAdmin),
-            'film' => (new FilmCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
-            'banner' => (new BannerCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
-            'other' => (new OtherCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
-            'stickers' => (new StickerCalculator($this->wideformat->all()))->calculate($input, $isAdmin),
-            'laser' => (new LaserCalculator($this->laser()->all()))->calculate($input, $isAdmin),
+            'sheet' => (new SheetCalculator($this->config('sheet')))->calculate($input, $isAdmin),
+            'notepad' => (new NotepadCalculator($this->config('notepad')))->calculate($input, $isAdmin),
+            'calendar' => (new CalendarCalculator($this->config('calendar')))->calculate($input, $isAdmin),
+            'brochure' => (new BrochureCalculator($this->config('brochure')))->calculate($input, $isAdmin),
+            'film' => (new FilmCalculator($this->config('film')))->calculate($input, $isAdmin),
+            'banner' => (new BannerCalculator($this->config('banner')))->calculate($input, $isAdmin),
+            'other' => (new OtherCalculator($this->config('other')))->calculate($input, $isAdmin),
+            'stickers' => (new StickerCalculator($this->config('stickers')))->calculate($input, $isAdmin),
+            'laser' => (new LaserCalculator($this->config('laser')))->calculate($input, $isAdmin),
             default => throw new RuntimeException('Модуль ещё не перенесён в V2.'),
         };
         $result['config_version'] = $this->configVersion($module);

@@ -7,7 +7,9 @@ use CalcV2\Calculation\Wideformat\WideformatCore;
 require_once dirname(__DIR__) . '/app/Calculation/Wideformat/WideformatCore.php';
 require_once dirname(__DIR__) . '/app/Calculation/Wideformat/BannerCalculator.php';
 
+require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(dirname(__DIR__) . '/database/seeds/wideformat.json'), true, 512, JSON_THROW_ON_ERROR);
+$config = \CalcV2\Calculation\SystemSettings::apply('film', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $core = new WideformatCore($config);
 
 $cases = [

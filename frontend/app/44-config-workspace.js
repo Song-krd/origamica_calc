@@ -36,7 +36,7 @@
     const scope = state.configEditorScope;
     let html = '';
     if (scope === 'digital') {
-      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),logistics:()=>renderDigitalServices('LOGISTICS','Доп. услуги','Фиксированные дополнительные услуги на заказ.'),markup:renderDigitalMarkup,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
+      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),markup:renderDigitalMarkup,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
       html = (renderers[state.configUiSection] || renderDigitalPaper)();
     } else if (scope === 'wideformat') {
       const renderers = {suppliers:renderWideSuppliers,plenka:()=>renderWideMaterialModule('plenka'),banner:()=>renderWideMaterialModule('banner'),other:()=>renderWideMaterialModule('other'),stickers:()=>renderWideMaterialModule('stickers'),operations:renderWideOperations,technology:renderWideTechnology,deadlines:renderWideDeadlines};
@@ -45,6 +45,8 @@
       html = renderLaserConfig();
     } else if (scope === 'copy_templates') {
       html = renderCopyTemplateConfig();
+    } else if (scope === 'system') {
+      html = renderSystemConfig();
     } else {
       html = '<div class="notice info">Этот раздел доступен только через технический JSON.</div>';
     }
@@ -81,6 +83,7 @@
     bindFormatPiecesHints();
     bindCopyTemplateConfigActions();
     bindLaserConfigActions();
+    bindSystemConfigActions();
   }
 
   async function loadConfigDocument(forceScope = false) {
@@ -108,6 +111,7 @@
       state.configEditorData = structuredClone(data.document.data);
       if (scope === 'wideformat') normalizeWideEditor(state.configEditorData);
       if (scope === 'copy_templates') normalizeCopyTemplatesEditor(state.configEditorData);
+      if (scope === 'system') normalizeSystemEditor(state.configEditorData);
       state.configEditorOriginal = structuredClone(state.configEditorData);
       state.configEditorScope = scope;
       $$('[data-config-scope]').forEach(btn => btn.classList.toggle('active', btn.dataset.configScope === scope));

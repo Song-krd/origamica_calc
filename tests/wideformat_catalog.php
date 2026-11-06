@@ -5,7 +5,9 @@ require_once dirname(__DIR__).'/app/Calculation/Wideformat/WideformatCore.php';
 require_once dirname(__DIR__).'/app/Calculation/Wideformat/StickerCalculator.php';
 use CalcV2\Configuration\WideformatValidator;
 use CalcV2\Calculation\Wideformat\StickerCalculator;
+require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config=json_decode(file_get_contents(dirname(__DIR__).'/database/seeds/wideformat.json'),true,512,JSON_THROW_ON_ERROR);
+$config = \CalcV2\Calculation\SystemSettings::apply('film', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 WideformatValidator::validate($config);
 $config['suppliers']['custom_supplier']=['name'=>'Custom','enabled'=>true,'priority'=>1,'margin_percent'=>0,'default_lead_time_days'=>7];
 $material=$config['modules']['stickers']['materials']['sticker_white'];

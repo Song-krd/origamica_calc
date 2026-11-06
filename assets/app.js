@@ -13,7 +13,7 @@
   const CONFIG_SCOPE_LABELS = {
     digital: 'Цифровая печать',
     wideformat: 'Широкоформатная печать',
-    system: 'Системные настройки',
+    system: 'Настройки системы',
     module_catalog: 'Каталог модулей',
     copy_templates: 'Шаблоны копирования',
     laser: 'Лазерная гравировка'
@@ -62,6 +62,11 @@
   };
   // Number in the calculation history; filled in when the client text is copied.
   for (const mod of Object.values(COPY_TEMPLATE_MODULES)) mod.vars.calc_number = 'Номер расчёта';
+  // Доп. услуги из «Настроек системы» доступны во всех модулях.
+  for (const id of ['notepad','film','banner','other','stickers','laser']) {
+    COPY_TEMPLATE_MODULES[id].vars.additional_services ||= 'Доп. услуги';
+    COPY_TEMPLATE_MODULES[id].vars.additional_services_plain ||= 'Доп. услуги без цен';
+  }
 
   // Документы из нескольких строк: у них есть шаблон всего текста и шаблон одной строки/позиции.
   const COPY_TEMPLATE_DOC_MODULES = {
@@ -351,6 +356,7 @@
     return {
       title, material:s.material||'', quality:s.quality||'', size:(s.width_mm&&s.height_mm)?`${s.width_mm}×${s.height_mm} мм`:'',
       quantity:s.quantity?`${formatInt(s.quantity)} шт.`:'', postprocessing:(s.post_processing||[]).length?(s.post_processing||[]).map(x=>x.label||x.id).join(', '):'',
+      additional_services:extraServicesPriced(result), additional_services_plain:extraServicesPlain(result),
       lead_time:result.lead_time_days?`${result.lead_time_days} дн.`:'', total:`${formatMoney(result.selling_price)} ₽`, unit_price:`${formatMoney(result.price_per_piece)} ₽`
     };
   }
@@ -1485,7 +1491,7 @@
   const CONFIG_UI_SECTIONS = {
     digital: [
       ['paper','Бумага'], ['sheet','Листовая продукция'], ['print','Цены печати'], ['formats','Форматы'], ['postpress','Постпечатная обработка'],
-      ['logistics','Доп. услуги'], ['markup','Наценки'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
+      ['markup','Наценки'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
     ],
     wideformat: [
       ['suppliers','Поставщики'], ['plenka','Плёнка'], ['banner','Баннеры'], ['other','Прочее'],
@@ -1494,6 +1500,7 @@
     laser: [
       ['rates','Ставки и время'], ['regimes','Режимы качества'], ['fill','Уровни заполнения'], ['materials','Материалы'], ['limits','Размеры и опции']
     ],
+    system: [['taxes','Налоги'], ['services','Доп. услуги']],
     copy_templates: Object.entries({ ...COPY_TEMPLATE_MODULES, ...COPY_TEMPLATE_DOC_MODULES }).map(([id,m]) => [id,m.label])
   };
   state.configUiSection = 'paper';
@@ -1882,8 +1889,7 @@
   const markupAddButton = () => state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-markup-tier">Добавить диапазон</button>' : '';
 
   function renderDigitalMarkup() {
-    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Прогрессивная шкала основной наценки. База зависит от калькулятора; дополнительные наценки учитываются отдельно.', markupAddButton())
-      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Рассчитывается от выручки и вычитается при расчёте прибыли. Не увеличивает цену для клиента.');
+    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Прогрессивная шкала основной наценки. База зависит от калькулятора; дополнительные наценки учитываются отдельно. Налог задаётся один для всех модулей: «Настройки системы → Налоги».', markupAddButton());
   }
 
   function calendarLeafField(key, val, path) {
@@ -2156,7 +2162,7 @@
 
   function renderWideTechnology() {
     const c = state.configEditorData?.calculation || {};
-    return `${cleanCard('Округление и налог', `<div class="config-clean-grid two">${cleanField('Налог', ['calculation','tax_rate'], {kind:'number',ratio:true,unit:'%'})}${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`)}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
+    return `${cleanCard('Округление', `<div class="config-clean-grid two">${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`, 'Налог задаётся один для всех модулей: «Настройки системы → Налоги».')}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
   }
 
   function copyTemplatePreviewContext(moduleId) {
@@ -2308,7 +2314,7 @@
     const scope = state.configEditorScope;
     let html = '';
     if (scope === 'digital') {
-      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),logistics:()=>renderDigitalServices('LOGISTICS','Доп. услуги','Фиксированные дополнительные услуги на заказ.'),markup:renderDigitalMarkup,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
+      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),markup:renderDigitalMarkup,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
       html = (renderers[state.configUiSection] || renderDigitalPaper)();
     } else if (scope === 'wideformat') {
       const renderers = {suppliers:renderWideSuppliers,plenka:()=>renderWideMaterialModule('plenka'),banner:()=>renderWideMaterialModule('banner'),other:()=>renderWideMaterialModule('other'),stickers:()=>renderWideMaterialModule('stickers'),operations:renderWideOperations,technology:renderWideTechnology,deadlines:renderWideDeadlines};
@@ -2317,6 +2323,8 @@
       html = renderLaserConfig();
     } else if (scope === 'copy_templates') {
       html = renderCopyTemplateConfig();
+    } else if (scope === 'system') {
+      html = renderSystemConfig();
     } else {
       html = '<div class="notice info">Этот раздел доступен только через технический JSON.</div>';
     }
@@ -2353,6 +2361,7 @@
     bindFormatPiecesHints();
     bindCopyTemplateConfigActions();
     bindLaserConfigActions();
+    bindSystemConfigActions();
   }
 
   async function loadConfigDocument(forceScope = false) {
@@ -2380,6 +2389,7 @@
       state.configEditorData = structuredClone(data.document.data);
       if (scope === 'wideformat') normalizeWideEditor(state.configEditorData);
       if (scope === 'copy_templates') normalizeCopyTemplatesEditor(state.configEditorData);
+      if (scope === 'system') normalizeSystemEditor(state.configEditorData);
       state.configEditorOriginal = structuredClone(state.configEditorData);
       state.configEditorScope = scope;
       $$('[data-config-scope]').forEach(btn => btn.classList.toggle('active', btn.dataset.configScope === scope));
@@ -2552,8 +2562,7 @@
     + cleanCard('Материал и себестоимость', laserGrid([
       num('Отход материала', 'waste_percent', '%', 'Материал на изделие делится на (1 − отход).'),
       num('Станко-час', 'machine_hour_cost', '₽/час', 'Для себестоимости: себестоимость = материал + машинное время × станко-час.'),
-      cleanField('Ставка налога', ['TAX_RATE'], {kind:'number', ratio:true, unit:'%', help:'Вычитается из выручки при расчёте прибыли, к цене клиента не прибавляется.'}),
-    ]))
+    ]), 'Налог задаётся один для всех модулей: «Настройки системы → Налоги».')
     + cleanCard('Калибровка', laserGrid([
       cleanField('Откалибровано по замерам станка', LASER_CALC('calibrated'), {kind:'bool'}),
     ]), 'Отметка для себя: производительность режимов и скорость реза уточнены замерами.');
@@ -2750,6 +2759,96 @@
     el.focus({ preventScroll:true });
     el.scrollIntoView({ block:'nearest' });
     if (el.select && el.type === 'text') el.select();
+  }
+  // «Настройки системы» (scope «system»): единый налог и общие доп. услуги для всех
+  // модулей. Налог хранится в taxes.rate (доля), услуги — в extra_services:
+  // название → {price, type, unit, modules}. Расчёт берёт их отсюда во всех калькуляторах.
+  const SYSTEM_SERVICE_MODULES = [
+    { id:'sheet', label:'Листовая' },
+    { id:'notepad', label:'Блокноты' },
+    { id:'brochure', label:'Брошюры' },
+    { id:'calendar', label:'Календари' },
+    { id:'film', label:'Плёнка' },
+    { id:'banner', label:'Баннеры' },
+    { id:'other', label:'Прочее' },
+    { id:'stickers', label:'Стикеры' },
+    { id:'laser', label:'Гравировка' }
+  ];
+  const SYSTEM_SERVICE_TYPES = [
+    { value:'fixed', label:'За заказ' },
+    { value:'per_piece', label:'За изделие' }
+  ];
+
+  function normalizeSystemEditor(data) {
+    if (!data || typeof data !== 'object') return;
+    if (!data.taxes || typeof data.taxes !== 'object' || Array.isArray(data.taxes)) data.taxes = { rate:0.07 };
+    // Пустой объект из PHP приходит массивом: в массиве ключи-названия потеряются при сохранении.
+    if (!data.extra_services || typeof data.extra_services !== 'object' || Array.isArray(data.extra_services)) data.extra_services = {};
+  }
+
+  function renderSystemTaxes() {
+    const modules = SYSTEM_SERVICE_MODULES.map(m => m.label).join(', ');
+    return cleanCard('Налог', `<div class="config-clean-grid two">${cleanField('Ставка налога', ['taxes','rate'], {kind:'number', ratio:true, unit:'%', help:'От 0 до 50 %. Считается от выручки заказа и вычитается при расчёте прибыли; к цене клиента не прибавляется.'})}</div>`,
+      `Одна ставка для всех модулей: ${modules}. В прайсах модулей налога больше нет.`);
+  }
+
+  // Каждая услуга — карточка: цена, способ расчёта, единица и модули (девять модулей
+  // не помещаются в строку таблицы, поэтому выбор переносится на несколько строк).
+  function renderSystemServices() {
+    const items = state.configEditorData?.extra_services || {};
+    const editable = state.configEditorEditable;
+    const typeLabel = value => SYSTEM_SERVICE_TYPES.find(t => t.value === value)?.label || '';
+    const cards = Object.entries(items).map(([name, row]) => {
+      const base = ['extra_services', name];
+      const count = (row?.modules || []).length;
+      const summary = `${formatMoney(row?.price || 0)} ₽ · ${typeLabel(row?.type).toLowerCase()} · ${count ? `модулей: ${count}` : 'не используется'}`;
+      const actions = editable ? rowActions(systemButton('rename-service', name, 'Переименовать услугу', 'rename'), systemButton('delete-service', name, 'Удалить услугу', 'delete')) : '';
+      const body = `<div class="config-clean-grid three">${cleanField('Цена', [...base,'price'], {kind:'number', unit:'₽'})}${cleanField('Как считать', [...base,'type'], {kind:'select', options:SYSTEM_SERVICE_TYPES})}${cleanField('Единица', [...base,'unit'])}</div><div class="config-choice-section config-choice-section-wide"><div class="config-choice-title">Доступна в модулях</div>${cleanMultiChoice([...base,'modules'], SYSTEM_SERVICE_MODULES, 'compact inline-list')}</div>`;
+      return `<section class="config-clean-card config-format-card" data-config-search-text="${escapeHtml(name.toLowerCase())}"><div class="config-clean-card-head"><div><h3>${escapeHtml(name)}</h3><p>${escapeHtml(summary)}</p></div>${actions}</div><div class="config-clean-card-body">${body}</div></section>`;
+    }).join('');
+    const add = editable ? '<button class="btn secondary small" type="button" data-system-action="add-service">Добавить услугу</button>' : '';
+    return `<div class="config-clean-intro config-section-intro"><div><h3>Доп. услуги</h3><p>Доставка, дизайн-макет, макет из Canva/Figma и т. п. Отметьте модули, в которых услуга доступна. Услуга прибавляется к цене заказа по своей стоимости, без наценки, и не входит в цену за штуку; «за изделие» — цена × тираж.</p></div>${add}</div>${cards || '<div class="config-empty-row standalone">Услуг пока нет. Добавьте первую.</div>'}`;
+  }
+
+  function renderSystemConfig() {
+    normalizeSystemEditor(state.configEditorData);
+    return state.configUiSection === 'services' ? renderSystemServices() : renderSystemTaxes();
+  }
+
+  // Иконки строки — те же, что у кнопок конфигуратора, но со своим data-атрибутом,
+  // чтобы обработчик цифровой печати их не перехватывал.
+  function systemButton(action, key, label, icon) {
+    const html = icon === 'delete' ? deleteButton(action, key, label) : renameButton(action, key, label);
+    return html.replace('data-config-action=', 'data-system-action=');
+  }
+
+  function bindSystemConfigActions() {
+    if (state.configEditorScope !== 'system') return;
+    $$('[data-system-action]', $('#configStructuredEditor') || document).forEach(btn => btn.addEventListener('click', () => {
+      if (!state.configEditorEditable) return;
+      const data = state.configEditorData || {};
+      normalizeSystemEditor(data);
+      const services = data.extra_services;
+      const action = btn.dataset.systemAction;
+      const key = btn.dataset.key || '';
+      if (action === 'add-service') {
+        const name = (prompt('Название услуги:') || '').trim();
+        if (!name) return;
+        if (Object.prototype.hasOwnProperty.call(services, name)) { flash('Такая услуга уже существует.', 'error'); return; }
+        services[name] = { price:0, type:'fixed', unit:'заказ', modules:[] };
+      } else if (action === 'rename-service') {
+        const name = askNewName('Новое название услуги:', key, Object.keys(services));
+        if (!name) return;
+        renameObjectKey(services, key, name);
+      } else if (action === 'delete-service') {
+        if (!key || !confirm(`Удалить услугу «${key}»? Она пропадёт из всех модулей.`)) return;
+        delete services[key];
+      } else {
+        return;
+      }
+      renderStructuredConfig();
+      configMarkDirty();
+    }));
   }
   async function loadBackups() {
     try {
@@ -3348,6 +3447,32 @@
     $(`#${dom}MarkupReset`)?.addEventListener('click', () => { state[`${key}MarkupOverride`] = null; calc.calculate(false); });
   }
 
+  // ───────── Доп. услуги из «Настроек системы» ─────────
+  // Список приходит в meta.logistics (только услуги, отмеченные для модуля); выбор
+  // отправляется в params.logistics. Блок формы скрыт, если услуг для модуля нет.
+  function renderExtraServices(dom, meta, onChange) {
+    const box = document.getElementById(`${dom}Logistics`);
+    if (!box) return;
+    const before = new Set(selectedExtraServices(dom));
+    const list = meta?.logistics || [];
+    box.innerHTML = list.map(x => `<label class="check-label option-row simple"><input class="extra-service-check" type="checkbox" data-extra-service="${escapeHtml(dom)}" value="${escapeHtml(x.id)}"${before.has(x.id) ? ' checked' : ''}><span>${escapeHtml(x.label)}</span></label>`).join('');
+    document.getElementById(`${dom}ExtrasPanel`)?.classList.toggle('hidden', !list.length);
+    $$(`[data-extra-service="${dom}"]`, box).forEach(el => el.addEventListener('change', onChange));
+  }
+  function selectedExtraServices(dom) {
+    return $$(`[data-extra-service="${dom}"]:checked`).map(x => x.value);
+  }
+  function setExtraServices(dom, names) {
+    const wanted = new Set(names || []);
+    $$(`[data-extra-service="${dom}"]`).forEach(x => { x.checked = wanted.has(x.value); });
+  }
+  // «Доставка — 500,00 ₽, Дизайн-макет — 1 000,00 ₽» и то же без цен.
+  function extraServicesPriced(result) {
+    const details = result?.logistics_details || [];
+    return details.length ? details.map(x => `${x.name} — ${moneyText(x.client_price)}`).join(', ') : (result?.selection?.logistics || []).join(', ');
+  }
+  function extraServicesPlain(result) { return (result?.selection?.logistics || []).join(', '); }
+
   // Широкий формат (плёнка, баннеры, прочее): общий текст и строки постобработки.
   function widePostLabels(items) {
     return (items || []).length ? items.map(x => x.label || x.id).join(', ') : 'Без постобработки';
@@ -3359,22 +3484,23 @@
       total: result.selling_price,
       unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
       params: [['Материал', s.material], ['Качество', s.quality], ['Размер', `${formatInt(s.width_mm)} × ${formatInt(s.height_mm)} мм`],
-        ['Тираж', `${formatInt(s.quantity)} шт.`], ['Постобработка', widePostLabels(s.post_processing)], ['Срок', daysText(result.lead_time_days)]],
+        ['Тираж', `${formatInt(s.quantity)} шт.`], ['Постобработка', widePostLabels(s.post_processing)], ['Доп. услуги', extraServicesPriced(result)], ['Срок', daysText(result.lead_time_days)]],
       copy,
     };
     if (!result.admin) return model;
     const a = result.admin || {}, c = a.selected || {}, costs = c.costs || {}, layout = c.layout || {}, areas = c.areas || {}, supplier = c.supplier || {};
     const candidates = a.candidates || [];
     model.notes = [supplier.name ? `Поставщик: ${supplier.name} · срок ${daysText(supplier.lead_time_days)}` : ''];
+    const extraCost = Number(costs.extra_services_cost || 0), totalCost = Number(costs.supplier_cost || 0) + extraCost;
     model.admin = {
-      kpis: [['Себестоимость', costs.supplier_cost, unitCostText(costs.supplier_cost, s.quantity)], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
+      kpis: [['Себестоимость', totalCost, unitCostText(totalCost, s.quantity)], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
         ['Чистая прибыль', costs.profit, `налог ${percentText(Number(costs.tax_rate || 0) * 100)}`]],
       costs: [{ title: 'Печать и материал', rows: [
         ['Печать', `${formatMoney(areas.print_area_m2)} м² × ${formatMoney(c.quality?.price_m2)} ₽/м²`, costs.print_cost],
         ...(Number(areas.waste_area_m2 || 0) > 0 ? [['Перерасход полотна', `${formatMoney(areas.waste_area_m2)} м²`, costs.waste_cost]] : []),
-      ] }, { title: 'Постобработка', rows: postRows(c.postprocessing) }],
-      costTotal: ['Итого себестоимость', `рулон ${formatInt(layout.roll_width_mm)} мм · подача ${formatInt(layout.feed_length_mm)} мм${layout.paneling ? ` · ${formatInt(layout.panel_count)} полотна` : layout.rotated ? ' · с поворотом' : ''}`, costs.supplier_cost],
-      sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
+      ] }, { title: 'Постобработка', rows: postRows(c.postprocessing) }, { title: 'Доп. услуги', rows: (c.extra_services || []).map(x => [x.name, x.description, x.cost]) }],
+      costTotal: ['Итого себестоимость', `рулон ${formatInt(layout.roll_width_mm)} мм · подача ${formatInt(layout.feed_length_mm)} мм${layout.paneling ? ` · ${formatInt(layout.panel_count)} полотна` : layout.rotated ? ' · с поворотом' : ''}`, totalCost],
+      sales: [['Цена до округления', extraCost > 0 ? 'с доп. услугами по себестоимости' : '', costs.manager_price_raw], ['Налог', '', costs.tax]],
       salesTotal: ['Цена реализации', '', costs.manager_price],
       extra: candidates.length > 1 ? [{ title: 'Сравнение предложений', html: wideCandidatesHtml(candidates) }] : [],
       markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, limitMax: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },
@@ -3751,6 +3877,7 @@
     $('#notepadServices').innerHTML = (meta.services || []).map(x => `
       <label class="check-label option-row simple"><input class="notepad-service-check" type="checkbox" value="${escapeHtml(x.id)}"><span>${escapeHtml(x.label)}</span></label>`).join('') || '<div class="muted">Нет доступных услуг.</div>';
     $$('.notepad-service-check').forEach(cb => cb.addEventListener('change', () => { updateNotepadSheetInfo(); scheduleNotepadRecalc(); }));
+    renderExtraServices('notepad', meta, () => scheduleNotepadRecalc());
 
     $('#notepadQuantity').value = '';
     $('#notepadPages').value = '';
@@ -3847,6 +3974,7 @@
       block_print: $('#notepadBlockPrint').value,
       binding: $('#notepadBinding').value,
       post_processing: $$('.notepad-service-check:checked').map(x => x.value),
+      logistics: selectedExtraServices('notepad'),
     };
     if ($('#notepadFormat').value === 'Кастомный') {
       params.width = Number($('#notepadWidth').value || 0);
@@ -3878,7 +4006,7 @@
       params: [['Формат', result.format.label], ['Тираж', `${formatInt(result.quantity)} шт.`], ['Листов в блокноте', formatInt(result.pages)],
         ['Брошюровка', notepadOrientationLabel(s.orientation)], ['Обложка / подложка', `${s.cover_paper}, ${printTypeLabel(s.cover_print)}`],
         ['Ламинация обложки', s.cover_lamination || ''], ['Блок', `${s.block_paper}, ${printTypeLabel(s.block_print)}`], ['Пружина', s.binding],
-        ['Постпечатная обработка', services.join(', ')], ['Срок производства', result.production_time?.label || 'уточняйте']],
+        ['Постпечатная обработка', services.join(', ')], ['Доп. услуги', extraServicesPriced(result)], ['Срок производства', result.production_time?.label || 'уточняйте']],
       copy: notepadCopyContext,
     };
     if (result.admin) {
@@ -3894,9 +4022,11 @@
           { title: 'Блок', rows: [
             ['Бумага', `${formatInt(a.block.paper.sheets)} лист. × ${moneyText(a.block.paper.price_per_sheet)}`, a.block.paper.cost],
             [`Печать ${a.block.print.type}`, `${a.block.print.description} · ${moneyText(a.block.print.price_per_sheet)}/лист`, a.block.print.cost]] },
-          { title: 'Сборка и обработка', rows: [[a.binding.name, a.binding.description, a.binding.cost], ...(a.post_processing || []).map(x => [x.name, x.description, x.cost])] }],
+          { title: 'Сборка и обработка', rows: [[a.binding.name, a.binding.description, a.binding.cost], ...(a.post_processing || []).map(x => [x.name, x.description, x.cost])] },
+          { title: 'Доп. услуги', rows: (a.logistics || []).map(x => [x.name, x.description, x.cost]) }],
         costTotal: ['Итого себестоимость', `${formatInt(result.sheets.total)} лист. SRA3`, a.cost.total],
         sales: [['База наценки', 'вся производственная себестоимость блокнота', p.markup_base], ['Цена до округления', '', p.raw_selling_price],
+          ...(Number(a.cost.logistics || 0) > 0 ? [['Доп. услуги', 'по себестоимости, без наценки', a.cost.logistics]] : []),
           ['Округление', '', p.rounding], [`Налог ${p.tax_rate_percentage}%`, '', p.tax]],
         salesTotal: ['Цена реализации', '', p.selling_price],
         markup: { label: 'Основная наценка', value: p.applied_markup_percentage, def: p.default_markup_percentage, max: 200 },
@@ -3906,7 +4036,7 @@
   }
 
   function notepadCopyContext(result) {
-    const s=result.selection||{}; const postpress=(s.post_processing||[]).join(', '); return {title:'Блокнот',format:result.format.label,quantity:`${formatInt(result.quantity)} шт.`,pages:formatInt(result.pages),cover:`${s.cover_paper}, ${printTypeLabel(s.cover_print)}`,cover_lamination:s.cover_lamination?`Ламинация обложки: ${s.cover_lamination}`:'',block:`${s.block_paper}, ${printTypeLabel(s.block_print)}`,binding:s.binding||'',binding_side:notepadOrientationLabel(s.orientation),postpress,postpress_plain:postpress,services:postpress,services_plain:postpress,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
+    const s=result.selection||{}; const postpress=(s.post_processing||[]).join(', '); return {additional_services:extraServicesPriced(result),additional_services_plain:extraServicesPlain(result),title:'Блокнот',format:result.format.label,quantity:`${formatInt(result.quantity)} шт.`,pages:formatInt(result.pages),cover:`${s.cover_paper}, ${printTypeLabel(s.cover_print)}`,cover_lamination:s.cover_lamination?`Ламинация обложки: ${s.cover_lamination}`:'',block:`${s.block_paper}, ${printTypeLabel(s.block_print)}`,binding:s.binding||'',binding_side:notepadOrientationLabel(s.orientation),postpress,postpress_plain:postpress,services:postpress,services_plain:postpress,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
   }
 
 
@@ -4544,6 +4674,8 @@
   }
 
   function renderFilmMeta(meta, previous = null) {
+    renderExtraServices('film', meta, () => scheduleFilmRecalc());
+    if (previous?.logistics) setExtraServices('film', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     if (state.admin) {
       fillFilmSelect('#filmSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
@@ -4627,6 +4759,7 @@
       quantity: Number($('#filmQuantity')?.value || 0),
       services,
     };
+    params.logistics = selectedExtraServices('film');
     if (state.admin && state.filmMarkupOverride !== null) params.main_markup_percentage = state.filmMarkupOverride;
     return params;
   }
@@ -4690,6 +4823,8 @@
   }
 
   function renderBannerMeta(meta, previous = null) {
+    renderExtraServices('banner', meta, () => scheduleBannerRecalc());
+    if (previous?.logistics) setExtraServices('banner', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     if (state.admin) {
       fillFilmSelect('#bannerSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
@@ -4756,6 +4891,7 @@
       material_id: $('#bannerMaterial')?.value || '', quality_id: $('#bannerQuality')?.value || '',
       width_mm: Number($('#bannerWidth')?.value || 0), height_mm: Number($('#bannerHeight')?.value || 0), quantity: Number($('#bannerQuantity')?.value || 0), services,
     };
+    params.logistics = selectedExtraServices('banner');
     if (state.admin && state.bannerMarkupOverride !== null) params.main_markup_percentage = state.bannerMarkupOverride;
     return params;
   }
@@ -4818,6 +4954,8 @@
   }
 
   function renderOtherMeta(meta, previous = null) {
+    renderExtraServices('other', meta, () => scheduleOtherRecalc());
+    if (previous?.logistics) setExtraServices('other', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     if (state.admin) {
       fillFilmSelect('#otherSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
@@ -4875,6 +5013,7 @@
       quantity: Number($('#otherQuantity')?.value || 0),
       services: { rezka_pryamaya: !!$('#otherRezka')?.checked },
     };
+    params.logistics = selectedExtraServices('other');
     if (state.admin && state.otherMarkupOverride !== null) params.main_markup_percentage = state.otherMarkupOverride;
     return params;
   }
@@ -4946,6 +5085,8 @@
   }
 
   function renderStickerMeta(meta, previous = null) {
+    renderExtraServices('stickers', meta, () => scheduleStickerRecalc());
+    if (previous?.logistics) setExtraServices('stickers', previous.logistics);
     const d = meta.defaults || {};
     populateStickerMaterials(previous?.material_id || '');
     populateStickerQualities(previous?.quality_id || d.quality_id || '');
@@ -5093,6 +5234,7 @@
       sticker_height_mm: Number($('#stickersHeight')?.value || 0),
       extra_lamination: !!$('#stickersExtraLamination')?.checked,
       lak_folga: !!$('#stickersLakFolga')?.checked,
+      logistics: selectedExtraServices('stickers'),
     };
     if (state.admin && state.stickerMarkupOverride !== null) params.main_markup_percentage = state.stickerMarkupOverride;
     return params;
@@ -5117,19 +5259,20 @@
         ['Размер стикера', `${size(s.sticker_width_mm)} × ${size(s.sticker_height_mm)} мм`],
         ['Раскладка', `${formatInt(l.columns)} × ${formatInt(l.rows)} · ${formatInt(s.count)} шт.`],
         ['Требуется', s.requested_quantity ? `${formatInt(s.requested_quantity)} шт.` : ''],
-        ['Дополнительно', stickerExtrasText(s.extras)], ['Срок', daysText(result.lead_time_days)]],
+        ['Дополнительно', stickerExtrasText(s.extras)], ['Доп. услуги', extraServicesPriced(result)], ['Срок', daysText(result.lead_time_days)]],
       copy: stickerCopyContext,
     };
     if (result.admin) {
       const a = result.admin || {}, costs = a.costs || {}, q = a.quality || {}, supplier = a.supplier || {}, meta = state.stickerMeta;
       model.notes.push(supplier.name ? `Поставщик: ${supplier.name} · срок ${daysText(supplier.lead_time_days)}` : '');
+      const extraCost = Number(costs.extra_services_cost || 0), totalCost = Number(costs.supplier_cost || 0) + extraCost;
       model.admin = {
-        kpis: [['Себестоимость', costs.supplier_cost, unitCostText(costs.supplier_cost, s.count, 'стикер')], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
+        kpis: [['Себестоимость', totalCost, unitCostText(totalCost, s.count, 'стикер')], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
           ['Чистая прибыль', costs.profit, `налог ${percentText(Number(costs.tax_rate || 0) * 100)}`]],
         costs: [{ rows: [['Печать', `${formatMoney(s.area_m2)} м² × ${formatMoney(q.price_m2)} ₽/м²`, costs.print_cost],
-          ...(a.extras || []).map(item => [item.label || item.id, `${formatMoney(item.area_m2)} м² × ${formatMoney(item.price_m2)} ₽/м²${item.details ? ` · ${item.details}` : ''}`, item.cost])] }],
-        costTotal: ['Итого себестоимость', `полотно ${formatInt(l.roll_width_mm)} мм · подача ${formatInt(l.feed_length_mm)} мм`, costs.supplier_cost],
-        sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
+          ...(a.extras || []).map(item => [item.label || item.id, `${formatMoney(item.area_m2)} м² × ${formatMoney(item.price_m2)} ₽/м²${item.details ? ` · ${item.details}` : ''}`, item.cost])] }, { title: 'Доп. услуги', rows: (a.logistics || []).map(x => [x.name, x.description, x.cost]) }],
+        costTotal: ['Итого себестоимость', `полотно ${formatInt(l.roll_width_mm)} мм · подача ${formatInt(l.feed_length_mm)} мм`, totalCost],
+        sales: [['Цена до округления', extraCost > 0 ? 'с доп. услугами по себестоимости' : '', costs.manager_price_raw], ['Налог', '', costs.tax]],
         salesTotal: ['Цена реализации', '', costs.manager_price],
         extra: [{ title: 'Раскладка', html: `<dl class="calc-facts">
           <div><dt>Полотно</dt><dd>${formatInt(l.roll_width_mm)} × ${formatInt(l.feed_length_mm)} мм</dd></div>
@@ -5142,7 +5285,7 @@
     renderCalcResult(CALCULATORS.stickers, result, model);
   }
 
-  function stickerCopyContext(result){const s=result.selection||{},l=result.layout||{};return {title:'Печать стикеров',material:s.material||'',quality:s.quality||'',sticker_size:`${s.sticker_width_mm}×${s.sticker_height_mm} мм`,area:`${s.area_m2} м²`,requested_quantity:s.requested_quantity?`Нужно: ${s.requested_quantity} шт.`:'',layout_count:`${s.count} шт. (${l.columns} × ${l.rows})`,extras:(s.extras||[]).length?(s.extras||[]).map(x=>x.label||x.id).join(', '):'без дополнительных условий',lead_time:`${result.lead_time_days} дн.`,total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_sticker)} ₽`};}
+  function stickerCopyContext(result){const s=result.selection||{},l=result.layout||{};return {title:'Печать стикеров',material:s.material||'',quality:s.quality||'',sticker_size:`${s.sticker_width_mm}×${s.sticker_height_mm} мм`,area:`${s.area_m2} м²`,requested_quantity:s.requested_quantity?`Нужно: ${s.requested_quantity} шт.`:'',layout_count:`${s.count} шт. (${l.columns} × ${l.rows})`,extras:(s.extras||[]).length?(s.extras||[]).map(x=>x.label||x.id).join(', '):'без дополнительных условий',additional_services:extraServicesPriced(result),additional_services_plain:extraServicesPlain(result),lead_time:`${result.lead_time_days} дн.`,total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_sticker)} ₽`};}
 
   // ───────── Комментарий для истории и сравнение тиражей (цифровая печать) ─────────
   // Цены сравнения считает сервер (calculator.compare): здесь только ввод тиражей и показ.
@@ -5912,6 +6055,8 @@
   }
 
   function renderLaserMeta(meta, previous = null) {
+    renderExtraServices('laser', meta, () => scheduleLaserRecalc());
+    if (previous?.logistics) setExtraServices('laser', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     fillFilmSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
     fillFilmSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
@@ -5933,6 +6078,7 @@
       height_mm: Number($('#laserHeight')?.value || 0),
       quantity: Number($('#laserQuantity')?.value || 0),
       frame: !!$('#laserFrame')?.checked,
+      logistics: selectedExtraServices('laser'),
     };
   }
 
@@ -5954,6 +6100,8 @@
       regime: s.regime || '',
       quantity: s.quantity ? `${formatInt(s.quantity)} шт.` : '',
       frame: s.frame ? 'С рамкой по периметру' : '',
+      additional_services: extraServicesPriced(result),
+      additional_services_plain: extraServicesPlain(result),
       total: `${formatMoney(result.selling_price)} ₽`,
       unit_price: `${formatMoney(result.price_per_piece)} ₽`,
     };
@@ -5971,6 +6119,7 @@
         ['Режим', s.regime],
         ['Рамка по периметру', s.frame ? 'да' : 'нет'],
         ['Тираж', s.quantity ? `${formatInt(s.quantity)} шт.` : ''],
+        ['Доп. услуги', extraServicesPriced(result)],
       ],
       copy: laserCopyContext,
     };
@@ -5987,7 +6136,9 @@
       const diff = Number(pr.raw_selling_price || 0) - (Number(pr.material || 0) + Number(pr.base_fee || 0) + Number(pr.time_amount || 0));
       if (diff > 0) salesRows.push(['Добор до минимума заказа', '', diff]);
     }
-    salesRows.push(['Округление', '', pr.rounding], ['Налог', '', pr.tax]);
+    salesRows.push(['Округление', '', pr.rounding]);
+    if (Number(pr.logistics || 0) > 0) salesRows.push(['Доп. услуги', 'по себестоимости, без наценки', pr.logistics]);
+    salesRows.push(['Налог', '', pr.tax]);
     const engraveNote = s.frame ? `гравировка с рамкой (+${formatMoney(dim.frame_markup_percent)} %)` : 'гравировка';
     model.notes = [`Машинное время ${formatMoney(dim.machine_minutes)} мин: ${engraveNote} ${formatMoney(dim.engrave_minutes)} + накладное ${formatMoney(dim.overhead_minutes)} + рез контура ${formatMoney(dim.cut_minutes)}; с руками ${formatMoney(dim.full_minutes)} мин.`];
     model.admin = {
@@ -5999,7 +6150,7 @@
       costs: [{ title: 'Материал и станок', rows: [
         ['Материал', `${formatMoney(dim.area_cm2)} см² заготовки (с отходом)`, cost.material],
         ['Машинное время', `${formatMoney(dim.machine_minutes)} мин × станко-час`, cost.machine],
-      ] }],
+      ] }, { title: 'Доп. услуги', rows: (a.logistics || []).map(x => [x.name, x.description, x.cost]) }],
       costTotal: ['Итого себестоимость', `гравируемая зона ${formatMoney(dim.engrave_area_cm2)} см²`, cost.total],
       sales: salesRows,
       salesTotal: ['Цена реализации', '', pr.selling_price],

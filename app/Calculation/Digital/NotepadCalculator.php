@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
+use CalcV2\Calculation\ExtraServices;
 use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
 
@@ -99,6 +102,7 @@ final class NotepadCalculator
             'laminations' => $laminations,
             'bindings' => $bindings,
             'services' => $services,
+            'logistics' => ExtraServices::meta($this->config, 'notepad'),
             'orientations' => [
                 ['id' => 'long', 'label' => 'По длинной стороне'],
                 ['id' => 'short', 'label' => 'По короткой стороне'],
@@ -191,26 +195,30 @@ final class NotepadCalculator
             $postProcessingCost += (float)$item['cost'];
         }
 
-        $totalCost = $coverPaperCost + $coverPrintCost + $coverLaminationCost
+        // Доп. услуги из «Настроек системы»: по себестоимости, без наценки, вне цены за штуку.
+        [$logisticsItems, $logisticsCost] = ExtraServices::items($n['logistics'], $this->config, 'notepad', $quantity);
+
+        $productionCost = $coverPaperCost + $coverPrintCost + $coverLaminationCost
             + $blockPaperCost + $blockPrintCost + $bindingCost + $postProcessingCost;
+        $totalCost = $productionCost + $logisticsCost;
 
         // Для legacy-блокнотов вся производственная себестоимость участвует
         // в единой основной наценке. Отдельной 50%-ной наценки на услуги здесь нет.
         // Скидка границы диапазона печати уменьшает только цену клиенту, не себестоимость.
         $printTierDiscount = max(0.0, ($coverPrintCost - (float)($coverPrint['billed_cost'] ?? $coverPrintCost)) + ($blockPrintCost - (float)($blockPrint['billed_cost'] ?? $blockPrintCost)));
-        $markupBase = $totalCost - $printTierDiscount;
+        $markupBase = $productionCost - $printTierDiscount;
         $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $n['main_markup_percentage'] !== null
             ? max(0.0, (float)$n['main_markup_percentage'] / 100)
             : $defaultMarkupRate;
         $markup = $markupBase * $appliedMarkupRate;
-        $rawSellingPrice = $markupBase + $markup;
+        $rawSellingPrice = $markupBase + $markup + $logisticsCost;
         $sellingPrice = $this->roundUp($rawSellingPrice, 50.0);
         $rounding = $sellingPrice - $rawSellingPrice;
         $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
         $tax = $sellingPrice * $taxRate;
         $profit = $sellingPrice - $tax - $totalCost;
-        $unitPrice = $quantity > 0 ? $sellingPrice / $quantity : 0.0;
+        $unitPrice = $quantity > 0 ? max(0.0, $sellingPrice - $logisticsCost) / $quantity : 0.0;
 
         $productionItems = $serviceItems;
         if ($coverLamination !== null) {
@@ -245,10 +253,16 @@ final class NotepadCalculator
                 'block_print' => $n['block_print'],
                 'binding' => $n['binding'],
                 'post_processing' => array_values($n['post_processing']),
+                'logistics' => $n['logistics'],
             ],
             'production_time' => $productionTime,
             'selling_price' => $this->money($sellingPrice),
             'price_per_piece' => $this->money($unitPrice),
+            'logistics_included' => $n['logistics'] !== [],
+            'logistics_details' => array_map(fn(array $x): array => [
+                'name' => $x['name'],
+                'client_price' => $this->money((float)$x['cost']),
+            ], $logisticsItems),
         ];
 
         if ($isAdmin) {
@@ -306,6 +320,11 @@ final class NotepadCalculator
                     'cost' => $this->money((float)$item['cost']),
                     'description' => $item['description'],
                 ], $serviceItems),
+                'logistics' => array_map(fn(array $x): array => [
+                    'name' => $x['name'],
+                    'cost' => $this->money((float)$x['cost']),
+                    'description' => $x['description'],
+                ], $logisticsItems),
                 'cost' => [
                     'cover_paper' => $this->money($coverPaperCost),
                     'cover_print' => $this->money($coverPrintCost),
@@ -314,6 +333,7 @@ final class NotepadCalculator
                     'block_print' => $this->money($blockPrintCost),
                     'binding' => $this->money($bindingCost),
                     'post_processing' => $this->money($postProcessingCost),
+                    'logistics' => $this->money($logisticsCost),
                     'total' => $this->money($totalCost),
                 ],
                 'pricing' => [
@@ -436,6 +456,7 @@ final class NotepadCalculator
             'block_print' => $blockPrint,
             'binding' => $binding,
             'post_processing' => $postProcessing,
+            'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'notepad'),
             'main_markup_percentage' => $markup,
         ];
     }

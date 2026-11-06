@@ -27,7 +27,9 @@ function throws(callable $fn, string $label): string
     exit(1);
 }
 
+require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(dirname(__DIR__) . '/database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
+$config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $engine = static function (string $module, array $params, bool $isAdmin) use ($config): array {
     $calc = match ($module) {
         'sheet' => new SheetCalculator($config),

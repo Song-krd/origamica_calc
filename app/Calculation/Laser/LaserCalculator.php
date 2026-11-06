@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Laser;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
+use CalcV2\Calculation\ExtraServices;
 use RuntimeException;
 
 /**
@@ -102,6 +105,7 @@ final class LaserCalculator
                 'max_quantity' => (int)($calc['max_quantity'] ?? 100000),
             ],
             'rounding_step' => (float)($calc['selling_round_step'] ?? 50),
+            'logistics' => ExtraServices::meta($this->config, 'laser'),
         ];
     }
 
@@ -150,11 +154,14 @@ final class LaserCalculator
         $sellingStep = max(0.0, (float)($calc['selling_round_step'] ?? 0));
         $selling = $this->roundUp($rawSelling, $sellingStep);
         $rounding = $selling - $rawSelling;
-        $totalCost = $costPerPiece * $qty;
+        // Доп. услуги из «Настроек системы»: после округления, по себестоимости, вне цены за штуку.
+        [$serviceItems, $serviceCost] = ExtraServices::items($n['logistics'], $this->config, 'laser', $qty);
+        $unitPrice = $qty > 0 ? $selling / $qty : 0.0;
+        $selling += $serviceCost;
+        $totalCost = $costPerPiece * $qty + $serviceCost;
         $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
         $tax = $selling * $taxRate;
         $labourProfit = $selling - $tax - $totalCost;
-        $unitPrice = $qty > 0 ? $selling / $qty : 0.0;
 
         $result = [
             'module' => 'laser',
@@ -170,9 +177,12 @@ final class LaserCalculator
                 'height_mm' => $n['heightMm'],
                 'quantity' => $qty,
                 'frame' => $n['frame'],
+                'logistics' => $n['logistics'],
             ],
             'selling_price' => $this->money($selling),
             'price_per_piece' => $this->money($unitPrice),
+            'logistics_included' => $n['logistics'] !== [],
+            'logistics_details' => array_map(fn(array $x): array => ['name' => (string)$x['name'], 'client_price' => $this->money((float)$x['cost'])], $serviceItems),
         ];
 
         if ($isAdmin) {
@@ -197,6 +207,7 @@ final class LaserCalculator
                 'cost' => [
                     'material' => $this->money($materialPerPiece * $qty),
                     'machine' => $this->money($machineMinutes / 60.0 * $machineHourCost * $qty),
+                    'logistics' => $this->money($serviceCost),
                     'total' => $this->money($totalCost),
                 ],
                 'pricing' => [
@@ -207,12 +218,14 @@ final class LaserCalculator
                     'min_order_applied' => $rawSelling <= $minOrder && $timePricePerPiece * $qty < $minOrder,
                     'raw_selling_price' => $this->money($rawSelling),
                     'rounding' => $this->money($rounding),
+                    'logistics' => $this->money($serviceCost),
                     'selling_price' => $this->money($selling),
                     'tax_rate_percentage' => $this->percent($taxRate * 100),
                     'tax' => $this->money($tax),
                     'labour_profit' => $this->money($labourProfit),
                     'margin_percentage' => $selling > 0 ? $this->percent(($labourProfit / $selling) * 100) : 0.0,
                 ],
+                'logistics' => array_map(fn(array $x): array => ['name' => (string)$x['name'], 'cost' => $this->money((float)$x['cost']), 'description' => (string)$x['description']], $serviceItems),
             ];
         }
 
@@ -255,6 +268,7 @@ final class LaserCalculator
             'heightMm' => $height,
             'quantity' => $qty,
             'frame' => !empty($input['frame']),
+            'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'laser'),
         ];
     }
 

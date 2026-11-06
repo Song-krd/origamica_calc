@@ -249,8 +249,7 @@
   const markupAddButton = () => state.configEditorEditable ? '<button class="btn secondary small" type="button" data-config-action="add-markup-tier">Добавить диапазон</button>' : '';
 
   function renderDigitalMarkup() {
-    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Прогрессивная шкала основной наценки. База зависит от калькулятора; дополнительные наценки учитываются отдельно.', markupAddButton())
-      + cleanCard('Налог', cleanField('Ставка налога', ['TAX_RATE'], {kind:'number',ratio:true,unit:'%'}), 'Рассчитывается от выручки и вычитается при расчёте прибыли. Не увеличивает цену для клиента.');
+    return cleanCard('Градации наценки', renderMarkupTable(['MARKUP_THRESHOLDS']), 'Прогрессивная шкала основной наценки. База зависит от калькулятора; дополнительные наценки учитываются отдельно. Налог задаётся один для всех модулей: «Настройки системы → Налоги».', markupAddButton());
   }
 
   function calendarLeafField(key, val, path) {

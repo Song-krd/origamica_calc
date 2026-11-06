@@ -229,6 +229,32 @@
     $(`#${dom}MarkupReset`)?.addEventListener('click', () => { state[`${key}MarkupOverride`] = null; calc.calculate(false); });
   }
 
+  // ───────── Доп. услуги из «Настроек системы» ─────────
+  // Список приходит в meta.logistics (только услуги, отмеченные для модуля); выбор
+  // отправляется в params.logistics. Блок формы скрыт, если услуг для модуля нет.
+  function renderExtraServices(dom, meta, onChange) {
+    const box = document.getElementById(`${dom}Logistics`);
+    if (!box) return;
+    const before = new Set(selectedExtraServices(dom));
+    const list = meta?.logistics || [];
+    box.innerHTML = list.map(x => `<label class="check-label option-row simple"><input class="extra-service-check" type="checkbox" data-extra-service="${escapeHtml(dom)}" value="${escapeHtml(x.id)}"${before.has(x.id) ? ' checked' : ''}><span>${escapeHtml(x.label)}</span></label>`).join('');
+    document.getElementById(`${dom}ExtrasPanel`)?.classList.toggle('hidden', !list.length);
+    $$(`[data-extra-service="${dom}"]`, box).forEach(el => el.addEventListener('change', onChange));
+  }
+  function selectedExtraServices(dom) {
+    return $$(`[data-extra-service="${dom}"]:checked`).map(x => x.value);
+  }
+  function setExtraServices(dom, names) {
+    const wanted = new Set(names || []);
+    $$(`[data-extra-service="${dom}"]`).forEach(x => { x.checked = wanted.has(x.value); });
+  }
+  // «Доставка — 500,00 ₽, Дизайн-макет — 1 000,00 ₽» и то же без цен.
+  function extraServicesPriced(result) {
+    const details = result?.logistics_details || [];
+    return details.length ? details.map(x => `${x.name} — ${moneyText(x.client_price)}`).join(', ') : (result?.selection?.logistics || []).join(', ');
+  }
+  function extraServicesPlain(result) { return (result?.selection?.logistics || []).join(', '); }
+
   // Широкий формат (плёнка, баннеры, прочее): общий текст и строки постобработки.
   function widePostLabels(items) {
     return (items || []).length ? items.map(x => x.label || x.id).join(', ') : 'Без постобработки';
@@ -240,22 +266,23 @@
       total: result.selling_price,
       unit: `${formatMoney(result.price_per_piece)} ₽ / шт.`,
       params: [['Материал', s.material], ['Качество', s.quality], ['Размер', `${formatInt(s.width_mm)} × ${formatInt(s.height_mm)} мм`],
-        ['Тираж', `${formatInt(s.quantity)} шт.`], ['Постобработка', widePostLabels(s.post_processing)], ['Срок', daysText(result.lead_time_days)]],
+        ['Тираж', `${formatInt(s.quantity)} шт.`], ['Постобработка', widePostLabels(s.post_processing)], ['Доп. услуги', extraServicesPriced(result)], ['Срок', daysText(result.lead_time_days)]],
       copy,
     };
     if (!result.admin) return model;
     const a = result.admin || {}, c = a.selected || {}, costs = c.costs || {}, layout = c.layout || {}, areas = c.areas || {}, supplier = c.supplier || {};
     const candidates = a.candidates || [];
     model.notes = [supplier.name ? `Поставщик: ${supplier.name} · срок ${daysText(supplier.lead_time_days)}` : ''];
+    const extraCost = Number(costs.extra_services_cost || 0), totalCost = Number(costs.supplier_cost || 0) + extraCost;
     model.admin = {
-      kpis: [['Себестоимость', costs.supplier_cost, unitCostText(costs.supplier_cost, s.quantity)], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
+      kpis: [['Себестоимость', totalCost, unitCostText(totalCost, s.quantity)], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
         ['Чистая прибыль', costs.profit, `налог ${percentText(Number(costs.tax_rate || 0) * 100)}`]],
       costs: [{ title: 'Печать и материал', rows: [
         ['Печать', `${formatMoney(areas.print_area_m2)} м² × ${formatMoney(c.quality?.price_m2)} ₽/м²`, costs.print_cost],
         ...(Number(areas.waste_area_m2 || 0) > 0 ? [['Перерасход полотна', `${formatMoney(areas.waste_area_m2)} м²`, costs.waste_cost]] : []),
-      ] }, { title: 'Постобработка', rows: postRows(c.postprocessing) }],
-      costTotal: ['Итого себестоимость', `рулон ${formatInt(layout.roll_width_mm)} мм · подача ${formatInt(layout.feed_length_mm)} мм${layout.paneling ? ` · ${formatInt(layout.panel_count)} полотна` : layout.rotated ? ' · с поворотом' : ''}`, costs.supplier_cost],
-      sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
+      ] }, { title: 'Постобработка', rows: postRows(c.postprocessing) }, { title: 'Доп. услуги', rows: (c.extra_services || []).map(x => [x.name, x.description, x.cost]) }],
+      costTotal: ['Итого себестоимость', `рулон ${formatInt(layout.roll_width_mm)} мм · подача ${formatInt(layout.feed_length_mm)} мм${layout.paneling ? ` · ${formatInt(layout.panel_count)} полотна` : layout.rotated ? ' · с поворотом' : ''}`, totalCost],
+      sales: [['Цена до округления', extraCost > 0 ? 'с доп. услугами по себестоимости' : '', costs.manager_price_raw], ['Налог', '', costs.tax]],
       salesTotal: ['Цена реализации', '', costs.manager_price],
       extra: candidates.length > 1 ? [{ title: 'Сравнение предложений', html: wideCandidatesHtml(candidates) }] : [],
       markup: { label: 'Наценка', value: costs.markup_percent, def: costs.default_markup_percent, min: meta?.markup_slider?.min ?? 0, max: meta?.markup_slider?.max ?? 150, limitMax: meta?.markup_slider?.max ?? 150, step: meta?.markup_slider?.step ?? 1 },

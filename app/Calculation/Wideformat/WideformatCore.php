@@ -3,7 +3,10 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Wideformat;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
 use RuntimeException;
+use CalcV2\Calculation\ExtraServices;
 use CalcV2\Calculation\MarkupPolicy;
 
 require_once __DIR__ . '/../MarkupPolicy.php';
@@ -206,6 +209,32 @@ final class WideformatCore
             'profitability_percent' => $cost > 0 ? $profit / $cost * 100 : 0,
             'margin_percent' => $selling > 0 ? $profit / $selling * 100 : 0,
         ];
+    }
+
+    /**
+     * Доп. услуги из «Настроек системы»: прибавляются к цене после наценки и округления
+     * по своей стоимости (без наценки), входят в себестоимость; налог — от итоговой выручки.
+     *
+     * @param array<string,mixed> $commercial результат commercialPrice()
+     * @param list<string> $names выбранные услуги (уже проверенные калькулятором)
+     * @return array<string,mixed>
+     */
+    public function withExtraServices(array $commercial, float $cost, array $names, string $module, int $quantity): array
+    {
+        [$items, $extra] = $names && $module !== '' ? ExtraServices::items($names, $this->config, $module, $quantity) : [[], 0.0];
+        $commercial['extra_services'] = $items;
+        $commercial['extra_services_cost'] = $extra;
+        if ($extra <= 0) return $commercial;
+        $selling = (float)$commercial['selling_price'] + $extra;
+        $tax = $selling * (float)$commercial['tax_rate'];
+        $profit = $selling - $tax - $cost - $extra;
+        $commercial['selling_price_raw'] = (float)$commercial['selling_price_raw'] + $extra;
+        $commercial['selling_price'] = $selling;
+        $commercial['tax'] = $tax;
+        $commercial['profit'] = $profit;
+        $commercial['profitability_percent'] = ($cost + $extra) > 0 ? $profit / ($cost + $extra) * 100 : 0;
+        $commercial['margin_percent'] = $selling > 0 ? $profit / $selling * 100 : 0;
+        return $commercial;
     }
 
     /** @param array<string,mixed> $rawParams @return array<string,mixed> */
@@ -561,7 +590,7 @@ final class WideformatCore
         $rawCost = $printCost + $wasteCost + $postCost;
         $calc = $this->calculationConfig();
         $cost = $this->roundUp($rawCost, $this->num($calc['cost_round_step'] ?? 5, 5));
-        $commercial = $this->commercialPrice($cost, $params['customMarkupPercent']);
+        $commercial = $this->withExtraServices($this->commercialPrice($cost, $params['customMarkupPercent']), $cost, $params['extraServices'], $params['extraModule'], (int)$params['quantity']);
         return [
             'ok' => true, 'moduleId' => $moduleId,
             'supplier' => [
@@ -586,7 +615,9 @@ final class WideformatCore
                 'tax_rate' => $commercial['tax_rate'], 'tax' => $commercial['tax'], 'profit' => $commercial['profit'],
                 'profitability_percent' => $commercial['profitability_percent'], 'margin_percent' => $commercial['margin_percent'],
                 'manager_price_raw' => $commercial['selling_price_raw'], 'manager_price' => $commercial['selling_price'],
+                'extra_services_cost' => $commercial['extra_services_cost'],
             ],
+            'extra_services' => $commercial['extra_services'],
             'postprocessing' => $post,
         ];
     }
@@ -626,6 +657,8 @@ final class WideformatCore
             'quantity' => max(1, (int)floor($this->num($params['quantity'] ?? 1, 1))),
             'customMarkupPercent' => $this->normalizeCustomMarkupPercent($params['customMarkupPercent'] ?? ($params['custom_markup_percent'] ?? null)),
             'services' => $services,
+            'extraServices' => array_values(array_map('strval', is_array($params['extraServices'] ?? null) ? $params['extraServices'] : [])),
+            'extraModule' => (string)($params['extraModule'] ?? ''),
         ];
     }
 

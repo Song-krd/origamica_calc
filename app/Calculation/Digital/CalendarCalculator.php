@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
 use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
 
@@ -732,7 +734,7 @@ final class CalendarCalculator
 
     /** @return array<string,mixed> */ private function calendarConfig(): array { return (array)($this->config['CALENDAR']??[]); }
     /** @return array<string,array<string,mixed>> */ private function postProcessing(): array { return (array)($this->config['SERVICES']['POST_PROCESSING']??[]); }
-    /** @return array<string,array<string,mixed>> */ private function logistics(): array { return (array)($this->config['SERVICES']['LOGISTICS']??[]); }
+    /** @return array<string,array<string,mixed>> */ private function logistics(): array { return \CalcV2\Calculation\ExtraServices::forModule($this->config, 'calendar'); }
     /** @param array<string,mixed> $row */ private function supportsCalendarOrSheet(array $row): bool { $mods=array_map('strval',(array)($row['modules']??[])); return !$mods||in_array('calendar',$mods,true)||in_array('sheet',$mods,true); }
     /** @param array<string,mixed> $row @return array{width:int,height:int} */ private function publicDimensions(array $row): array { return ['width'=>(int)($row['width']??0),'height'=>(int)($row['height']??0)]; }
     private function rateDescription(float $rate): string { return 'Фиксированная наценка '.$this->percent($rate*100).'%'; }

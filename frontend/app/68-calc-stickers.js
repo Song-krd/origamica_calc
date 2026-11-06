@@ -43,6 +43,8 @@
   }
 
   function renderStickerMeta(meta, previous = null) {
+    renderExtraServices('stickers', meta, () => scheduleStickerRecalc());
+    if (previous?.logistics) setExtraServices('stickers', previous.logistics);
     const d = meta.defaults || {};
     populateStickerMaterials(previous?.material_id || '');
     populateStickerQualities(previous?.quality_id || d.quality_id || '');
@@ -190,6 +192,7 @@
       sticker_height_mm: Number($('#stickersHeight')?.value || 0),
       extra_lamination: !!$('#stickersExtraLamination')?.checked,
       lak_folga: !!$('#stickersLakFolga')?.checked,
+      logistics: selectedExtraServices('stickers'),
     };
     if (state.admin && state.stickerMarkupOverride !== null) params.main_markup_percentage = state.stickerMarkupOverride;
     return params;
@@ -214,19 +217,20 @@
         ['Размер стикера', `${size(s.sticker_width_mm)} × ${size(s.sticker_height_mm)} мм`],
         ['Раскладка', `${formatInt(l.columns)} × ${formatInt(l.rows)} · ${formatInt(s.count)} шт.`],
         ['Требуется', s.requested_quantity ? `${formatInt(s.requested_quantity)} шт.` : ''],
-        ['Дополнительно', stickerExtrasText(s.extras)], ['Срок', daysText(result.lead_time_days)]],
+        ['Дополнительно', stickerExtrasText(s.extras)], ['Доп. услуги', extraServicesPriced(result)], ['Срок', daysText(result.lead_time_days)]],
       copy: stickerCopyContext,
     };
     if (result.admin) {
       const a = result.admin || {}, costs = a.costs || {}, q = a.quality || {}, supplier = a.supplier || {}, meta = state.stickerMeta;
       model.notes.push(supplier.name ? `Поставщик: ${supplier.name} · срок ${daysText(supplier.lead_time_days)}` : '');
+      const extraCost = Number(costs.extra_services_cost || 0), totalCost = Number(costs.supplier_cost || 0) + extraCost;
       model.admin = {
-        kpis: [['Себестоимость', costs.supplier_cost, unitCostText(costs.supplier_cost, s.count, 'стикер')], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
+        kpis: [['Себестоимость', totalCost, unitCostText(totalCost, s.count, 'стикер')], ['Наценка', costs.markup_amount, percentText(costs.markup_percent)],
           ['Чистая прибыль', costs.profit, `налог ${percentText(Number(costs.tax_rate || 0) * 100)}`]],
         costs: [{ rows: [['Печать', `${formatMoney(s.area_m2)} м² × ${formatMoney(q.price_m2)} ₽/м²`, costs.print_cost],
-          ...(a.extras || []).map(item => [item.label || item.id, `${formatMoney(item.area_m2)} м² × ${formatMoney(item.price_m2)} ₽/м²${item.details ? ` · ${item.details}` : ''}`, item.cost])] }],
-        costTotal: ['Итого себестоимость', `полотно ${formatInt(l.roll_width_mm)} мм · подача ${formatInt(l.feed_length_mm)} мм`, costs.supplier_cost],
-        sales: [['Цена до округления', '', costs.manager_price_raw], ['Налог', '', costs.tax]],
+          ...(a.extras || []).map(item => [item.label || item.id, `${formatMoney(item.area_m2)} м² × ${formatMoney(item.price_m2)} ₽/м²${item.details ? ` · ${item.details}` : ''}`, item.cost])] }, { title: 'Доп. услуги', rows: (a.logistics || []).map(x => [x.name, x.description, x.cost]) }],
+        costTotal: ['Итого себестоимость', `полотно ${formatInt(l.roll_width_mm)} мм · подача ${formatInt(l.feed_length_mm)} мм`, totalCost],
+        sales: [['Цена до округления', extraCost > 0 ? 'с доп. услугами по себестоимости' : '', costs.manager_price_raw], ['Налог', '', costs.tax]],
         salesTotal: ['Цена реализации', '', costs.manager_price],
         extra: [{ title: 'Раскладка', html: `<dl class="calc-facts">
           <div><dt>Полотно</dt><dd>${formatInt(l.roll_width_mm)} × ${formatInt(l.feed_length_mm)} мм</dd></div>
@@ -239,5 +243,5 @@
     renderCalcResult(CALCULATORS.stickers, result, model);
   }
 
-  function stickerCopyContext(result){const s=result.selection||{},l=result.layout||{};return {title:'Печать стикеров',material:s.material||'',quality:s.quality||'',sticker_size:`${s.sticker_width_mm}×${s.sticker_height_mm} мм`,area:`${s.area_m2} м²`,requested_quantity:s.requested_quantity?`Нужно: ${s.requested_quantity} шт.`:'',layout_count:`${s.count} шт. (${l.columns} × ${l.rows})`,extras:(s.extras||[]).length?(s.extras||[]).map(x=>x.label||x.id).join(', '):'без дополнительных условий',lead_time:`${result.lead_time_days} дн.`,total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_sticker)} ₽`};}
+  function stickerCopyContext(result){const s=result.selection||{},l=result.layout||{};return {title:'Печать стикеров',material:s.material||'',quality:s.quality||'',sticker_size:`${s.sticker_width_mm}×${s.sticker_height_mm} мм`,area:`${s.area_m2} м²`,requested_quantity:s.requested_quantity?`Нужно: ${s.requested_quantity} шт.`:'',layout_count:`${s.count} шт. (${l.columns} × ${l.rows})`,extras:(s.extras||[]).length?(s.extras||[]).map(x=>x.label||x.id).join(', '):'без дополнительных условий',additional_services:extraServicesPriced(result),additional_services_plain:extraServicesPlain(result),lead_time:`${result.lead_time_days} дн.`,total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_sticker)} ₽`};}
 

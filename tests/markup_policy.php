@@ -22,6 +22,9 @@ function rejects(callable $action, string $message = ''): void {
 }
 $d=json_decode(file_get_contents(__DIR__.'/../database/seeds/digital.json'),true,512,JSON_THROW_ON_ERROR);
 $w=json_decode(file_get_contents(__DIR__.'/../database/seeds/wideformat.json'),true,512,JSON_THROW_ON_ERROR);
+require_once __DIR__.'/../app/Calculation/SystemSettings.php';
+$d=\CalcV2\Calculation\SystemSettings::apply('sheet',$d,\CalcV2\Calculation\SystemSettings::seed());
+$w=\CalcV2\Calculation\SystemSettings::apply('film',$w,\CalcV2\Calculation\SystemSettings::seed());
 SheetOptions::validate(SheetOptions::normalize($d));
 WideformatValidator::validate($w);
 foreach ([[], [['max'=>null,'markup'=>.5],['max'=>100,'markup'=>.3]],

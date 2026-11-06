@@ -34,6 +34,8 @@
   }
 
   function renderBannerMeta(meta, previous = null) {
+    renderExtraServices('banner', meta, () => scheduleBannerRecalc());
+    if (previous?.logistics) setExtraServices('banner', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     if (state.admin) {
       fillFilmSelect('#bannerSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
@@ -100,6 +102,7 @@
       material_id: $('#bannerMaterial')?.value || '', quality_id: $('#bannerQuality')?.value || '',
       width_mm: Number($('#bannerWidth')?.value || 0), height_mm: Number($('#bannerHeight')?.value || 0), quantity: Number($('#bannerQuantity')?.value || 0), services,
     };
+    params.logistics = selectedExtraServices('banner');
     if (state.admin && state.bannerMarkupOverride !== null) params.main_markup_percentage = state.bannerMarkupOverride;
     return params;
   }

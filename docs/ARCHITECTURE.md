@@ -17,7 +17,9 @@
 
 ## Конфигурация и история
 
-Пять scope: digital, wideformat, system, module_catalog, copy_templates.
+Пять scope: digital, wideformat, system, module_catalog, copy_templates (плюс
+необязательный laser). В `system` — общие для всех модулей налог и доп. услуги
+([SYSTEM_SETTINGS](SYSTEM_SETTINGS.md)); CalculationService подставляет их в прайс модуля.
 Данные хранятся в config_versions/config_documents; seeds — исходные значения
 новой установки, а не рабочая БД прайса. Состояния редакции: draft, published,
 archived. Есть черновик, сравнение, публикация, откат новой редакцией и атомарный

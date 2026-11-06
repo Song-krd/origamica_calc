@@ -6,7 +6,6 @@
     "bleed": 2
   },
   "version": "1.0.1",
-  "TAX_RATE": 0.07,
   "SERVICES": {
     "PRODUCT_FORMATS": {
       "A3": {
@@ -455,28 +454,6 @@
         ],
         "type": "per_piece",
         "unit": "экз"
-      }
-    },
-    "LOGISTICS": {
-      "Доставка": {
-        "price": 500,
-        "modules": [
-          "sheet",
-          "notepad",
-          "brochure"
-        ],
-        "type": "fixed",
-        "unit": "заказ"
-      },
-      "Дизайн-макет": {
-        "price": 1000,
-        "modules": [
-          "sheet",
-          "notepad",
-          "brochure"
-        ],
-        "type": "fixed",
-        "unit": "заказ"
       }
     }
   },

@@ -50,6 +50,9 @@ final class ConfigRepository
             $data = \CalcV2\Calculation\Digital\SheetOptions::normalize($data);
             $data['PRODUCTION_TIMES'] = \CalcV2\Calculation\Digital\ProductionTimes::rules($data);
         }
+        if ($scope === 'system') {
+            $data = \CalcV2\Calculation\SystemSettings::normalize($data, $this->legacyDigital($versionId, $data));
+        }
         if ($scope === 'copy_templates') {
             $normalized = $this->normalizeCopyTemplates($data);
             // Only rewrite active/draft documents, not archived historical snapshots.
@@ -73,6 +76,26 @@ final class ConfigRepository
             'checksum' => $row['checksum'],
             'updated_at' => $row['updated_at'],
         ];
+    }
+
+    /**
+     * Прайс цифровой печати той же редакции — источник для переноса налога и доп. услуг
+     * в «Настройки системы», пока в документе «system» их ещё нет. Иначе не читается.
+     *
+     * @param array<string,mixed> $system
+     * @return array<string,mixed>|null
+     */
+    private function legacyDigital(int $versionId, array $system): ?array
+    {
+        if (is_array($system['taxes'] ?? null) && array_key_exists('rate', $system['taxes']) && is_array($system['extra_services'] ?? null)) {
+            return null;
+        }
+        try {
+            $data = $this->document($versionId, 'digital')['data'] ?? null;
+            return is_array($data) ? $data : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function scopes(int $versionId): array
@@ -171,6 +194,10 @@ final class ConfigRepository
         if ($scope === 'copy_templates') {
             $data = $this->normalizeCopyTemplates($data);
         }
+        if ($scope === 'system') {
+            $data = \CalcV2\Calculation\SystemSettings::normalize($data, $this->legacyDigital($versionId, $data));
+            \CalcV2\Calculation\SystemSettings::validate($data);
+        }
 
         $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
         $checksum = hash('sha256', $json);
@@ -220,7 +247,7 @@ final class ConfigRepository
     public static function describeChanges(array $changes, string $empty = '', int $maxLength = 500): string
     {
         if (!$changes) return $empty;
-        $scopes = ['digital' => 'Цифровая печать', 'wideformat' => 'Широкоформатная печать', 'system' => 'Система', 'module_catalog' => 'Модули', 'copy_templates' => 'Шаблоны копирования', 'laser' => 'Лазерная гравировка'];
+        $scopes = ['digital' => 'Цифровая печать', 'wideformat' => 'Широкоформатная печать', 'system' => 'Настройки системы', 'module_catalog' => 'Модули', 'copy_templates' => 'Шаблоны копирования', 'laser' => 'Лазерная гравировка'];
         $format = static function (mixed $value): string {
             if ($value === null) return '—';
             if (is_bool($value)) return $value ? 'да' : 'нет';

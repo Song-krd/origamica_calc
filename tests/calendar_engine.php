@@ -2,7 +2,9 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/Calculation/Digital/CalendarCalculator.php';
 use CalcV2\Calculation\Digital\CalendarCalculator;
+require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(dirname(__DIR__) . '/database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
+$config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $calc = new CalendarCalculator($config);
 function same(float $a,float $b,string $label): void { if (abs($a-$b)>0.011) { fwrite(STDERR,"FAIL {$label}: {$a} != {$b}\n"); exit(1);} echo "OK {$label}: {$a}\n"; }
 

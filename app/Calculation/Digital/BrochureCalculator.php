@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
 use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
 
@@ -862,7 +864,7 @@ final class BrochureCalculator
     /** @return array<string,mixed> */
     private function postProcessing(): array { return (array)($this->config['SERVICES']['POST_PROCESSING'] ?? []); }
     /** @return array<string,mixed> */
-    private function logistics(): array { return (array)($this->config['SERVICES']['LOGISTICS'] ?? []); }
+    private function logistics(): array { return \CalcV2\Calculation\ExtraServices::forModule($this->config, 'brochure'); }
     /** @return array<string,mixed> */
     private function paperTypes(): array { return (array)($this->config['PAPER_TYPES'] ?? []); }
 

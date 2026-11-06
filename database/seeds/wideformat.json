@@ -102,7 +102,6 @@
     "cost_round_step": 5,
     "selling_round_step": 50,
     "round_step": 50,
-    "tax_rate": 0.07,
     "markup_thresholds": [
       {
         "max": 500,

@@ -399,6 +399,10 @@ HTML;
 
 
                             </section>
+                            <section class="form-panel hidden" id="notepadExtrasPanel">
+                                <h2 class="form-section-title">Доп. услуги</h2>
+                                <div id="notepadLogistics" class="option-list compact"></div>
+                            </section>
                         </form>
 <?= calcComparePanel('notepad') ?>
                         <div id="notepadResult" class="calc-details" aria-live="polite"></div>
@@ -740,6 +744,10 @@ HTML;
                                 </div>
 
                             </section>
+                            <section class="form-panel hidden" id="filmExtrasPanel">
+                                <h2 class="form-section-title">Доп. услуги</h2>
+                                <div id="filmLogistics" class="option-list compact"></div>
+                            </section>
                         </form>
                         <div id="filmResult" class="calc-details" aria-live="polite"></div>
                     </div>
@@ -825,6 +833,10 @@ HTML;
                                 </div>
 
                             </section>
+                            <section class="form-panel hidden" id="bannerExtrasPanel">
+                                <h2 class="form-section-title">Доп. услуги</h2>
+                                <div id="bannerLogistics" class="option-list compact"></div>
+                            </section>
                         </form>
                         <div id="bannerResult" class="calc-details" aria-live="polite"></div>
                     </div>
@@ -877,6 +889,10 @@ HTML;
                                     <label id="otherRezkaRow" class="check-label option-row simple"><input id="otherRezka" type="checkbox"><span>Резка в размер</span></label>
                                 </div>
 
+                            </section>
+                            <section class="form-panel hidden" id="otherExtrasPanel">
+                                <h2 class="form-section-title">Доп. услуги</h2>
+                                <div id="otherLogistics" class="option-list compact"></div>
                             </section>
                         </form>
                         <div id="otherResult" class="calc-details" aria-live="polite"></div>
@@ -935,6 +951,10 @@ HTML;
                                 <div id="stickersLayoutPreview" class="calendar-inner-panel sticker-layout-preview"></div>
 
                             </section>
+                            <section class="form-panel hidden" id="stickersExtrasPanel">
+                                <h2 class="form-section-title">Доп. услуги</h2>
+                                <div id="stickersLogistics" class="option-list compact"></div>
+                            </section>
                         </form>
                         <div id="stickersResult" class="calc-details" aria-live="polite"></div>
                     </div>
@@ -977,6 +997,10 @@ HTML;
                                 <div class="option-list compact">
                                     <label class="check-label option-row simple"><input id="laserFrame" type="checkbox"><span id="laserFrameLabel">Рамка по периметру (гравировка)</span></label>
                                 </div>
+                            </section>
+                            <section class="form-panel hidden" id="laserExtrasPanel">
+                                <h2 class="form-section-title">Доп. услуги</h2>
+                                <div id="laserLogistics" class="option-list compact"></div>
                             </section>
                         </form>
                         <div id="laserResult" class="calc-details" aria-live="polite"></div>
@@ -1084,6 +1108,10 @@ HTML;
 
                 <div class="config-shell">
                     <nav class="config-sidebar" aria-label="Разделы конфигурации">
+                        <div class="config-nav-group" data-nav-group="system">
+                            <button class="config-nav-group-btn" type="button" data-config-scope="system">Настройки системы</button>
+                            <div class="config-subnav" data-scope-nav="system" hidden></div>
+                        </div>
                         <div class="config-nav-group is-open" data-nav-group="digital">
                             <button class="config-nav-group-btn active" type="button" data-config-scope="digital">Цифровая печать</button>
                             <div class="config-subnav" data-scope-nav="digital"></div>

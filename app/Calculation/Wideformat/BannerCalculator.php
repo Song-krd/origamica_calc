@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Wideformat;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
+use CalcV2\Calculation\ExtraServices;
 use RuntimeException;
 
 final class BannerCalculator
@@ -80,6 +83,7 @@ final class BannerCalculator
                 'max_quantity' => (int)($calc['max_quantity'] ?? 10000),
             ],
             'rounding_step' => (float)($calc['selling_round_step'] ?? ($calc['round_step'] ?? 50)),
+            'logistics' => ExtraServices::meta($this->config, 'banner'),
             'luvers_step_mm' => (float)($module['defaults']['luvers_step_mm'] ?? 300),
             'postprocessing_sides' => array_values((array)($module['postprocessing_sides'] ?? [])),
         ];
@@ -117,6 +121,8 @@ final class BannerCalculator
         $post = array_values(array_map(fn(array $item): array => $this->publicPostItem($item), (array)($selected['postprocessing'] ?? [])));
         $selling = (float)($selected['costs']['manager_price'] ?? 0);
         $qty = (int)($selected['dimensions']['quantity'] ?? $n['quantity']);
+        $extraItems = (array)($selected['extra_services'] ?? []);
+        $extraCost = (float)($selected['costs']['extra_services_cost'] ?? 0);
         $result = [
             'module' => 'banner',
             'title' => 'Баннеры',
@@ -129,9 +135,12 @@ final class BannerCalculator
                 'height_mm' => (float)$selected['dimensions']['height_mm'],
                 'quantity' => $qty,
                 'post_processing' => $post,
+                'logistics' => $n['extraServices'],
             ],
             'selling_price' => $this->money($selling),
-            'price_per_piece' => $this->money($qty > 0 ? $selling / $qty : 0),
+            'price_per_piece' => $this->money($qty > 0 ? max(0.0, $selling - $extraCost) / $qty : 0),
+            'logistics_included' => $n['extraServices'] !== [],
+            'logistics_details' => array_map(fn(array $x): array => ['name' => (string)$x['name'], 'client_price' => $this->money((float)$x['cost'])], $extraItems),
             'lead_time_days' => (float)($selected['supplier']['lead_time_days'] ?? 0),
         ];
 
@@ -190,6 +199,8 @@ final class BannerCalculator
             'heightMm' => $height,
             'quantity' => $qty,
             'customMarkupPercent' => $customMarkup,
+            'extraServices' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'banner'),
+            'extraModule' => 'banner',
             'services' => [
                 'rezka_pryamaya' => in_array('rezka_pryamaya', $validOps, true) && !empty($servicesIn['rezka_pryamaya']),
                 'prokleyka_sides' => in_array('prokleyka', $validOps, true) ? $sides : [],
@@ -224,6 +235,7 @@ final class BannerCalculator
             'layout' => (array)($candidate['layout'] ?? []),
             'areas' => (array)($candidate['areas'] ?? []),
             'postprocessing' => (array)($candidate['postprocessing'] ?? []),
+            'extra_services' => array_map(fn(array $x): array => ['name' => (string)$x['name'], 'cost' => $this->money((float)$x['cost']), 'description' => (string)$x['description']], (array)($candidate['extra_services'] ?? [])),
             'costs' => array_map(fn($v) => is_numeric($v) ? $this->money((float)$v) : $v, $costs),
         ];
     }

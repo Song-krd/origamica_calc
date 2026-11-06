@@ -5,7 +5,9 @@ use CalcV2\Calculation\Laser\LaserCalculator;
 
 require_once dirname(__DIR__) . '/app/Calculation/Laser/LaserCalculator.php';
 
+require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(dirname(__DIR__) . '/database/seeds/laser.json'), true, 512, JSON_THROW_ON_ERROR);
+$config = \CalcV2\Calculation\SystemSettings::apply('laser', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $laser = new LaserCalculator($config);
 
 function laserAssertNear(float $actual, float $expected, string $label): void {

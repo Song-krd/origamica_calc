@@ -21,6 +21,8 @@
   }
 
   function renderLaserMeta(meta, previous = null) {
+    renderExtraServices('laser', meta, () => scheduleLaserRecalc());
+    if (previous?.logistics) setExtraServices('laser', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     fillFilmSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
     fillFilmSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
@@ -42,6 +44,7 @@
       height_mm: Number($('#laserHeight')?.value || 0),
       quantity: Number($('#laserQuantity')?.value || 0),
       frame: !!$('#laserFrame')?.checked,
+      logistics: selectedExtraServices('laser'),
     };
   }
 
@@ -63,6 +66,8 @@
       regime: s.regime || '',
       quantity: s.quantity ? `${formatInt(s.quantity)} шт.` : '',
       frame: s.frame ? 'С рамкой по периметру' : '',
+      additional_services: extraServicesPriced(result),
+      additional_services_plain: extraServicesPlain(result),
       total: `${formatMoney(result.selling_price)} ₽`,
       unit_price: `${formatMoney(result.price_per_piece)} ₽`,
     };
@@ -80,6 +85,7 @@
         ['Режим', s.regime],
         ['Рамка по периметру', s.frame ? 'да' : 'нет'],
         ['Тираж', s.quantity ? `${formatInt(s.quantity)} шт.` : ''],
+        ['Доп. услуги', extraServicesPriced(result)],
       ],
       copy: laserCopyContext,
     };
@@ -96,7 +102,9 @@
       const diff = Number(pr.raw_selling_price || 0) - (Number(pr.material || 0) + Number(pr.base_fee || 0) + Number(pr.time_amount || 0));
       if (diff > 0) salesRows.push(['Добор до минимума заказа', '', diff]);
     }
-    salesRows.push(['Округление', '', pr.rounding], ['Налог', '', pr.tax]);
+    salesRows.push(['Округление', '', pr.rounding]);
+    if (Number(pr.logistics || 0) > 0) salesRows.push(['Доп. услуги', 'по себестоимости, без наценки', pr.logistics]);
+    salesRows.push(['Налог', '', pr.tax]);
     const engraveNote = s.frame ? `гравировка с рамкой (+${formatMoney(dim.frame_markup_percent)} %)` : 'гравировка';
     model.notes = [`Машинное время ${formatMoney(dim.machine_minutes)} мин: ${engraveNote} ${formatMoney(dim.engrave_minutes)} + накладное ${formatMoney(dim.overhead_minutes)} + рез контура ${formatMoney(dim.cut_minutes)}; с руками ${formatMoney(dim.full_minutes)} мин.`];
     model.admin = {
@@ -108,7 +116,7 @@
       costs: [{ title: 'Материал и станок', rows: [
         ['Материал', `${formatMoney(dim.area_cm2)} см² заготовки (с отходом)`, cost.material],
         ['Машинное время', `${formatMoney(dim.machine_minutes)} мин × станко-час`, cost.machine],
-      ] }],
+      ] }, { title: 'Доп. услуги', rows: (a.logistics || []).map(x => [x.name, x.description, x.cost]) }],
       costTotal: ['Итого себестоимость', `гравируемая зона ${formatMoney(dim.engrave_area_cm2)} см²`, cost.total],
       sales: salesRows,
       salesTotal: ['Цена реализации', '', pr.selling_price],

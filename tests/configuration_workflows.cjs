@@ -9,7 +9,7 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto(url);
 await page.evaluate(async password=>{ const {csrf}=await(await fetch('api.php?action=auth.status')).json();await fetch('api.php?action=auth.login',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({password})}); },process.env.CALC_TEST_PASSWORD);
 await page.reload();await page.locator('.nav-item[data-view=config]').click();await page.locator('#configStructuredEditor input').first().waitFor();
-for(const scope of ['digital','wideformat','laser','copy_templates']){
+for(const scope of ['system','digital','wideformat','laser','copy_templates']){
  await page.locator(`[data-config-scope=${scope}]`).click();await page.waitForTimeout(200);
  const sections=await page.locator('[data-config-section]').evaluateAll(els=>els.map(e=>e.dataset.configSection));
  for(const section of sections){

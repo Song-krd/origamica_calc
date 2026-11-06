@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
 use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
 
@@ -436,7 +438,7 @@ final class SheetCalculator
     /** @return array<string,array<string,mixed>> */
     private function logistics(): array
     {
-        return (array)($this->config['SERVICES']['LOGISTICS'] ?? []);
+        return \CalcV2\Calculation\ExtraServices::forModule($this->config, 'sheet');
     }
 
     /** @param array<string,mixed> $row */

@@ -52,6 +52,8 @@
   }
 
   function renderFilmMeta(meta, previous = null) {
+    renderExtraServices('film', meta, () => scheduleFilmRecalc());
+    if (previous?.logistics) setExtraServices('film', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
     if (state.admin) {
       fillFilmSelect('#filmSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
@@ -135,6 +137,7 @@
       quantity: Number($('#filmQuantity')?.value || 0),
       services,
     };
+    params.logistics = selectedExtraServices('film');
     if (state.admin && state.filmMarkupOverride !== null) params.main_markup_percentage = state.filmMarkupOverride;
     return params;
   }

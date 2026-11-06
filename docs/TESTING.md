@@ -37,6 +37,7 @@ Assertions обязательны: часть проверок реализов�
 | Восемь калькуляторов | sheet_engine, notepad_engine, brochure_engine, calendar_engine, wideformat_film_engine, wideformat_banner_engine, wideformat_other_engine, wideformat_sticker_engine |
 | Наценка и валидация | markup_policy, print_tier_monotonic, wideformat_catalog |
 | Сроки и базовые проверки | production_times, smoke |
+| Общий налог и доп. услуги | system_settings |
 | Сравнение тиражей и предложения (без БД) | compare_proposal |
 | Аудит | audit_client, audit_geoip |
 | Обновления | update_manifest, update_lock, github_updates |

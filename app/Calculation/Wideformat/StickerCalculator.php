@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Wideformat;
 
+require_once __DIR__ . '/../ExtraServices.php';
+
+use CalcV2\Calculation\ExtraServices;
 use RuntimeException;
 
 /**
@@ -78,6 +81,7 @@ final class StickerCalculator
                 ],
             ],
             'rounding_step' => $this->num($calc['selling_round_step'] ?? ($calc['round_step'] ?? 50), 50),
+            'logistics' => ExtraServices::meta($this->config, 'stickers'),
         ];
 
         if ($isAdmin) {
@@ -122,12 +126,15 @@ final class StickerCalculator
         $rawCost = $printCost + $extraCost;
         $calc = $this->core->calculationConfig();
         $cost = $this->roundUp($rawCost, $this->num($calc['cost_round_step'] ?? 5, 5));
-        $commercial = $this->core->commercialPrice($cost, $n['custom_markup_percent']);
+        $count = max(0, (int)($layout['count'] ?? 0));
+        $commercial = $this->core->withExtraServices($this->core->commercialPrice($cost, $n['custom_markup_percent']), $cost, $n['logistics'], 'stickers', $count);
+        $serviceItems = (array)$commercial['extra_services'];
+        $serviceCost = (float)$commercial['extra_services_cost'];
+        unset($commercial['extra_services']);
 
         $supplier = $this->core->supplier($supplierId) ?? [];
         $leadTime = $this->num($offer['print']['lead_time_days'] ?? ($supplier['default_lead_time_days'] ?? 0));
         $qualityLabel = $this->core->qualityLabel($this->moduleId, $n['quality_id']);
-        $count = max(0, (int)($layout['count'] ?? 0));
         $selling = $this->num($commercial['selling_price'] ?? 0);
 
         $result = [
@@ -149,10 +156,13 @@ final class StickerCalculator
                     'id' => (string)$item['id'],
                     'label' => (string)$item['label'],
                 ], $extras)),
+                'logistics' => $n['logistics'],
             ],
             'layout' => $this->publicLayout($layout),
             'selling_price' => $this->money($selling),
-            'price_per_sticker' => $this->money($count > 0 ? $selling / $count : 0),
+            'price_per_sticker' => $this->money($count > 0 ? max(0.0, $selling - $serviceCost) / $count : 0),
+            'logistics_included' => $n['logistics'] !== [],
+            'logistics_details' => array_map(fn(array $x): array => ['name' => (string)$x['name'], 'client_price' => $this->money((float)$x['cost'])], $serviceItems),
             'lead_time_days' => $leadTime,
         ];
 
@@ -185,6 +195,7 @@ final class StickerCalculator
                 ],
                 'layout' => $layout,
                 'extras' => array_values(array_map(fn(array $item): array => $this->moneyArray($item), $extras)),
+                'logistics' => array_map(fn(array $x): array => ['name' => (string)$x['name'], 'cost' => $this->money((float)$x['cost']), 'description' => (string)$x['description']], $serviceItems),
                 'costs' => $this->moneyArray($costs),
             ];
         }
@@ -239,6 +250,7 @@ final class StickerCalculator
             'small_sticker_surcharge_m2' => $this->num($defaults['small_sticker_surcharge_m2'] ?? 200, 200),
             'lak_folga_price_m2' => $this->num($defaults['lak_folga_price_m2'] ?? 1000, 1000),
             'custom_markup_percent' => $customMarkup,
+            'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'stickers'),
         ];
     }
 

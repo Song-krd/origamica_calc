@@ -1,6 +1,5 @@
 {
   "version": "1.0.0",
-  "TAX_RATE": 0.07,
   "calculation": {
     "hourly_rate": 1600,
     "base_fee": 200,

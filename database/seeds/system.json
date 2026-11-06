@@ -3,6 +3,30 @@
   "default_mode": "manager",
   "admin_session_hours": 8,
   "currency": "₽",
-  "tax_rate": 0.07,
-  "imported_from": "calc.rar"
+  "taxes": {
+    "rate": 0.07
+  },
+  "imported_from": "calc.rar",
+  "extra_services": {
+    "Доставка": {
+      "price": 500,
+      "type": "fixed",
+      "unit": "заказ",
+      "modules": [
+        "sheet",
+        "brochure",
+        "calendar"
+      ]
+    },
+    "Дизайн-макет": {
+      "price": 1000,
+      "type": "fixed",
+      "unit": "заказ",
+      "modules": [
+        "sheet",
+        "brochure",
+        "calendar"
+      ]
+    }
+  }
 }

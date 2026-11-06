@@ -542,7 +542,7 @@
   const CONFIG_UI_SECTIONS = {
     digital: [
       ['paper','Бумага'], ['sheet','Листовая продукция'], ['print','Цены печати'], ['formats','Форматы'], ['postpress','Постпечатная обработка'],
-      ['logistics','Доп. услуги'], ['markup','Наценки'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
+      ['markup','Наценки'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
     ],
     wideformat: [
       ['suppliers','Поставщики'], ['plenka','Плёнка'], ['banner','Баннеры'], ['other','Прочее'],
@@ -551,6 +551,7 @@
     laser: [
       ['rates','Ставки и время'], ['regimes','Режимы качества'], ['fill','Уровни заполнения'], ['materials','Материалы'], ['limits','Размеры и опции']
     ],
+    system: [['taxes','Налоги'], ['services','Доп. услуги']],
     copy_templates: Object.entries({ ...COPY_TEMPLATE_MODULES, ...COPY_TEMPLATE_DOC_MODULES }).map(([id,m]) => [id,m.label])
   };
   state.configUiSection = 'paper';

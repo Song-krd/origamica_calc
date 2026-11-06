@@ -176,6 +176,6 @@
 
   function renderWideTechnology() {
     const c = state.configEditorData?.calculation || {};
-    return `${cleanCard('Округление и налог', `<div class="config-clean-grid two">${cleanField('Налог', ['calculation','tax_rate'], {kind:'number',ratio:true,unit:'%'})}${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`)}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
+    return `${cleanCard('Округление', `<div class="config-clean-grid two">${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`, 'Налог задаётся один для всех модулей: «Настройки системы → Налоги».')}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
   }
 

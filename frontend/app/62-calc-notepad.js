@@ -40,6 +40,7 @@
     $('#notepadServices').innerHTML = (meta.services || []).map(x => `
       <label class="check-label option-row simple"><input class="notepad-service-check" type="checkbox" value="${escapeHtml(x.id)}"><span>${escapeHtml(x.label)}</span></label>`).join('') || '<div class="muted">Нет доступных услуг.</div>';
     $$('.notepad-service-check').forEach(cb => cb.addEventListener('change', () => { updateNotepadSheetInfo(); scheduleNotepadRecalc(); }));
+    renderExtraServices('notepad', meta, () => scheduleNotepadRecalc());
 
     $('#notepadQuantity').value = '';
     $('#notepadPages').value = '';
@@ -136,6 +137,7 @@
       block_print: $('#notepadBlockPrint').value,
       binding: $('#notepadBinding').value,
       post_processing: $$('.notepad-service-check:checked').map(x => x.value),
+      logistics: selectedExtraServices('notepad'),
     };
     if ($('#notepadFormat').value === 'Кастомный') {
       params.width = Number($('#notepadWidth').value || 0);
@@ -167,7 +169,7 @@
       params: [['Формат', result.format.label], ['Тираж', `${formatInt(result.quantity)} шт.`], ['Листов в блокноте', formatInt(result.pages)],
         ['Брошюровка', notepadOrientationLabel(s.orientation)], ['Обложка / подложка', `${s.cover_paper}, ${printTypeLabel(s.cover_print)}`],
         ['Ламинация обложки', s.cover_lamination || ''], ['Блок', `${s.block_paper}, ${printTypeLabel(s.block_print)}`], ['Пружина', s.binding],
-        ['Постпечатная обработка', services.join(', ')], ['Срок производства', result.production_time?.label || 'уточняйте']],
+        ['Постпечатная обработка', services.join(', ')], ['Доп. услуги', extraServicesPriced(result)], ['Срок производства', result.production_time?.label || 'уточняйте']],
       copy: notepadCopyContext,
     };
     if (result.admin) {
@@ -183,9 +185,11 @@
           { title: 'Блок', rows: [
             ['Бумага', `${formatInt(a.block.paper.sheets)} лист. × ${moneyText(a.block.paper.price_per_sheet)}`, a.block.paper.cost],
             [`Печать ${a.block.print.type}`, `${a.block.print.description} · ${moneyText(a.block.print.price_per_sheet)}/лист`, a.block.print.cost]] },
-          { title: 'Сборка и обработка', rows: [[a.binding.name, a.binding.description, a.binding.cost], ...(a.post_processing || []).map(x => [x.name, x.description, x.cost])] }],
+          { title: 'Сборка и обработка', rows: [[a.binding.name, a.binding.description, a.binding.cost], ...(a.post_processing || []).map(x => [x.name, x.description, x.cost])] },
+          { title: 'Доп. услуги', rows: (a.logistics || []).map(x => [x.name, x.description, x.cost]) }],
         costTotal: ['Итого себестоимость', `${formatInt(result.sheets.total)} лист. SRA3`, a.cost.total],
         sales: [['База наценки', 'вся производственная себестоимость блокнота', p.markup_base], ['Цена до округления', '', p.raw_selling_price],
+          ...(Number(a.cost.logistics || 0) > 0 ? [['Доп. услуги', 'по себестоимости, без наценки', a.cost.logistics]] : []),
           ['Округление', '', p.rounding], [`Налог ${p.tax_rate_percentage}%`, '', p.tax]],
         salesTotal: ['Цена реализации', '', p.selling_price],
         markup: { label: 'Основная наценка', value: p.applied_markup_percentage, def: p.default_markup_percentage, max: 200 },
@@ -195,7 +199,7 @@
   }
 
   function notepadCopyContext(result) {
-    const s=result.selection||{}; const postpress=(s.post_processing||[]).join(', '); return {title:'Блокнот',format:result.format.label,quantity:`${formatInt(result.quantity)} шт.`,pages:formatInt(result.pages),cover:`${s.cover_paper}, ${printTypeLabel(s.cover_print)}`,cover_lamination:s.cover_lamination?`Ламинация обложки: ${s.cover_lamination}`:'',block:`${s.block_paper}, ${printTypeLabel(s.block_print)}`,binding:s.binding||'',binding_side:notepadOrientationLabel(s.orientation),postpress,postpress_plain:postpress,services:postpress,services_plain:postpress,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
+    const s=result.selection||{}; const postpress=(s.post_processing||[]).join(', '); return {additional_services:extraServicesPriced(result),additional_services_plain:extraServicesPlain(result),title:'Блокнот',format:result.format.label,quantity:`${formatInt(result.quantity)} шт.`,pages:formatInt(result.pages),cover:`${s.cover_paper}, ${printTypeLabel(s.cover_print)}`,cover_lamination:s.cover_lamination?`Ламинация обложки: ${s.cover_lamination}`:'',block:`${s.block_paper}, ${printTypeLabel(s.block_print)}`,binding:s.binding||'',binding_side:notepadOrientationLabel(s.orientation),postpress,postpress_plain:postpress,services:postpress,services_plain:postpress,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
   }
 
 

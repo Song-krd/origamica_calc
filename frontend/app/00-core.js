@@ -12,7 +12,7 @@
   const CONFIG_SCOPE_LABELS = {
     digital: 'Цифровая печать',
     wideformat: 'Широкоформатная печать',
-    system: 'Системные настройки',
+    system: 'Настройки системы',
     module_catalog: 'Каталог модулей',
     copy_templates: 'Шаблоны копирования',
     laser: 'Лазерная гравировка'
@@ -61,6 +61,11 @@
   };
   // Number in the calculation history; filled in when the client text is copied.
   for (const mod of Object.values(COPY_TEMPLATE_MODULES)) mod.vars.calc_number = 'Номер расчёта';
+  // Доп. услуги из «Настроек системы» доступны во всех модулях.
+  for (const id of ['notepad','film','banner','other','stickers','laser']) {
+    COPY_TEMPLATE_MODULES[id].vars.additional_services ||= 'Доп. услуги';
+    COPY_TEMPLATE_MODULES[id].vars.additional_services_plain ||= 'Доп. услуги без цен';
+  }
 
   // Документы из нескольких строк: у них есть шаблон всего текста и шаблон одной строки/позиции.
   const COPY_TEMPLATE_DOC_MODULES = {
@@ -350,6 +355,7 @@
     return {
       title, material:s.material||'', quality:s.quality||'', size:(s.width_mm&&s.height_mm)?`${s.width_mm}×${s.height_mm} мм`:'',
       quantity:s.quantity?`${formatInt(s.quantity)} шт.`:'', postprocessing:(s.post_processing||[]).length?(s.post_processing||[]).map(x=>x.label||x.id).join(', '):'',
+      additional_services:extraServicesPriced(result), additional_services_plain:extraServicesPlain(result),
       lead_time:result.lead_time_days?`${result.lead_time_days} дн.`:'', total:`${formatMoney(result.selling_price)} ₽`, unit_price:`${formatMoney(result.price_per_piece)} ₽`
     };
   }
