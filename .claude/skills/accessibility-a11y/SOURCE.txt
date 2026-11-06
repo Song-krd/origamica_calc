@@ -1,0 +1,4 @@
+Источник: https://github.com/Mindrally/skills (accessibility-a11y)
+Коммит: 7682ca77710e0971eab4e0ae5dddfa281aea0ba5
+Лицензия: Apache-2.0 (см. LICENSE)
+SKILL.md скопирован без изменений.
