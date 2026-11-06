@@ -70,7 +70,8 @@
 | Прайс с резервом из seed | `app/Calculation/Laser/LaserConfig.php` |
 | Диспетчеризация модуля | `app/Calculation/CalculationService.php` |
 | Фронтенд формы и результата | `frontend/app/71-calc-laser.js`, разметка — `index.php` (`view-laser`) |
-| Регистрация в UI | `frontend/app/05-icons.js`, `10-shell.js`, `60-calc-common.js`, `90-boot.js` |
+| Регистрация в UI | `frontend/app/00-core.js` (`moduleParams`, `HISTORY_PARAMS_KEY`, `COPY_TEMPLATE_MODULES`), `05-icons.js`, `10-shell.js`, `60-calc-common.js`, `90-boot.js` |
+| История расчётов (с 2.24.1) | `app/Calculation/HistoryService.php` (`MODULES`) |
 | Каталог модулей | `database/seeds/module_catalog.json`, резерв в `ConfigRepository::withBuiltInModules` |
 | Шаблон копирования | `database/seeds/copy_templates.json`, резерв в `ConfigRepository::normalizeCopyTemplates` |
 | Тест движка | `tests/laser_engine.php` |
