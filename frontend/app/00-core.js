@@ -252,7 +252,8 @@
 
   const moduleParams = {
     notepad: collectNotepadParams, brochure: collectBrochureParams, calendar: collectCalendarParams,
-    film: collectFilmParams, banner: collectBannerParams, other: collectOtherParams, stickers: collectStickerParams
+    film: collectFilmParams, banner: collectBannerParams, other: collectOtherParams, stickers: collectStickerParams,
+    laser: collectLaserParams
   };
   const accepted = new Map();
   function calcSignature(module, params = moduleParams[module]()) {
