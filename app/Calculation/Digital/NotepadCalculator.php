@@ -631,7 +631,7 @@ final class NotepadCalculator
 
     private function roundUp(float $value, float $step): float
     {
-        return $step > 0 ? ceil($value / $step) * $step : $value;
+        return $step > 0 ? ceil(round($value / $step, 6)) * $step : $value;
     }
 
     private function money(float $value): float

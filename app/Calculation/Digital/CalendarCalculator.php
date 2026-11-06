@@ -183,7 +183,7 @@ final class CalendarCalculator
         }
         $logistics = $this->normalizeLogistics($input['logistics'] ?? []);
         // Менеджер не может отключить сборку через подмену запроса.
-        $assembly = $isAdmin ? (bool)($input['assembly_enabled'] ?? true) : true;
+        $assembly = $isAdmin ? filter_var($input['assembly_enabled'] ?? true, FILTER_VALIDATE_BOOL) : true;
         $markup = null;
         if ($isAdmin && isset($input['main_markup_percentage']) && $input['main_markup_percentage'] !== '') {
             $markup = MarkupPolicy::manualPercent($input['main_markup_percentage']);
@@ -732,7 +732,7 @@ final class CalendarCalculator
     /** @param array<string,mixed> $row */ private function supportsCalendarOrSheet(array $row): bool { $mods=array_map('strval',(array)($row['modules']??[])); return !$mods||in_array('calendar',$mods,true)||in_array('sheet',$mods,true); }
     /** @param array<string,mixed> $row @return array{width:int,height:int} */ private function publicDimensions(array $row): array { return ['width'=>(int)($row['width']??0),'height'=>(int)($row['height']??0)]; }
     private function rateDescription(float $rate): string { return 'Фиксированная наценка '.$this->percent($rate*100).'%'; }
-    private function roundUp(float $value,float $step): float { return $step>0?ceil($value/$step)*$step:$value; }
+    private function roundUp(float $value,float $step): float { return $step>0?ceil(round($value/$step,6))*$step:$value; }
     private function money(float $value): float { return round($value+0.0000001,2); }
     private function percent(float $value): float { return round($value+0.0000001,1); }
 }

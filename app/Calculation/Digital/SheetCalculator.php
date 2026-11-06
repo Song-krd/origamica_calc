@@ -274,6 +274,11 @@ final class SheetCalculator
     /** @param array<string,mixed> $input @return array<string,mixed> */
     private function normalize(array $input, bool $isAdmin): array
     {
+        foreach (['format', 'quantity', 'width', 'height', 'print_type', 'paper_type'] as $field) {
+            if (isset($input[$field]) && !is_scalar($input[$field])) {
+                throw new RuntimeException('Некорректное значение поля «' . $field . '».');
+            }
+        }
         $format = trim((string)($input['format'] ?? ''));
         $formats = $this->productFormats();
         if ($format === '' || !isset($formats[$format]) || !$this->supportsModule((array)$formats[$format], 'sheet')) {
@@ -283,6 +288,9 @@ final class SheetCalculator
         $requestedQuantity = (int)($input['quantity'] ?? 0);
         if ($requestedQuantity < 1) {
             throw new RuntimeException('Укажите корректный тираж.');
+        }
+        if ($requestedQuantity > 1000000) {
+            throw new RuntimeException('Тираж не может превышать 1 000 000 шт.');
         }
 
         $width = null;
@@ -598,7 +606,7 @@ final class SheetCalculator
     private function roundUp(float $value, float $step): float
     {
         if ($step <= 0) return $value;
-        return ceil($value / $step) * $step;
+        return ceil(round($value / $step, 6)) * $step;
     }
 
     private function money(float $value): float

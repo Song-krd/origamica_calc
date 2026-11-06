@@ -442,6 +442,7 @@ final class BrochureCalculator
         $coverLam = $hasCover ? $this->normalizeLamination($input['cover_lamination'] ?? '') : '';
 
         $services = [];
+        $seenServices = [];
         foreach ((array)($input['post_processing'] ?? []) as $raw) {
             if (is_string($raw)) {
                 $name = trim($raw);
@@ -450,9 +451,12 @@ final class BrochureCalculator
                 $name = trim((string)($raw['name'] ?? ''));
                 $count = max(1, (int)($raw['count'] ?? 1));
             } else continue;
-            if ($name === '' || !$this->isAllowedAdditionalService($name)) {
+            if ($name === '') continue;
+            if (!$this->isAllowedAdditionalService($name)) {
                 throw new RuntimeException('Недоступная дополнительная услуга: ' . $name);
             }
+            if (isset($seenServices[$name])) continue;
+            $seenServices[$name] = true;
             $row = (array)$this->postProcessing()[$name];
             $max = isset($row['maxPerPiece']) ? (int)$row['maxPerPiece'] : (isset($row['maxCorners']) ? (int)$row['maxCorners'] : 99);
             if ($max > 0) $count = min($count, $max);
@@ -862,7 +866,7 @@ final class BrochureCalculator
     /** @return array<string,mixed> */
     private function paperTypes(): array { return (array)($this->config['PAPER_TYPES'] ?? []); }
 
-    private function roundUp(float $value, float $step): float { return $step > 0 ? ceil($value / $step) * $step : $value; }
+    private function roundUp(float $value, float $step): float { return $step > 0 ? ceil(round($value / $step, 6)) * $step : $value; }
     private function money(float $value): float { return round($value + 0.0000001, 2); }
     private function percent(float $value): float { return round($value + 0.0000001, 1); }
 }
