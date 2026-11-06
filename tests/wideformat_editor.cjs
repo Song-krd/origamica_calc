@@ -23,7 +23,7 @@ if (process.env.CALC_DISPOSABLE_TEST !== '1' || !process.env.CALC_TEST_URL || !p
   const q=await page.locator('[data-wide-quality-path] option').nth(1).getAttribute('value');
   await page.locator('[data-wide-quality-path]').selectOption(q);
   await field([...op,'print','price_m2',q]).fill('555');
-  await field([...op,'print','waste_price_m2_by_quality',q]).fill('20');
+  await field([...op,'print','waste_price_m2']).fill('20');
   await field([...op,'tech','roll_widths']).fill('1270, 1600');
   await save();
   const result=await page.evaluate(async({mod,mid,q})=>{

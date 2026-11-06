@@ -236,6 +236,12 @@
     });
   }
   const fireControl = el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+  // Списки, чьи пункты зависят от выбора вне формы. Вариант бумаги листовой продукции
+  // появляется только после выбора плотности (кнопки, их нет в снимке) — с 2.23.0 бумага
+  // не подставляется сама. По сохранённому варианту восстанавливаются тип и плотность.
+  const RESTORE_OPTIONS = {
+    '#sheetPaperType': value => sheetPaperChoices(value),
+  };
 
   // Зависимые списки (бумага от формата и т. п.) перестраиваются по ходу, поэтому проходов несколько.
   async function restoreForm(dom, snapshot) {
@@ -248,7 +254,9 @@
           if (el.checked !== !!value) { el.checked = !!value; fireControl(el); changed = true; }
         } else {
           const text = String(value);
-          if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === text)) continue;
+          const hasOption = () => [...el.options].some(o => o.value === text);
+          if (el.tagName === 'SELECT' && !hasOption() && text !== '') RESTORE_OPTIONS[key]?.(text);
+          if (el.tagName === 'SELECT' && !hasOption()) continue;
           if (el.value !== text) { el.value = text; fireControl(el); changed = true; }
         }
       }

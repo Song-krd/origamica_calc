@@ -22,9 +22,54 @@ async function api(page, action, { method = 'GET', body, query = '' } = {}) {
   }, { action, method, body, query });
 }
 
+// С 2.23.0 калькуляторы цифровой печати открываются с пустыми обязательными полями.
+// Заполняет видимые пустые поля формы: в списке — первый настоящий пункт, в числе —
+// подходящее значение. Повторяет, пока появляются новые поля (выбор бумаги открывает плотность).
+async function fillCalculator(page, id) {
+  for (let round = 0; round < 8; round++) {
+    const changed = await page.evaluate(id => {
+      const form = document.querySelector(`#view-${id} form`);
+      if (!form) return 0;
+      const visible = el => !!(el.offsetParent || el.getClientRects().length) && !el.disabled;
+      let n = 0;
+      for (const el of form.querySelectorAll('select')) {
+        // «Без ламинации» и подобные пустые пункты — штатный выбор; заполняем только «Выберите…».
+        const placeholder = el.options[0]?.value === '' && el.options[0].textContent.trim().startsWith('Выберите');
+        if (!visible(el) || el.value !== '' || !(el.required || placeholder)) continue;
+        const option = [...el.options].find(o => o.value !== '' && !o.disabled);
+        if (!option) continue;
+        el.value = option.value; n++;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      // Плотность бумаги в листовой продукции — кнопки, а не список.
+      for (const group of form.querySelectorAll('#sheetDensityChoices')) {
+        if (!visible(group) || group.querySelector('[aria-pressed=true]')) continue;
+        const first = group.querySelector('button'); if (first) { first.click(); n++; }
+      }
+      for (const el of form.querySelectorAll('input[type=number]')) {
+        if (!visible(el) || el.value !== '') continue;
+        const name = (el.id || '').toLowerCase();
+        const min = Number(el.min || 1), max = el.max ? Number(el.max) : Infinity;
+        let value = /quantity|tirage|count/.test(name) ? 100 : /width|height/.test(name) ? 100 : /pages/.test(name) ? 24 : Math.max(min, 1);
+        const step = Number(el.step) || 1;
+        value = Math.min(max, Math.max(min, Math.ceil(value / step) * step));
+        el.value = String(value); n++;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return n;
+    }, id);
+    if (!changed) break;
+    await page.waitForTimeout(150);
+  }
+}
+
 async function openCalc(page, id) {
   await page.evaluate(id => document.querySelector(`[data-open-module="${id}"]`).click(), id);
   await page.locator(`#view-${id}`).waitFor({ state: 'visible' });
+  await page.waitForFunction(id => document.querySelector(`#view-${id} form select option`), id);
+  await fillCalculator(page, id);
   await waitOk(page, id);
 }
 async function waitOk(page, id) {
@@ -216,8 +261,7 @@ const noHorizontalScroll = page => page.evaluate(() => document.documentElement.
     await phonePage.goto(url);
     await phonePage.waitForSelector('#navToggle');
     await phonePage.locator('#navToggle').click();
-    await phonePage.evaluate(() => document.querySelector('[data-open-module="sheet"]').click());
-    await waitOk(phonePage, 'sheet');
+    await openCalc(phonePage, 'sheet');
     await phonePage.locator('#sheetCompareToggle').click();
     await phonePage.locator('#sheetCompareResults .compare-card').first().waitFor();
     assert.ok(await noHorizontalScroll(phonePage), 'сравнение не ломает ширину страницы на телефоне');

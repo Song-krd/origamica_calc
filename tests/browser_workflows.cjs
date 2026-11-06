@@ -17,6 +17,51 @@ async function copiedText(page, button) {
   throw new Error('Copy did not reach the clipboard.');
 }
 
+// С 2.23.0 калькуляторы цифровой печати открываются с пустыми обязательными полями.
+// Заполняет видимые пустые поля формы: в списке — первый настоящий пункт, в числе —
+// подходящее значение. Повторяет, пока появляются новые поля (выбор бумаги открывает плотность).
+async function fillCalculator(page, id) {
+  for (let round = 0; round < 8; round++) {
+    const changed = await page.evaluate(id => {
+      const form = document.querySelector(`#view-${id} form`);
+      if (!form) return 0;
+      const visible = el => !!(el.offsetParent || el.getClientRects().length) && !el.disabled;
+      let n = 0;
+      for (const el of form.querySelectorAll('select')) {
+        // «Без ламинации» и подобные пустые пункты — штатный выбор; заполняем только «Выберите…».
+        const placeholder = el.options[0]?.value === '' && el.options[0].textContent.trim().startsWith('Выберите');
+        if (!visible(el) || el.value !== '' || !(el.required || placeholder)) continue;
+        const option = [...el.options].find(o => o.value !== '' && !o.disabled);
+        if (!option) continue;
+        el.value = option.value; n++;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      // Плотность бумаги в листовой продукции — кнопки, а не список.
+      for (const group of form.querySelectorAll('#sheetDensityChoices')) {
+        if (!visible(group) || group.querySelector('[aria-pressed=true]')) continue;
+        const first = group.querySelector('button'); if (first) { first.click(); n++; }
+      }
+      for (const el of form.querySelectorAll('input[type=number]')) {
+        if (!visible(el) || el.value !== '') continue;
+        const name = (el.id || '').toLowerCase();
+        const min = Number(el.min || 1), max = el.max ? Number(el.max) : Infinity;
+        let value = /quantity|tirage|count/.test(name) ? 100 : /width|height/.test(name) ? 100 : /pages/.test(name) ? 24 : Math.max(min, 1);
+        const step = Number(el.step) || 1;
+        value = Math.min(max, Math.max(min, Math.ceil(value / step) * step));
+        el.value = String(value); n++;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      return n;
+    }, id);
+    if (!changed) break;
+    await page.waitForTimeout(150);
+  }
+}
+
+const DIGITAL_EMPTY_START = new Set(['sheet','notepad','brochure','calendar']);
+
 async function changePrice(page, value) {
   const input = page.locator('#configStructuredEditor input[data-config-input=number]:not(:disabled)').first();
   await input.fill(value);
@@ -62,6 +107,12 @@ async function openConfig(page) {
       for (const id of ['sheet','notepad','brochure','calendar','film','banner','other','stickers']) {
         await page.locator(`[data-open-module="${id}"]`).click();
         const copy = page.locator(`#${id}SummaryCopy`);
+        if (DIGITAL_EMPTY_START.has(id)) {
+          await page.locator(`#view-${id}`).waitFor({ state: 'visible' });
+          await page.waitForFunction(id => document.querySelector(`#view-${id} form select option`), id);
+          await fillCalculator(page, id);
+          await page.waitForFunction(id => document.getElementById(id + 'Quote')?.dataset.state === 'ok' && !document.getElementById(id + 'SummaryCopy').disabled, id, { timeout: 20000 });
+        }
         if (id === 'film') {
           await page.waitForFunction(() => !filmSummaryCopy.disabled);
           for (const q of ['100','500','100']) {
@@ -107,8 +158,12 @@ async function openConfig(page) {
     await bound(0).fill('7');
     assert.equal(await savePrice(page), 200);
     await page.waitForFunction(() => !document.querySelector('#view-config').inert);
-    const calculated = page.waitForResponse(r => r.url().includes('action=calculator.calculate'));
+    // Календарь открывается с пустой формой: расчёт уходит после заполнения полей.
     await page.locator('[data-open-module=calendar]').click();
+    await page.locator('#view-calendar').waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelector('#view-calendar form select option'));
+    const calculated = page.waitForResponse(r => r.url().includes('action=calculator.calculate') && r.request().postData()?.includes('"calendar"'));
+    await fillCalculator(page, 'calendar');
     const {result} = await (await calculated).json();
     assert.deepEqual([result.production_time.min_days, result.production_time.max_days], [7,9]);
     await page.locator('.nav-item[data-view=system]').click();
