@@ -385,6 +385,11 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 .admin-view .config-table td input:not([type=number]):not([type=checkbox]) { width:180px; }
 .admin-view .config-table td:first-child input:not([type=number]):not([type=checkbox]) { width:100%; max-width:420px; }
 .admin-view .config-table td select { width:auto; min-width:150px; max-width:240px; }
+.admin-view .laser-config-table .config-table td:first-child { min-width:220px; }
+.admin-view .laser-config-table .config-table td input:not([type=number]):not([type=checkbox]) { width:120px; }
+.admin-view .laser-config-table .config-table th { white-space:normal; }
+.admin-view .laser-config-table .config-table td input[type=number] { width:96px; }
+.admin-view .laser-config-table .config-table td:first-child input:not([type=number]):not([type=checkbox]) { width:100%; }
 /* Number columns line up on the right edge of their column */
 .admin-view .config-table th:not(:first-child) { text-align:left; }
 .admin-view .config-table :is(.config-actions-cell,.config-actions-head),

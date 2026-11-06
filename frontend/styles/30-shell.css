@@ -23,6 +23,24 @@
   .topbar-meta-item + .topbar-meta-item { margin-left: var(--sp-4); padding-left: var(--sp-4); border-left: 1px solid var(--c-line); }
   .topbar-meta-item strong, .topbar-meta-item time { color: var(--c-ink); font-weight: 500; }
 
+  /* Плашка «Доступна новая версия» (только администратор) */
+  .topbar-update {
+    display: inline-flex; align-items: center; gap: var(--sp-2);
+    height: 32px; padding: 0 var(--sp-3);
+    border: 1px solid var(--c-ok); border-radius: var(--r-full);
+    background: var(--c-ok-soft); color: var(--c-ink);
+    font: 500 var(--t-sm)/var(--t-sm-lh) var(--font-sans); white-space: nowrap; cursor: pointer;
+  }
+  .topbar-update[hidden] { display: none; }
+  .topbar-update:hover { filter: brightness(.97); }
+  .topbar-update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-ok); flex: none; animation: topbar-update-pulse 2s ease-in-out infinite; }
+  @keyframes topbar-update-pulse { 50% { opacity: .35; } }
+  .topbar-update-short { display: none; }
+  /* Чтобы плашка поместилась в шапку, на средних ширинах уступают часы. */
+  @media (max-width: 1439px) {
+    .topbar-actions:has(.topbar-update:not([hidden])) .topbar-meta-clock { display: none; }
+  }
+
   /* Плашка режима и её меню */
   .mode-control { position: relative; }
   .mode-pill {
@@ -89,6 +107,9 @@
   @media (max-width: 1023px) {
     .topbar { padding: 0 var(--sp-4); gap: var(--sp-3); }
     .topbar-metadata { display: none; }
+    .topbar-update { padding: 0 var(--sp-2); }
+    .topbar-update-long { display: none; }
+    .topbar-update-short { display: inline; }
     .nav-toggle { display: inline-grid; }
     .layout { grid-template-columns: minmax(0, 1fr); background: none; }
     .sidebar {

@@ -19,6 +19,7 @@
     margin: 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 600;
   }
   .calc-view .form-grid { display: grid; gap: var(--sp-4); min-width: 0; }
+  .calc-view .form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .calc-view .form-grid.two, .calc-view .calc-postpress-grid, .calc-view .calendar-block-grid, .calc-view .calendar-order-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
   .calc-view .hint, .calc-view .calendar-spec-note { margin: 0; color: var(--c-muted); font-size: var(--t-xs); line-height: var(--t-xs-lh); font-weight: 400; }
   .calc-view .notice {
@@ -205,6 +206,8 @@
     .calc-view .sheet-paper-selection-row, .calc-view #sheetServices, .calc-view #sheetLogistics, .calc-view #notepadServices,
     .calc-view #brochureLogistics, .calc-view #calendarLogistics { grid-template-columns: minmax(0, 1fr); }
     .calc-view .sheet-quantity-row > label { flex-basis: 100%; }
+    .calc-view .form-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .calc-view .form-grid.three > :last-child:nth-child(odd) { grid-column: 1 / -1; }
     .calc-quote { padding: var(--sp-4); }
     .calc-table :is(th, td) { padding: var(--sp-2) var(--sp-3); }
   }

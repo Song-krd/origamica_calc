@@ -215,9 +215,14 @@
     $$('[data-config-scope]').forEach(btn => btn.addEventListener('click', async () => {
       const scope = btn.dataset.configScope || 'digital';
       if (scope === state.configEditorScope) return;
+      const select = $('#configScope');
+      if (select?.options.length && ![...select.options].some(o => o.value === scope)) {
+        flash(`Раздела «${configScopeLabel(scope)}» нет в этой версии прайса. Установите обновление: миграция добавит его автоматически.`, 'error');
+        return;
+      }
       if (configDirty() && !confirm('Перейти в другой раздел и сбросить несохранённые изменения?')) return;
       $$('[data-config-scope]').forEach(x => x.classList.toggle('active', x === btn));
-      const select = $('#configScope'); if (select) select.value = scope;
+      if (select) select.value = scope;
       state.configUiSection = CONFIG_UI_SECTIONS[scope]?.[0]?.[0] || '';
       state.configEditorData=null; state.configEditorOriginal=null; $('#configSearch').value='';
       await loadConfigDocument();

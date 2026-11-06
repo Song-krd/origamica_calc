@@ -167,9 +167,10 @@ HTML;
         <div class="topbar-actions">
             <div class="topbar-metadata" aria-label="Прайс, дата, время и версия">
                 <span id="configVersionBadge" class="topbar-meta-item" data-price-badge>Дата прайса не указана</span>
-                <span class="topbar-meta-item"><time id="topbarCurrentTime">--:--:--</time> · <time id="topbarCurrentDate">--.--.----</time></span>
+                <span class="topbar-meta-item topbar-meta-clock"><time id="topbarCurrentTime">--:--:--</time> · <time id="topbarCurrentDate">--.--.----</time></span>
                 <span class="topbar-meta-item">v<?= htmlspecialchars((string)($version['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
+            <button id="topbarUpdateNotice" class="topbar-update" type="button" hidden><span class="topbar-update-dot" aria-hidden="true"></span><span id="topbarUpdateText" class="topbar-update-long">Доступна новая версия</span><span id="topbarUpdateShort" class="topbar-update-short">Обновление</span></button>
             <button id="proposalToggle" class="btn secondary small proposal-toggle" type="button" aria-haspopup="dialog" aria-label="Предложение: позиций нет"><span data-icon="proposal"></span><span class="proposal-toggle-text">Предложение</span><span id="proposalCount" class="proposal-count" hidden>0</span></button>
             <div class="mode-control">
                 <button id="accessButton" class="mode-pill" type="button" data-mode="guest" aria-haspopup="false">
@@ -712,7 +713,7 @@ HTML;
                             </section>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Размер и тираж</h2>
-                                <div class="form-grid two">
+                                <div class="form-grid three">
                                     <label>Ширина, мм
                                         <input id="filmWidth" type="number" min="1" step="1" required>
                                     </label>
@@ -778,7 +779,7 @@ HTML;
                             </section>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Размер и тираж</h2>
-                                <div class="form-grid two">
+                                <div class="form-grid three">
                                     <label>Ширина, мм<input id="bannerWidth" type="number" min="1" step="1" required></label>
                                     <label>Высота, мм<input id="bannerHeight" type="number" min="1" step="1" required></label>
                                 <label>Количество, шт.<input id="bannerQuantity" type="number" min="1" step="1" required></label>
@@ -863,7 +864,7 @@ HTML;
                             </section>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Размер и тираж</h2>
-                                <div class="form-grid two">
+                                <div class="form-grid three">
                                     <label>Ширина, мм<input id="otherWidth" type="number" min="1" step="1" required></label>
                                     <label>Высота, мм<input id="otherHeight" type="number" min="1" step="1" required></label>
                                 <label>Количество, шт.<input id="otherQuantity" type="number" min="1" step="1" required></label>
@@ -965,7 +966,7 @@ HTML;
                             </section>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Размер и тираж</h2>
-                                <div class="form-grid two">
+                                <div class="form-grid three">
                                     <label>Ширина, мм<input id="laserWidth" type="number" min="1" step="1" required></label>
                                     <label>Высота, мм<input id="laserHeight" type="number" min="1" step="1" required></label>
                                     <label>Количество, шт.<input id="laserQuantity" type="number" min="1" step="1" required></label>
@@ -1090,6 +1091,10 @@ HTML;
                         <div class="config-nav-group" data-nav-group="wideformat">
                             <button class="config-nav-group-btn" type="button" data-config-scope="wideformat">Широкоформатная печать</button>
                             <div class="config-subnav" data-scope-nav="wideformat" hidden></div>
+                        </div>
+                        <div class="config-nav-group" data-nav-group="laser">
+                            <button class="config-nav-group-btn" type="button" data-config-scope="laser">Лазерная гравировка</button>
+                            <div class="config-subnav" data-scope-nav="laser" hidden></div>
                         </div>
                         <div class="config-nav-group" data-nav-group="copy_templates">
                             <button class="config-nav-group-btn" type="button" data-config-scope="copy_templates">Шаблоны копирования</button>

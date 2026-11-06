@@ -41,6 +41,8 @@
     } else if (scope === 'wideformat') {
       const renderers = {suppliers:renderWideSuppliers,plenka:()=>renderWideMaterialModule('plenka'),banner:()=>renderWideMaterialModule('banner'),other:()=>renderWideMaterialModule('other'),stickers:()=>renderWideMaterialModule('stickers'),operations:renderWideOperations,technology:renderWideTechnology,deadlines:renderWideDeadlines};
       html = (renderers[state.configUiSection] || renderWideSuppliers)();
+    } else if (scope === 'laser') {
+      html = renderLaserConfig();
     } else if (scope === 'copy_templates') {
       html = renderCopyTemplateConfig();
     } else {
@@ -78,6 +80,7 @@
     bindNumberChipsEditors();
     bindFormatPiecesHints();
     bindCopyTemplateConfigActions();
+    bindLaserConfigActions();
   }
 
   async function loadConfigDocument(forceScope = false) {
@@ -120,7 +123,7 @@
 
   function invalidatePriceCache() {
     accepted.clear();
-    for (const key of ['sheet','notepad','brochure','calendar','film','banner','other','sticker']) {
+    for (const key of ['sheet','notepad','brochure','calendar','film','banner','other','sticker','laser']) {
       state[key+'Meta'] = null;
       if (key !== 'sheet') state[key+'AutoRequestId'] = (state[key+'AutoRequestId'] || 0) + 1;
     }

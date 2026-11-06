@@ -493,6 +493,7 @@
       state.githubUpdates = null;
       state.githubCheckedAt = 0;
       $('#updateAvailableBadge')?.setAttribute('hidden', '');
+      $('#topbarUpdateNotice')?.setAttribute('hidden', '');
       $('#githubReleaseInfo')?.replaceChildren();
     }
     clearSheetAccess();
@@ -1490,6 +1491,9 @@
       ['suppliers','Поставщики'], ['plenka','Плёнка'], ['banner','Баннеры'], ['other','Прочее'],
       ['stickers','Стикеры'], ['operations','Постобработка'], ['technology','Наценки и технология'], ['deadlines','Сроки изготовления']
     ],
+    laser: [
+      ['rates','Ставки и время'], ['regimes','Режимы качества'], ['fill','Уровни заполнения'], ['materials','Материалы'], ['limits','Размеры и опции']
+    ],
     copy_templates: Object.entries({ ...COPY_TEMPLATE_MODULES, ...COPY_TEMPLATE_DOC_MODULES }).map(([id,m]) => [id,m.label])
   };
   state.configUiSection = 'paper';
@@ -2299,6 +2303,8 @@
     } else if (scope === 'wideformat') {
       const renderers = {suppliers:renderWideSuppliers,plenka:()=>renderWideMaterialModule('plenka'),banner:()=>renderWideMaterialModule('banner'),other:()=>renderWideMaterialModule('other'),stickers:()=>renderWideMaterialModule('stickers'),operations:renderWideOperations,technology:renderWideTechnology,deadlines:renderWideDeadlines};
       html = (renderers[state.configUiSection] || renderWideSuppliers)();
+    } else if (scope === 'laser') {
+      html = renderLaserConfig();
     } else if (scope === 'copy_templates') {
       html = renderCopyTemplateConfig();
     } else {
@@ -2336,6 +2342,7 @@
     bindNumberChipsEditors();
     bindFormatPiecesHints();
     bindCopyTemplateConfigActions();
+    bindLaserConfigActions();
   }
 
   async function loadConfigDocument(forceScope = false) {
@@ -2378,7 +2385,7 @@
 
   function invalidatePriceCache() {
     accepted.clear();
-    for (const key of ['sheet','notepad','brochure','calendar','film','banner','other','sticker']) {
+    for (const key of ['sheet','notepad','brochure','calendar','film','banner','other','sticker','laser']) {
       state[key+'Meta'] = null;
       if (key !== 'sheet') state[key+'AutoRequestId'] = (state[key+'AutoRequestId'] || 0) + 1;
     }
@@ -2496,6 +2503,129 @@
       const typeLabel = { changed:'Изменено', added:'Добавлено', removed:'Удалено' };
       root.innerHTML = `<p class="config-diff-summary">Всего различий: ${diff.count}. Изменено ${counts.changed || 0}, добавлено ${counts.added || 0}, удалено ${counts.removed || 0}.</p>${diff.count ? `<div class="config-diff-list">${diff.changes.slice(0,300).map(ch => `<div class="config-diff-item is-${escapeHtml(ch.type)}"><div class="config-diff-scope">${escapeHtml(typeLabel[ch.type] || ch.type)} в разделе «${escapeHtml(configScopeLabel(ch.scope))}»</div><div class="config-diff-path">${escapeHtml(ch.path)}</div><div class="config-diff-values"><div class="config-diff-value before"><span>Было</span>${formatConfigDiffValue(ch.before)}</div><div class="config-diff-value after"><span>Стало</span>${formatConfigDiffValue(ch.after)}</div></div></div>`).join('')}</div>` : '<div class="admin-empty">Черновик совпадает с опубликованной конфигурацией.</div>'}`;
     } catch (e) { root.innerHTML = `<div class="alert alert-error">${escapeHtml(e.message)}</div>`; }
+  }
+
+  // Конфигуратор лазерной гравировки (scope «laser»): все параметры, по которым
+  // считает LaserCalculator, — ставки и время, режимы, уровни заполнения, материалы,
+  // ограничения размеров. Хранит те же ключи, что и технический JSON.
+  const LASER_CALC = key => ['calculation', key];
+  const laserId = prefix => prefix + '_' + Array.from(crypto.getRandomValues(new Uint32Array(1)), n=>n.toString(16).padStart(8,'0')).join('');
+
+  function laserButton(action, label, path = [], danger = false) {
+    if (!state.configEditorEditable) return '';
+    return `<button type="button" class="btn secondary small${danger ? ' wide-danger' : ''}" data-laser-action="${action}" data-laser-path="${configEncodePath(path)}">${escapeHtml(label)}</button>`;
+  }
+
+  // Единицы — в заголовках столбцов: в узких ячейках таблицы подпись налезает на число.
+  function laserTable(headers, rows) {
+    return `<div class="laser-config-table">${settingsTable(headers, rows)}</div>`;
+  }
+
+  function laserGrid(fields) {
+    return `<div class="config-clean-grid">${fields.join('')}</div>`;
+  }
+
+  function renderLaserRates() {
+    const num = (label, key, unit, help = '') => cleanField(label, LASER_CALC(key), {kind:'number', unit, help});
+    return cleanCard('Цена изделия', laserGrid([
+      num('Ставка времени', 'hourly_rate', '₽/час', 'Труд + станок + прибыль. Умножается на полное время изделия.'),
+      num('База на изделие', 'base_fee', '₽', 'Приладка, добавляется к каждому изделию.'),
+      num('Минимальная стоимость заказа', 'min_order', '₽'),
+      num('Шаг округления цены', 'selling_round_step', '₽', 'Цена заказа округляется вверх до шага.'),
+    ]), 'цена/шт = материал + база + полное время (ч) × ставка; заказ = макс(минимум, цена/шт × тираж).')
+    + cleanCard('Время', laserGrid([
+      num('Руки на изделие', 'handling_minutes', 'мин', 'Укладка, снятие, очистка — в полное время, не в машинное.'),
+      num('Накладное машинное время', 'job_overhead_minutes', 'мин', 'Фокусировка, позиционирование на каждое изделие.'),
+      num('Скорость реза контура', 'cut_speed_cm_min', 'см/мин', 'Для опции рамки: периметр / скорость.'),
+    ]), 'Машинное время = площадь гравировки / производительность режима + накладное + рез.')
+    + cleanCard('Материал и себестоимость', laserGrid([
+      num('Отход материала', 'waste_percent', '%', 'Материал на изделие делится на (1 − отход).'),
+      num('Станко-час для себестоимости', 'machine_hour_cost', '₽/час', 'Себестоимость = материал + машинное время × станко-час.'),
+      cleanField('Ставка налога', ['TAX_RATE'], {kind:'number', ratio:true, unit:'%', help:'Вычитается из выручки при расчёте прибыли, к цене клиента не прибавляется.'}),
+    ]))
+    + cleanCard('Калибровка', laserGrid([
+      cleanField('Откалибровано по замерам станка', LASER_CALC('calibrated'), {kind:'bool'}),
+    ]), 'Отметка для себя: производительность режимов и скорость реза уточнены замерами.');
+  }
+
+  function renderLaserRegimes() {
+    const rows = (state.configEditorData.regimes || []).map((r, i) => {
+      const p = ['regimes', i];
+      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'rate_cm2_min'], {kind:'number'}), `<code>${escapeHtml(r.id || '')}</code>`, laserButton('delete-row','Удалить',p,true)];
+    });
+    return cleanCard('Режимы качества', laserTable(['Название','Производительность, см²/мин','Код',''], rows),
+      'Производительность — сколько см² гравируемой зоны станок проходит за минуту. Чем точнее режим (выше DPI), тем она ниже.',
+      laserButton('add-regime','Добавить режим',['regimes']));
+  }
+
+  function renderLaserFill() {
+    const rows = (state.configEditorData.fill_levels || []).map((f, i) => {
+      const p = ['fill_levels', i];
+      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'coverage'], {kind:'number', ratio:true}), `<code>${escapeHtml(f.id || '')}</code>`, laserButton('delete-row','Удалить',p,true)];
+    });
+    return cleanCard('Уровни заполнения', laserTable(['Название','Доля площади, %','Код',''], rows),
+      'Какая доля изделия занята гравируемой зоной. Площадь гравировки = площадь изделия × доля.',
+      laserButton('add-fill','Добавить уровень',['fill_levels']));
+  }
+
+  function renderLaserMaterials() {
+    const rows = (state.configEditorData.materials || []).map((m, i) => {
+      const p = ['materials', i];
+      const area = Number(m.sheet_width_mm) / 10 * Number(m.sheet_height_mm) / 10;
+      const perCm2 = area > 0 ? Number(m.sheet_price) / area : 0;
+      return [
+        cleanConfigInput([...p,'label']),
+        cleanConfigInput([...p,'group']),
+        cleanConfigInput([...p,'sheet_width_mm'], {kind:'number'}),
+        cleanConfigInput([...p,'sheet_height_mm'], {kind:'number'}),
+        cleanConfigInput([...p,'sheet_price'], {kind:'number'}),
+        `<span class="hint">${perCm2 ? formatMoney(perCm2) : '—'}</span>`,
+        laserButton('delete-row','Удалить',p,true),
+      ];
+    });
+    return cleanCard('Материалы', laserTable(['Название','Группа','Ширина листа, мм','Высота листа, мм','Цена листа, ₽','₽/см²',''], rows),
+      'Цена материала на изделие = площадь × (цена листа / площадь листа) / (1 − отход). «За см²» пересчитывается после сохранения.',
+      laserButton('add-material','Добавить материал',['materials']));
+  }
+
+  function renderLaserLimits() {
+    const num = (label, key, unit) => cleanField(label, LASER_CALC(key), {kind:'number', unit});
+    return cleanCard('Размеры и тираж', laserGrid([
+      num('Минимальная ширина', 'min_width_mm', 'мм'),
+      num('Максимальная ширина', 'max_width_mm', 'мм'),
+      num('Минимальная высота', 'min_height_mm', 'мм'),
+      num('Максимальная высота', 'max_height_mm', 'мм'),
+      num('Максимальный тираж', 'max_quantity', 'шт.'),
+    ]), 'Границы ввода в калькуляторе.')
+    + cleanCard('Постобработка', laserGrid([
+      cleanField('Подпись опции рамки', ['frame','label'], {kind:'string'}),
+    ]));
+  }
+
+  function renderLaserConfig() {
+    const renderers = { rates:renderLaserRates, regimes:renderLaserRegimes, fill:renderLaserFill, materials:renderLaserMaterials, limits:renderLaserLimits };
+    return (renderers[state.configUiSection] || renderLaserRates)();
+  }
+
+  function bindLaserConfigActions() {
+    if (state.configEditorScope !== 'laser') return;
+    const root = $('#configStructuredEditor');
+    for (const btn of $$('[data-laser-action]', root)) btn.addEventListener('click', () => {
+      if (!state.configEditorEditable) return;
+      const action = btn.dataset.laserAction, path = configDecodePath(btn.dataset.laserPath);
+      const list = () => { if (!Array.isArray(configGet(path))) configSet(path, []); return configGet(path); };
+      if (action === 'add-regime') list().push({ id:laserId('regime'), label:'Новый режим', rate_cm2_min:5 });
+      else if (action === 'add-fill') list().push({ id:laserId('fill'), label:'Новый уровень', coverage:0.5 });
+      else if (action === 'add-material') list().push({ id:laserId('material'), label:'Новый материал', group:'Пластик', sheet_width_mm:1200, sheet_height_mm:600, sheet_price:0 });
+      else if (action === 'delete-row') {
+        const parent = configGet(path.slice(0, -1));
+        if (Array.isArray(parent) && parent.length <= 1) { flash('Должна остаться хотя бы одна позиция — иначе калькулятор не сможет считать.', 'error'); return; }
+        if (!confirm(`Удалить «${configGet([...path,'label']) || 'позицию'}»? Изменения вступят в силу после сохранения.`)) return;
+        configDelete(path);
+      } else return;
+      renderStructuredConfig();
+      configMarkDirty();
+    });
   }
 
   async function loadBackups() {
@@ -2707,6 +2837,7 @@
   function renderGitHubUpdates(data) {
     const status = $('#githubUpdateStatus'), info = $('#githubReleaseInfo');
     const badge = $('#updateAvailableBadge');
+    renderTopbarUpdateNotice(data);
     if (!status || !info) return;
     badge.hidden = !data.available;
     $('#disconnectGitHubBtn').hidden = !data.configured;
@@ -2728,6 +2859,19 @@
     const latest = info.querySelector('.github-latest-changelog .release-notes');
     if (latest) latest.innerHTML = renderReleaseNotes(data.latest_notes);
     $('#installGitHubUpdateBtn')?.addEventListener('click', () => installGitHubUpdate(release.version));
+  }
+
+  // Плашка в шапке: администратор видит новую версию с любой страницы, клик ведёт в «Обновление».
+  function renderTopbarUpdateNotice(data) {
+    const notice = $('#topbarUpdateNotice');
+    if (!notice) return;
+    const show = !!(state.admin && data?.configured && data?.available);
+    notice.hidden = !show;
+    if (!show) return;
+    const version = data.latest_version || data.release?.version || '';
+    $('#topbarUpdateText').textContent = version ? `Доступна новая версия ${version}` : 'Доступна новая версия';
+    $('#topbarUpdateShort').textContent = version ? `v${version}` : 'Обновление';
+    notice.setAttribute('aria-label', `${$('#topbarUpdateText').textContent}. Открыть раздел «Обновление»`);
   }
 
   function renderReleaseNotes(text) {
@@ -2792,6 +2936,7 @@
         $('#githubUpdateStatus').textContent = e.message;
         $('#githubReleaseInfo').hidden = true;
         $('#updateAvailableBadge').hidden = true;
+        renderTopbarUpdateNotice(null);
         if (!quiet) flash(e.message, 'error');
       }
     } finally {
@@ -2823,6 +2968,9 @@
 
   function bindGitHubUpdates() {
     $('#checkGitHubUpdatesBtn')?.addEventListener('click', () => checkGitHubUpdates(true));
+    $('#topbarUpdateNotice')?.addEventListener('click', () => showView('updates'));
+    // Открытая надолго вкладка тоже узнаёт о выпуске: тихая проверка раз в 30 минут.
+    window.setInterval(() => { if (state.admin && !document.hidden) checkGitHubUpdates(false, true); }, 1800000);
     $('#githubTokenForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       const input = $('#githubToken'), button = e.currentTarget.querySelector('[type=submit]');
@@ -5947,9 +6095,14 @@
     $$('[data-config-scope]').forEach(btn => btn.addEventListener('click', async () => {
       const scope = btn.dataset.configScope || 'digital';
       if (scope === state.configEditorScope) return;
+      const select = $('#configScope');
+      if (select?.options.length && ![...select.options].some(o => o.value === scope)) {
+        flash(`Раздела «${configScopeLabel(scope)}» нет в этой версии прайса. Установите обновление: миграция добавит его автоматически.`, 'error');
+        return;
+      }
       if (configDirty() && !confirm('Перейти в другой раздел и сбросить несохранённые изменения?')) return;
       $$('[data-config-scope]').forEach(x => x.classList.toggle('active', x === btn));
-      const select = $('#configScope'); if (select) select.value = scope;
+      if (select) select.value = scope;
       state.configUiSection = CONFIG_UI_SECTIONS[scope]?.[0]?.[0] || '';
       state.configEditorData=null; state.configEditorOriginal=null; $('#configSearch').value='';
       await loadConfigDocument();

@@ -3,6 +3,7 @@
   function renderGitHubUpdates(data) {
     const status = $('#githubUpdateStatus'), info = $('#githubReleaseInfo');
     const badge = $('#updateAvailableBadge');
+    renderTopbarUpdateNotice(data);
     if (!status || !info) return;
     badge.hidden = !data.available;
     $('#disconnectGitHubBtn').hidden = !data.configured;
@@ -24,6 +25,19 @@
     const latest = info.querySelector('.github-latest-changelog .release-notes');
     if (latest) latest.innerHTML = renderReleaseNotes(data.latest_notes);
     $('#installGitHubUpdateBtn')?.addEventListener('click', () => installGitHubUpdate(release.version));
+  }
+
+  // Плашка в шапке: администратор видит новую версию с любой страницы, клик ведёт в «Обновление».
+  function renderTopbarUpdateNotice(data) {
+    const notice = $('#topbarUpdateNotice');
+    if (!notice) return;
+    const show = !!(state.admin && data?.configured && data?.available);
+    notice.hidden = !show;
+    if (!show) return;
+    const version = data.latest_version || data.release?.version || '';
+    $('#topbarUpdateText').textContent = version ? `Доступна новая версия ${version}` : 'Доступна новая версия';
+    $('#topbarUpdateShort').textContent = version ? `v${version}` : 'Обновление';
+    notice.setAttribute('aria-label', `${$('#topbarUpdateText').textContent}. Открыть раздел «Обновление»`);
   }
 
   function renderReleaseNotes(text) {
@@ -88,6 +102,7 @@
         $('#githubUpdateStatus').textContent = e.message;
         $('#githubReleaseInfo').hidden = true;
         $('#updateAvailableBadge').hidden = true;
+        renderTopbarUpdateNotice(null);
         if (!quiet) flash(e.message, 'error');
       }
     } finally {
@@ -119,6 +134,9 @@
 
   function bindGitHubUpdates() {
     $('#checkGitHubUpdatesBtn')?.addEventListener('click', () => checkGitHubUpdates(true));
+    $('#topbarUpdateNotice')?.addEventListener('click', () => showView('updates'));
+    // Открытая надолго вкладка тоже узнаёт о выпуске: тихая проверка раз в 30 минут.
+    window.setInterval(() => { if (state.admin && !document.hidden) checkGitHubUpdates(false, true); }, 1800000);
     $('#githubTokenForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       const input = $('#githubToken'), button = e.currentTarget.querySelector('[type=submit]');

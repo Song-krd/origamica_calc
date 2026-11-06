@@ -548,6 +548,9 @@
       ['suppliers','Поставщики'], ['plenka','Плёнка'], ['banner','Баннеры'], ['other','Прочее'],
       ['stickers','Стикеры'], ['operations','Постобработка'], ['technology','Наценки и технология'], ['deadlines','Сроки изготовления']
     ],
+    laser: [
+      ['rates','Ставки и время'], ['regimes','Режимы качества'], ['fill','Уровни заполнения'], ['materials','Материалы'], ['limits','Размеры и опции']
+    ],
     copy_templates: Object.entries({ ...COPY_TEMPLATE_MODULES, ...COPY_TEMPLATE_DOC_MODULES }).map(([id,m]) => [id,m.label])
   };
   state.configUiSection = 'paper';

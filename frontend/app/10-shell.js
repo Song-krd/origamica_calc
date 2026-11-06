@@ -17,6 +17,7 @@
       state.githubUpdates = null;
       state.githubCheckedAt = 0;
       $('#updateAvailableBadge')?.setAttribute('hidden', '');
+      $('#topbarUpdateNotice')?.setAttribute('hidden', '');
       $('#githubReleaseInfo')?.replaceChildren();
     }
     clearSheetAccess();
