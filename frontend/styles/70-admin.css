@@ -685,3 +685,36 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 .github-changelog .release-notes :is(p,ul,ol) { margin:0 0 var(--sp-2); }
 .github-changelog .release-notes :is(ul,ol) { padding-left:20px; }
 .github-changelog .release-notes code { padding:1px 4px; border-radius:4px; background:var(--a-surface); font-size:.92em; }
+
+/* Лазерная гравировка: строки с перестановкой, копией и удалением; размер листа в одной ячейке. */
+.admin-view .laser-config-table .config-table :is(th,td):last-child { width:1%; white-space:nowrap; }
+.admin-view :is(.laser-config-table,.laser-mat-row) .config-row-actions { gap:0; }
+.admin-view .laser-row-btn { width:28px; height:28px; }
+.admin-view .laser-row-btn:disabled { opacity:.35; cursor:default; background:transparent; color:var(--a-faint); }
+.admin-view .laser-derived { color:var(--a-muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* Материалы: строка — гибкий блок с подписями, поля переносятся на узкой ширине. */
+.admin-view .laser-mat-list { display:flex; flex-direction:column; }
+.admin-view .laser-mat-row { display:flex; flex-wrap:wrap; align-items:flex-start; gap:10px 8px; padding:12px 0; border-bottom:1px solid var(--a-line); }
+.admin-view .laser-mat-row:first-child { padding-top:0; }
+.admin-view .laser-mat-row:last-child { border-bottom:0; padding-bottom:0; }
+.admin-view .laser-mat-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.admin-view .laser-mat-label { font-size:12px; line-height:16px; color:var(--a-muted); white-space:nowrap; }
+.admin-view .laser-mat-field.is-name { flex:2 1 170px; }
+.admin-view .laser-mat-field.is-group { flex:1 1 100px; max-width:200px; }
+.admin-view .laser-mat-field.is-price { flex:0 0 96px; }
+.admin-view .laser-mat-field.is-actions { flex:0 0 auto; margin-left:auto; padding-top:26px; }
+.admin-view .laser-mat-field :is(input,.config-number-wrap) { width:100%; }
+.admin-view .laser-sheet-size { display:flex; align-items:center; gap:4px; height:40px; color:var(--a-faint); }
+.admin-view .laser-sheet-size .config-number-wrap { width:66px; }
+.admin-view .laser-derived-line { display:flex; white-space:nowrap; gap:0 6px; font-size:12px; line-height:16px; }
+.admin-view .laser-derived-line .laser-derived:empty { display:none; }
+.admin-view .laser-derived-line .laser-derived + .laser-derived:not(:empty)::before { content:'·'; margin-right:6px; color:var(--a-faint); }
+.admin-view .laser-mat-row .btn.wide-danger {
+  display:inline-flex; width:28px; height:28px; padding:0; border:0; border-radius:var(--a-r); font-size:0; cursor:pointer;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='1.6'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E") center/16px no-repeat;
+}
+.admin-view .laser-mat-row .btn.wide-danger:hover {
+  background-color:var(--a-danger-soft); background-repeat:no-repeat; background-position:center; background-size:16px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b42318' stroke-width='1.6'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E");
+}
