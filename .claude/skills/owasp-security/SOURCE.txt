@@ -1,0 +1,4 @@
+Источник: https://github.com/agamm/claude-code-owasp
+Коммит: 1ae29cb22518560e3625d77f2ae64f61647d9201
+Лицензия: MIT (см. LICENSE)
+Файлы скопированы без изменений.
