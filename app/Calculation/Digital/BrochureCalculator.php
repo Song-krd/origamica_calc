@@ -9,6 +9,7 @@ use CalcV2\Calculation\MarkupPolicy;
 require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
+require_once __DIR__ . '/PrintTiers.php';
 
 final class BrochureCalculator
 {
@@ -615,14 +616,13 @@ final class BrochureCalculator
         $baseType = null;
         $coefficient = null;
         if ($prices) {
-            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+            $price = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
             $description = "Диапазон {$rangeKey} по общим {$rangeSheets} листам";
         } else {
             $coefficient = (float)($this->config['PRINT_COEFFICIENTS'][$type] ?? 1);
             $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
             $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
-            $basePrice = (float)($basePrices[$rangeKey] ?? $basePrices['0-10'] ?? 0);
-            $price = $basePrice * $coefficient;
+            $price = PrintTiers::effectivePrice(array_map(static fn($v): float => (float)$v * $coefficient, $basePrices), $rangeKey, $rangeSheets);
             $description = "Коэффициент {$coefficient} от {$baseType}; диапазон {$rangeKey} по общим {$rangeSheets} листам";
         }
         return [

@@ -9,6 +9,7 @@ use CalcV2\Calculation\MarkupPolicy;
 require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
+require_once __DIR__ . '/PrintTiers.php';
 
 final class NotepadCalculator
 {
@@ -554,7 +555,7 @@ final class NotepadCalculator
         $prices = (array)($this->config['PRINT_PRICES'][$type] ?? []);
         if ($prices) {
             $rangeKey = $this->legacyPriceRangeKey($totalSheets);
-            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+            $price = PrintTiers::effectivePrice($prices, $rangeKey, $totalSheets, true);
             return [
                 'range_key' => $rangeKey,
                 'range_sheets' => $totalSheets,

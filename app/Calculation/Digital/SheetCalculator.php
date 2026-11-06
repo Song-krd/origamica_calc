@@ -12,6 +12,8 @@ require_once __DIR__ . '/SheetOptions.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
 
+require_once __DIR__ . '/PrintTiers.php';
+
 final class SheetCalculator
 {
     /** @var array<string,mixed> */
@@ -520,14 +522,13 @@ final class SheetCalculator
         }
         $rangeKey = $this->priceRangeKey($rangeSheets);
         $prices = (array)($this->config['PRINT_PRICES'][$type] ?? []);
-        if ($prices) {
-            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
-        } else {
+        if (!$prices) {
             $coeff = (float)($this->config['PRINT_COEFFICIENTS'][$type] ?? 1);
             $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
             $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
-            $price = (float)($basePrices[$rangeKey] ?? $basePrices['0-10'] ?? 0) * $coeff;
+            $prices = array_map(static fn($v): float => (float)$v * $coeff, $basePrices);
         }
+        $price = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
         return [
             'range_key' => $rangeKey,
             'range_sheets' => $rangeSheets,

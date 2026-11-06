@@ -9,6 +9,7 @@ use CalcV2\Calculation\MarkupPolicy;
 require_once __DIR__ . '/../MarkupPolicy.php';
 
 require_once __DIR__ . '/ProductionTimes.php';
+require_once __DIR__ . '/PrintTiers.php';
 
 final class CalendarCalculator
 {
@@ -651,11 +652,11 @@ final class CalendarCalculator
     {
         if ($type==='0+0'||$sheets<=0) return ['range_key'=>'0+0','price_per_sheet'=>0.0,'total_cost'=>0.0];
         $range=$this->priceRangeKey($sheets); $direct=(array)($this->config['PRINT_PRICES'][$type]??[]);
-        if ($direct) $price=(float)($direct[$range]??$direct['0-10']??0);
-        else {
+        if (!$direct) {
             $coeff=(float)($this->config['PRINT_COEFFICIENTS'][$type]??1); $baseType=str_ends_with($type,'+1')?'4+4':'4+0';
-            $base=(array)($this->config['PRINT_PRICES'][$baseType]??$this->config['PRINT_PRICES']['4+0']??[]); $price=(float)($base[$range]??$base['0-10']??0)*$coeff;
+            $base=(array)($this->config['PRINT_PRICES'][$baseType]??$this->config['PRINT_PRICES']['4+0']??[]); $direct=array_map(static fn($v):float=>(float)$v*$coeff,$base);
         }
+        $price=PrintTiers::effectivePrice($direct,$range,$sheets);
         return ['range_key'=>$range,'price_per_sheet'=>$price,'total_cost'=>$price*$sheets];
     }
 
