@@ -542,13 +542,7 @@ final class SheetCalculator
     }
 
     private function priceRangeKey(int $sheets): string
-    {
-        if ($sheets < 10) return '0-10';
-        if ($sheets < 50) return '10-50';
-        if ($sheets < 100) return '50-100';
-        if ($sheets < 200) return '100-200';
-        return '>200';
-    }
+    { return PrintTiers::rangeKey($sheets); }
 
     /** @return array<string,mixed> */
     private function serviceCost(string $name, int $count, int $quantity, int $sheets): array

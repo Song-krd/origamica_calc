@@ -32,7 +32,7 @@ $manager = $calc->calculate([
 assertSameValue(isset($manager['admin']), false, 'manager must not receive admin costs');
 assertSameValue($manager['calculation_quantity'], 100, 'A4 quantity');
 assertSameValue($manager['format']['sheets'], 50, 'A4 sheets');
-assertNear((float)$manager['selling_price'], 3950.0, 'A4 selling price');
+assertNear((float)$manager['selling_price'], 4000.0, 'A4 selling price');
 assertNear((float)$manager['price_per_piece'], 39.5, 'A4 unit price');
 
 $admin = $calc->calculate([

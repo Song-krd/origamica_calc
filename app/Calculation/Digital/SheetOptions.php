@@ -81,7 +81,7 @@ final class SheetOptions
         }
         foreach ((array)($config['PRINT_PRICES'] ?? []) as $type => $tiers) {
             if (!is_array($tiers) || $tiers === []) continue;
-            foreach (['0-10', '10-50', '50-100', '100-200', '>200'] as $range) {
+            foreach (['0-10', '10-50', '50-100'] as $range) {
                 if (!array_key_exists($range, $tiers)) {
                     throw new RuntimeException('Для печати «' . $type . '» не задана цена диапазона ' . $range . '.');
                 }

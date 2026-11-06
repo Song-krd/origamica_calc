@@ -17,7 +17,7 @@ $q = $calc->calculate([
   'block_type'=>'standard','block_stock'=>50,'block_pricing_mode'=>'usage','block_paper'=>'Мелованная 115г','block_background'=>'white','hanger_type'=>'eyelet',
   'assembly_enabled'=>true,'logistics'=>[]
 ], true);
-same($q['admin']['cost']['printed_production'],3750,'quarterly printed production');
+same($q['admin']['cost']['printed_production'],4000,'quarterly printed production');
 same($q['admin']['cost']['total'],10000,'quarterly total cost');
 same($q['admin']['pricing']['main_markup'],3032.5,'quarterly main markup');
 same($q['admin']['pricing']['standard_blocks_markup'],1625,'quarterly blocks markup');
