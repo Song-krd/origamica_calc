@@ -10,7 +10,11 @@ use RuntimeException;
  *
  * Цена строится не как наценка на закупку, а по времени работы у станка:
  *   время(мин) = площадь × заполнение / производительность(режим)
- *              + накладное на задание + (рамка? периметр/скорость реза) + руки
+ *              + накладное на задание + периметр / скорость реза + руки
+ * Изделие вырезается всегда, поэтому рез контура входит в каждый расчёт.
+ * Рамка — гравировка полосы по периметру вместе с текстом одним растром: головка
+ * на каждой строке проходит всю ширину изделия, поэтому с рамкой гравируемая зона
+ * равна всей площади изделия, независимо от уровня заполнения.
  *   цена/шт    = материал + база + время(ч) × ставка ₽/час,  не ниже минималки заказа
  * Себестоимость из кармана = материал + машинное время × станко-час; налог
  * вычитается из выручки. Данные себестоимости и ставок доступны только администратору.
@@ -83,7 +87,7 @@ final class LaserCalculator
             'materials' => $materials,
             'fill_levels' => $fill,
             'regimes' => $regimes,
-            'frame_label' => (string)(($this->config['frame']['label'] ?? null) ?? 'Рамка / контур по периметру'),
+            'frame_label' => (string)(($this->config['frame']['label'] ?? null) ?? 'Рамка по периметру (гравировка)'),
             'defaults' => [
                 'width_mm' => (float)($calc['default_width_mm'] ?? 70),
                 'height_mm' => (float)($calc['default_height_mm'] ?? 30),
@@ -118,14 +122,16 @@ final class LaserCalculator
         $wasteFactor = max(0.0, min(0.95, (float)($calc['waste_percent'] ?? 0) / 100));
         $materialPerPiece = $areaCm2 * $pricePerCm2 / (1 - $wasteFactor);
 
-        // Машинное время: заливка гравируемой зоны + накладное + рез контура.
+        // Машинное время: растр гравируемой зоны + накладное + рез контура (всегда).
+        // Рамка по периметру растрируется вместе с текстом, и растр идёт по всей площади.
         $rate = max(0.001, (float)($regime['rate_cm2_min'] ?? 0));
-        $coverage = max(0.0, min(1.0, (float)($fill['coverage'] ?? 0)));
+        $coverage = $n['frame'] ? 1.0 : max(0.0, min(1.0, (float)($fill['coverage'] ?? 0)));
         $engraveArea = $areaCm2 * $coverage;
+        $engraveMinutes = $engraveArea / $rate;
         $overhead = max(0.0, (float)($calc['job_overhead_minutes'] ?? 0));
         $cutSpeed = max(0.001, (float)($calc['cut_speed_cm_min'] ?? 0));
-        $cutMinutes = $n['frame'] ? $perimeterCm / $cutSpeed : 0.0;
-        $machineMinutes = $engraveArea / $rate + $overhead + $cutMinutes;
+        $cutMinutes = $perimeterCm / $cutSpeed;
+        $machineMinutes = $engraveMinutes + $overhead + $cutMinutes;
         $handling = max(0.0, (float)($calc['handling_minutes'] ?? 0));
         $fullMinutes = $machineMinutes + $handling;
 
@@ -173,6 +179,9 @@ final class LaserCalculator
                     'area_cm2' => $this->round2($areaCm2),
                     'engrave_area_cm2' => $this->round2($engraveArea),
                     'perimeter_cm' => $this->round2($perimeterCm),
+                    'engrave_minutes' => $this->round2($engraveMinutes),
+                    'overhead_minutes' => $this->round2($overhead),
+                    'cut_minutes' => $this->round2($cutMinutes),
                     'machine_minutes' => $this->round2($machineMinutes),
                     'full_minutes' => $this->round2($fullMinutes),
                 ],

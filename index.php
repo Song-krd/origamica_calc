@@ -973,9 +973,9 @@ HTML;
                                 </div>
                             </section>
                             <section class="form-panel">
-                                <h2 class="form-section-title">Постобработка</h2>
+                                <h2 class="form-section-title">Оформление</h2>
                                 <div class="option-list compact">
-                                    <label class="check-label option-row simple"><input id="laserFrame" type="checkbox"><span id="laserFrameLabel">Рамка / контур по периметру</span></label>
+                                    <label class="check-label option-row simple"><input id="laserFrame" type="checkbox"><span id="laserFrameLabel">Рамка по периметру (гравировка)</span></label>
                                 </div>
                             </section>
                         </form>

@@ -21,8 +21,8 @@ $badge = $laser->calculate([
     'width_mm' => 70, 'height_mm' => 30, 'quantity' => 1, 'frame' => false,
 ], true);
 laserAssertNear((float)$badge['selling_price'], 500.0, 'Бейдж: цена');
-laserAssertNear((float)$badge['admin']['dimensions']['machine_minutes'], 6.2, 'Бейдж: машинное время');
-laserAssertNear((float)$badge['admin']['dimensions']['full_minutes'], 10.2, 'Бейдж: полное время');
+laserAssertNear((float)$badge['admin']['dimensions']['machine_minutes'], 6.27, 'Бейдж: машинное время (с резом контура)');
+laserAssertNear((float)$badge['admin']['dimensions']['full_minutes'], 10.27, 'Бейдж: полное время');
 laserAssertNear((float)$badge['admin']['per_piece']['material'], 6.35, 'Бейдж: материал');
 laserAssert((float)$badge['admin']['pricing']['labour_profit'] > 0, 'Бейдж: прибыль неположительна');
 
@@ -31,7 +31,8 @@ $a4 = $laser->calculate([
     'material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium',
     'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => false,
 ], true);
-laserAssertNear((float)$a4['selling_price'], 1800.0, 'А4: цена');
+// Рез контура (≈0,34 мин) входит всегда — цена переходит на следующий шаг 50 ₽.
+laserAssertNear((float)$a4['selling_price'], 1850.0, 'А4: цена');
 laserAssert((float)$a4['admin']['dimensions']['machine_minutes'] > 45 && (float)$a4['admin']['dimensions']['machine_minutes'] < 55, 'А4: машинное время вне ожидаемого диапазона');
 
 // Минимальный заказ: мелкая лёгкая гравировка не опускается ниже минималки.
@@ -42,7 +43,15 @@ $tiny = $laser->calculate([
 laserAssertNear((float)$tiny['selling_price'], 400.0, 'Минимум заказа: цена');
 laserAssert((bool)$tiny['admin']['pricing']['min_order_applied'] === true, 'Минимум заказа: флаг не выставлен');
 
-// Рамка добавляет рез по периметру → машинное время растёт.
+// Рез контура входит в каждый расчёт, даже без рамки: периметр / скорость реза.
+laserAssertNear((float)$a4['admin']['dimensions']['cut_minutes'], 101.4 / (float)$config['calculation']['cut_speed_cm_min'], 'А4: рез контура без рамки');
+laserAssertNear(
+    (float)$a4['admin']['dimensions']['machine_minutes'],
+    (float)$a4['admin']['dimensions']['engrave_minutes'] + (float)$a4['admin']['dimensions']['overhead_minutes'] + (float)$a4['admin']['dimensions']['cut_minutes'],
+    'А4: машинное время = гравировка + накладное + рез'
+);
+
+// Рамка гравируется вместе с текстом одним растром → гравируемая зона = вся площадь.
 $noFrame = $laser->calculate([
     'material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium',
     'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => false,
@@ -55,6 +64,13 @@ laserAssert(
     (float)$frame['admin']['dimensions']['machine_minutes'] > (float)$noFrame['admin']['dimensions']['machine_minutes'],
     'Рамка не увеличила машинное время'
 );
+laserAssertNear((float)$frame['admin']['dimensions']['engrave_area_cm2'], (float)$frame['admin']['dimensions']['area_cm2'], 'Рамка: гравируемая зона = площадь изделия');
+laserAssertNear((float)$frame['admin']['dimensions']['cut_minutes'], (float)$noFrame['admin']['dimensions']['cut_minutes'], 'Рамка не меняет рез контура');
+$badgeFrame = $laser->calculate([
+    'material_id' => 'plastic_silver', 'regime_id' => 'fine', 'fill_id' => 'light',
+    'width_mm' => 70, 'height_mm' => 30, 'quantity' => 1, 'frame' => true,
+], true);
+laserAssertNear((float)$badgeFrame['admin']['dimensions']['engrave_minutes'], 21.0 / 3.0, 'Бейдж с рамкой: растр всей площади');
 
 // Тираж: цена за штуку стабильна, итог = штука × тираж (округление сверху).
 $run = $laser->calculate([

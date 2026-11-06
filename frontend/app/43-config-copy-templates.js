@@ -9,7 +9,7 @@
       banner:{material:'Баннер 440 г',quality:'Широкоформатная',size:'3000×2000 мм',postprocessing:'Люверсы, проклейка'},
       other:{material:'Постерная бумага',quality:'Интерьерная',size:'1000×700 мм',postprocessing:'Резка в размер'},
       stickers:{material:'Белая плёнка',quality:'Интерьерная',sticker_size:'50×50 мм',area:'1 м²',requested_quantity:'Нужно: 250 шт.',layout_count:'280 шт. (14 × 20)',extras:'без дополнительных условий'},
-      laser:{material:'Двухслойный пластик (серебро)',size:'70×30 мм',fill:'Средняя (текст на часть поля)',regime:'Стандарт',frame:'С рамкой / контуром'},
+      laser:{material:'Двухслойный пластик (серебро)',size:'70×30 мм',fill:'Средняя (текст на часть поля)',regime:'Стандарт',frame:'С рамкой по периметру'},
     };
     return {...common,...(extra[moduleId]||{}),supplier:'Типография / поставщик',cost_details:'Бумага – 100,00 ₽\nПечать – 300,00 ₽\nПостобработка – 650,00 ₽',cost_total:'1 050,00 ₽',selling_total:'1 900,00 ₽'};
   }

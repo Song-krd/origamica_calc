@@ -58,7 +58,7 @@
     banner: { label:'Баннеры', vars:{ title:'Название',material:'Материал',quality:'Качество',size:'Размер',quantity:'Тираж',postprocessing:'Постобработка',lead_time:'Срок',total:'Стоимость',unit_price:'Цена за шт.' } },
     other: { label:'Прочее', vars:{ title:'Название',material:'Материал',quality:'Качество',size:'Размер',quantity:'Тираж',postprocessing:'Постобработка',lead_time:'Срок',total:'Стоимость',unit_price:'Цена за шт.' } },
     stickers: { label:'Стикеры', vars:{ title:'Название',material:'Материал',quality:'Качество',sticker_size:'Размер стикера',area:'Площадь',requested_quantity:'Запрошенное количество',layout_count:'По раскладке',extras:'Дополнительно',lead_time:'Срок',total:'Стоимость',unit_price:'Цена за стикер' } },
-    laser: { label:'Лазерная гравировка', vars:{ title:'Название',material:'Материал',size:'Размер',fill:'Заполнение',regime:'Режим качества',quantity:'Тираж',frame:'Рамка / контур',total:'Стоимость',unit_price:'Цена за шт.' } },
+    laser: { label:'Лазерная гравировка', vars:{ title:'Название',material:'Материал',size:'Размер',fill:'Заполнение',regime:'Режим качества',quantity:'Тираж',frame:'Рамка',total:'Стоимость',unit_price:'Цена за шт.' } },
   };
   // Number in the calculation history; filled in when the client text is copied.
   for (const mod of Object.values(COPY_TEMPLATE_MODULES)) mod.vars.calc_number = 'Номер расчёта';
@@ -2170,7 +2170,7 @@
       banner:{material:'Баннер 440 г',quality:'Широкоформатная',size:'3000×2000 мм',postprocessing:'Люверсы, проклейка'},
       other:{material:'Постерная бумага',quality:'Интерьерная',size:'1000×700 мм',postprocessing:'Резка в размер'},
       stickers:{material:'Белая плёнка',quality:'Интерьерная',sticker_size:'50×50 мм',area:'1 м²',requested_quantity:'Нужно: 250 шт.',layout_count:'280 шт. (14 × 20)',extras:'без дополнительных условий'},
-      laser:{material:'Двухслойный пластик (серебро)',size:'70×30 мм',fill:'Средняя (текст на часть поля)',regime:'Стандарт',frame:'С рамкой / контуром'},
+      laser:{material:'Двухслойный пластик (серебро)',size:'70×30 мм',fill:'Средняя (текст на часть поля)',regime:'Стандарт',frame:'С рамкой по периметру'},
     };
     return {...common,...(extra[moduleId]||{}),supplier:'Типография / поставщик',cost_details:'Бумага – 100,00 ₽\nПечать – 300,00 ₽\nПостобработка – 650,00 ₽',cost_total:'1 050,00 ₽',selling_total:'1 900,00 ₽'};
   }
@@ -2547,8 +2547,8 @@
     + cleanCard('Время', laserGrid([
       num('Руки на изделие', 'handling_minutes', 'мин', 'Укладка, снятие, очистка — в полное время, не в машинное.'),
       num('Накладное время', 'job_overhead_minutes', 'мин', 'Машинное: фокусировка и позиционирование на каждое изделие.'),
-      num('Скорость реза', 'cut_speed_cm_min', 'см/мин', 'Для опции рамки: периметр / скорость.'),
-    ]), 'Машинное время = площадь гравировки / производительность режима + накладное + рез.')
+      num('Скорость реза', 'cut_speed_cm_min', 'см/мин', 'Вырезка изделия по контуру, в каждом расчёте: периметр / скорость.'),
+    ]), 'Машинное время = площадь гравировки / производительность режима + накладное + периметр / скорость реза. С рамкой площадь гравировки — вся площадь изделия.')
     + cleanCard('Материал и себестоимость', laserGrid([
       num('Отход материала', 'waste_percent', '%', 'Материал на изделие делится на (1 − отход).'),
       num('Станко-час', 'machine_hour_cost', '₽/час', 'Для себестоимости: себестоимость = материал + машинное время × станко-час.'),
@@ -2671,8 +2671,8 @@
       num('Максимальная высота', 'max_height_mm', 'мм'),
       num('Максимальный тираж', 'max_quantity', 'шт.'),
     ]), 'Границы ввода в калькуляторе.')
-    + cleanCard('Постобработка', laserGrid([
-      cleanField('Подпись опции рамки', ['frame','label'], {kind:'string'}),
+    + cleanCard('Рамка', laserGrid([
+      cleanField('Подпись опции рамки', ['frame','label'], {kind:'string', help:'Рамка гравируется по периметру вместе с текстом: гравируемая зона — вся площадь изделия.'}),
     ]));
   }
 
@@ -5952,7 +5952,7 @@
       fill: s.fill || '',
       regime: s.regime || '',
       quantity: s.quantity ? `${formatInt(s.quantity)} шт.` : '',
-      frame: s.frame ? 'С рамкой / контуром' : '',
+      frame: s.frame ? 'С рамкой по периметру' : '',
       total: `${formatMoney(result.selling_price)} ₽`,
       unit_price: `${formatMoney(result.price_per_piece)} ₽`,
     };
@@ -5968,7 +5968,7 @@
         ['Размер', (s.width_mm && s.height_mm) ? `${formatInt(s.width_mm)} × ${formatInt(s.height_mm)} мм` : ''],
         ['Заполнение', s.fill],
         ['Режим', s.regime],
-        ['Рамка / контур', s.frame ? 'да' : 'нет'],
+        ['Рамка по периметру', s.frame ? 'да' : 'нет'],
         ['Тираж', s.quantity ? `${formatInt(s.quantity)} шт.` : ''],
       ],
       copy: laserCopyContext,
@@ -5987,7 +5987,8 @@
       if (diff > 0) salesRows.push(['Добор до минимума заказа', '', diff]);
     }
     salesRows.push(['Округление', '', pr.rounding], ['Налог', '', pr.tax]);
-    model.notes = [`Время: гравировка + накладное ${formatMoney(dim.machine_minutes)} мин, с руками ${formatMoney(dim.full_minutes)} мин.`];
+    const engraveNote = s.frame ? 'гравировка с рамкой (вся площадь)' : 'гравировка';
+    model.notes = [`Машинное время ${formatMoney(dim.machine_minutes)} мин: ${engraveNote} ${formatMoney(dim.engrave_minutes)} + накладное ${formatMoney(dim.overhead_minutes)} + рез контура ${formatMoney(dim.cut_minutes)}; с руками ${formatMoney(dim.full_minutes)} мин.`];
     model.admin = {
       kpis: [
         ['Себестоимость', cost.total, unitCostText(cost.total, qty)],

@@ -62,7 +62,7 @@
       fill: s.fill || '',
       regime: s.regime || '',
       quantity: s.quantity ? `${formatInt(s.quantity)} шт.` : '',
-      frame: s.frame ? 'С рамкой / контуром' : '',
+      frame: s.frame ? 'С рамкой по периметру' : '',
       total: `${formatMoney(result.selling_price)} ₽`,
       unit_price: `${formatMoney(result.price_per_piece)} ₽`,
     };
@@ -78,7 +78,7 @@
         ['Размер', (s.width_mm && s.height_mm) ? `${formatInt(s.width_mm)} × ${formatInt(s.height_mm)} мм` : ''],
         ['Заполнение', s.fill],
         ['Режим', s.regime],
-        ['Рамка / контур', s.frame ? 'да' : 'нет'],
+        ['Рамка по периметру', s.frame ? 'да' : 'нет'],
         ['Тираж', s.quantity ? `${formatInt(s.quantity)} шт.` : ''],
       ],
       copy: laserCopyContext,
@@ -97,7 +97,8 @@
       if (diff > 0) salesRows.push(['Добор до минимума заказа', '', diff]);
     }
     salesRows.push(['Округление', '', pr.rounding], ['Налог', '', pr.tax]);
-    model.notes = [`Время: гравировка + накладное ${formatMoney(dim.machine_minutes)} мин, с руками ${formatMoney(dim.full_minutes)} мин.`];
+    const engraveNote = s.frame ? 'гравировка с рамкой (вся площадь)' : 'гравировка';
+    model.notes = [`Машинное время ${formatMoney(dim.machine_minutes)} мин: ${engraveNote} ${formatMoney(dim.engrave_minutes)} + накладное ${formatMoney(dim.overhead_minutes)} + рез контура ${formatMoney(dim.cut_minutes)}; с руками ${formatMoney(dim.full_minutes)} мин.`];
     model.admin = {
       kpis: [
         ['Себестоимость', cost.total, unitCostText(cost.total, qty)],
