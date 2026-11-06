@@ -1545,3 +1545,25 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
   .github-changelog pre, .github-latest-changelog pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:var(--fs-sm,14px); color:var(--a-text); padding:var(--sp-4); background:var(--a-wash); border-radius:var(--r-md,8px); max-height:32rem; overflow:auto; }
   #updateAvailableBadge { margin-left:auto; white-space:normal; font-size:11px; }
 }
+
+/* Поля с кнопками «−/+» в админке (assets/number-stepper.js) */
+.admin-view .v2-number-stepper {
+  display:grid; grid-template-columns:40px minmax(0,1fr) 40px; width:100%; min-height:var(--a-control,40px); align-items:stretch;
+  border:1px solid var(--a-line-strong); border-radius:var(--a-r); background:var(--a-surface); overflow:hidden;
+}
+.admin-view .v2-number-stepper:focus-within { border-color:var(--a-accent); }
+.admin-view .v2-number-stepper input { min-height:0; height:100%; border:0; border-radius:0; box-shadow:none; background:transparent; text-align:center; }
+.admin-view .v2-number-stepper-btn {
+  display:grid; place-items:center; padding:0; border:0; background:var(--a-wash); color:var(--a-muted);
+  font:500 18px/1 var(--font-sans,inherit); cursor:pointer;
+}
+.admin-view .v2-number-stepper-btn.minus { border-right:1px solid var(--a-line); }
+.admin-view .v2-number-stepper-btn.plus { border-left:1px solid var(--a-line); }
+.admin-view .v2-number-stepper-btn:hover:not(:disabled) { background:var(--a-hover); color:var(--a-ink); }
+.admin-view .v2-number-stepper-btn:disabled { opacity:.4; cursor:not-allowed; }
+.github-changelog .release-notes { padding:var(--sp-4); background:var(--a-wash); border-radius:var(--r-md,8px); max-height:32rem; overflow:auto; font-size:14px; line-height:1.5; color:var(--a-text); }
+.github-changelog .release-notes :is(h1,h2,h3,h4) { margin:var(--sp-3) 0 var(--sp-2); font-size:15px; line-height:1.3; }
+.github-changelog .release-notes > :first-child { margin-top:0; }
+.github-changelog .release-notes :is(p,ul,ol) { margin:0 0 var(--sp-2); }
+.github-changelog .release-notes :is(ul,ol) { padding-left:20px; }
+.github-changelog .release-notes code { padding:1px 4px; border-radius:4px; background:var(--a-surface); font-size:.92em; }

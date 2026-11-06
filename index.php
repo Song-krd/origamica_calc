@@ -389,13 +389,13 @@ HTML;
                                     <span class="hint">Сохраняется логика текущего калькулятора: указанное количество полностью участвует в расчёте блока.</span>
                                 </label>
                                 </div>
+                                <div id="notepadSheetInfo" class="notice info">Выберите параметры, чтобы увидеть расчёт листов SRA3.</div>
 
                             </section>
                             <section class="form-panel">
                                 <h2 class="form-section-title">Постпечатная обработка</h2>
                                 <div id="notepadServices" class="option-list"></div>
 
-                                <div id="notepadSheetInfo" class="notice info">Выберите параметры, чтобы увидеть расчёт листов SRA3.</div>
 
                             </section>
                         </form>
@@ -440,6 +440,7 @@ HTML;
                                     <input id="brochureTotalPages" type="number" min="1" max="1000" step="4" value="12" required>
                                     <span id="brochurePagesHint" class="hint">Для скобы общее количество полос должно быть кратно 4. Если включена отдельная обложка и подложка, её 4 полосы входят в общее количество.</span>
                                 </label>
+                                <div id="brochureLayoutInfo" class="notice info">Выберите параметры, чтобы увидеть раскладку и количество листов SRA3.</div>
 
                             </section>
                             <section class="form-panel">
@@ -474,7 +475,6 @@ HTML;
                                 <div id="brochureAssemblyManagerNote" class="notice info">Для скобы и пружины сборка +15% включена.</div>
                                 <div id="brochureLogistics" class="option-list compact"></div>
 
-                                <div id="brochureLayoutInfo" class="notice info">Выберите параметры, чтобы увидеть раскладку и количество листов SRA3.</div>
 
                             </section>
                         </form>

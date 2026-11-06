@@ -2709,13 +2709,35 @@
       <div class="github-release-actions"><button id="installGitHubUpdateBtn" class="btn primary" type="button" ${release.asset ? '' : 'disabled'}>Обновить до ${escapeHtml(release.version)}</button>
       <a class="btn ghost" href="${escapeHtml(release.url)}" target="_blank" rel="noopener noreferrer">Открыть релиз</a></div>
       ${!release.asset ? '<p class="hint">В этом релизе нет проверенного пакета для автоматической установки. Используйте ручную загрузку ниже.</p>' : ''}
-      <details class="github-changelog" open><summary>Что изменилось в ${escapeHtml(release.version)}</summary><pre></pre></details>
-      ${data.intermediate ? '<details class="github-latest-changelog"><summary>Изменения последней версии</summary><pre></pre></details>' : ''}`;
-    // Release notes are untrusted text; never render GitHub Markdown as HTML.
-    info.querySelector('.github-changelog pre').textContent = release.notes || 'Описание изменений не опубликовано.';
-    const latest = info.querySelector('.github-latest-changelog pre');
-    if (latest) latest.textContent = data.latest_notes || 'Описание изменений не опубликовано.';
+      <details class="github-changelog" open><summary>Что изменилось в ${escapeHtml(release.version)}</summary><div class="release-notes"></div></details>
+      ${data.intermediate ? '<details class="github-latest-changelog"><summary>Изменения последней версии</summary><div class="release-notes"></div></details>' : ''}`;
+    // Release notes are untrusted: text is escaped first, then only a tiny Markdown subset is turned into tags.
+    info.querySelector('.github-changelog .release-notes').innerHTML = renderReleaseNotes(release.notes);
+    const latest = info.querySelector('.github-latest-changelog .release-notes');
+    if (latest) latest.innerHTML = renderReleaseNotes(data.latest_notes);
     $('#installGitHubUpdateBtn')?.addEventListener('click', () => installGitHubUpdate(release.version));
+  }
+
+  function renderReleaseNotes(text) {
+    const src = String(text || '').trim();
+    if (!src) return '<p>Описание изменений не опубликовано.</p>';
+    const inline = line => escapeHtml(line)
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>');
+    const out = []; let list = '';
+    const close = () => { if (list) { out.push(`</${list}>`); list = ''; } };
+    for (const raw of src.split(/\r?\n/)) {
+      const line = raw.trim();
+      let m;
+      if (!line) { close(); continue; }
+      if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { close(); out.push(`<h4>${inline(m[2])}</h4>`); }
+      else if ((m = line.match(/^[-*+]\s+(.*)$/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); }
+      else if ((m = line.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); }
+      else { close(); out.push(`<p>${inline(line)}</p>`); }
+    }
+    close();
+    return out.join('');
   }
 
   async function checkGitHubUpdates(force = false, quiet = false) {
