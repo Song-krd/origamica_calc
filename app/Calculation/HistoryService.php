@@ -17,7 +17,7 @@ use RuntimeException;
  */
 final class HistoryService
 {
-    public const MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers'];
+    public const MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser'];
     /** History kinds shown in the list: a single calculation or a multi-item proposal. */
     public const PROPOSAL_MODULE = 'proposal';
     public const COMMENT_MAX = 1000;

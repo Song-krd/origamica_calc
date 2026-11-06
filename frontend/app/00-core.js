@@ -57,6 +57,7 @@
     banner: { label:'Баннеры', vars:{ title:'Название',material:'Материал',quality:'Качество',size:'Размер',quantity:'Тираж',postprocessing:'Постобработка',lead_time:'Срок',total:'Стоимость',unit_price:'Цена за шт.' } },
     other: { label:'Прочее', vars:{ title:'Название',material:'Материал',quality:'Качество',size:'Размер',quantity:'Тираж',postprocessing:'Постобработка',lead_time:'Срок',total:'Стоимость',unit_price:'Цена за шт.' } },
     stickers: { label:'Стикеры', vars:{ title:'Название',material:'Материал',quality:'Качество',sticker_size:'Размер стикера',area:'Площадь',requested_quantity:'Запрошенное количество',layout_count:'По раскладке',extras:'Дополнительно',lead_time:'Срок',total:'Стоимость',unit_price:'Цена за стикер' } },
+    laser: { label:'Лазерная гравировка', vars:{ title:'Название',material:'Материал',size:'Размер',fill:'Заполнение',regime:'Режим качества',quantity:'Тираж',frame:'Рамка / контур',total:'Стоимость',unit_price:'Цена за шт.' } },
   };
   // Number in the calculation history; filled in when the client text is copied.
   for (const mod of Object.values(COPY_TEMPLATE_MODULES)) mod.vars.calc_number = 'Номер расчёта';
@@ -202,7 +203,7 @@
     if (saved?.number && !saved.reused) state.historyStale = true;
   }
 
-  const HISTORY_PARAMS_KEY = { sheet:'sheetLastParams', notepad:'notepadLastParams', brochure:'brochureLastParams', calendar:'calendarLastParams', film:'filmLastParams', banner:'bannerLastParams', other:'otherLastParams', stickers:'stickerLastParams' };
+  const HISTORY_PARAMS_KEY = { sheet:'sheetLastParams', notepad:'notepadLastParams', brochure:'brochureLastParams', calendar:'calendarLastParams', film:'filmLastParams', banner:'bannerLastParams', other:'otherLastParams', stickers:'stickerLastParams', laser:'laserLastParams' };
 
   // Never blocks copying for long: after 3 s the text is copied without a number.
   async function saveCalculationToHistory(moduleId, text) {
