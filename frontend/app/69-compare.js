@@ -187,22 +187,28 @@
     if (stale && s.open) scheduleCompareRefresh(dom);
   }
 
+  // Шаблон из «Конфигурация → Шаблоны копирования → Сравнение тиражей»; без него — встроенный.
+  function compareTemplate() {
+    const t = enabledCopyTemplates('compare', 'client')[0];
+    return { template: t?.template || COPY_TEMPLATE_DEFAULT_COMPARE.template, item_template: t?.item_template || COPY_TEMPLATE_DEFAULT_COMPARE.item_template };
+  }
+
   function compareTableText(dom) {
     const s = cmpState(dom);
     if (!s.data || s.stale) return '';
     const title = $(`#view-${dom} h1`)?.textContent.trim() || 'Изделие';
-    const lines = [`Сравнение тиражей: ${title}`];
-    if (s.paramsText) lines.push(s.paramsText);
-    lines.push('');
-    for (const v of s.data.variants) {
-      if (!v.ok) { lines.push(`${formatInt(v.requested_quantity)} шт. — не рассчитано: ${v.error}`); continue; }
-      lines.push(`${formatInt(v.requested_quantity)} шт. — ${moneyText(v.selling_price)} (${moneyText(v.price_per_piece)} за шт.)`
-        + (v.quantity_adjusted ? `; рассчитано на ${formatInt(v.calculation_quantity)} шт.` : '')
+    const tpl = compareTemplate();
+    const lines = s.data.variants.map(v => {
+      if (!v.ok) return `${formatInt(v.requested_quantity)} шт. — не рассчитано: ${v.error}`;
+      const notes = (v.quantity_adjusted ? `; рассчитано на ${formatInt(v.calculation_quantity)} шт.` : '')
         + (v.production_time?.label ? `; срок: ${v.production_time.label}` : '')
-        + (v.delivery_included ? '; доставка включена' : ''));
-    }
-    lines.push('', 'Варианты — альтернативы: выберите один тираж, стоимости не суммируются.');
-    return lines.join('\n');
+        + (v.delivery_included ? '; доставка включена' : '');
+      return renderCopyTemplate(tpl.item_template, {
+        quantity: `${formatInt(v.requested_quantity)} шт.`, total: moneyText(v.selling_price), unit_price: moneyText(v.price_per_piece),
+        calculation_quantity: v.quantity_adjusted ? `${formatInt(v.calculation_quantity)} шт.` : '', lead_time: v.production_time?.label || '', notes,
+      });
+    });
+    return renderCopyTemplate(tpl.template, { title, params: s.paramsText || '', variants: lines.join('\n') });
   }
 
   function compareSelect(dom, quantity) {
@@ -258,8 +264,10 @@
         $$('input', $(`#${dom}CompareInputs`)).at(-1)?.focus();
       });
       $(`#${dom}CompareCopy`)?.addEventListener('click', async () => {
+        try { await loadCopyTemplates(); } catch (_) { /* Встроенный шаблон. */ }
         const text = compareTableText(dom); if (!text) return;
-        flash(await copyTextToClipboard(text) ? 'Сравнительная таблица скопирована.' : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', 'success');
+        const ok = await copyTextToClipboard(text);
+        flash(ok ? 'Сравнительная таблица скопирована.' : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', ok ? 'success' : 'error');
       });
       $(`#${dom}CompareInputs`)?.addEventListener('input', e => {
         const i = Number(e.target.dataset.cmpIndex); if (!Number.isInteger(i)) return;

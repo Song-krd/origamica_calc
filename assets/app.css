@@ -237,7 +237,8 @@ html.dark {
   /* Уведомление (flash): плавающий тост над всем содержимым, включая модальные окна.
      #flash — фиксированный контейнер (см. index.php), сам ничего не занимает в потоке. */
   #flash {
-    position: fixed; z-index: 80; top: var(--sp-4); left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: 80; top: var(--sp-4); left: 50%; right: auto; bottom: auto; transform: translateX(-50%);
+    margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit;
     width: min(420px, calc(100vw - 2 * var(--sp-4))); pointer-events: none;
   }
   #flash:empty { display: none; }
@@ -1402,6 +1403,7 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 }
 .admin-view .copy-template-preview { height:auto; min-height:240px; margin:0; border:1px solid var(--a-line); background:var(--a-wash); color:var(--a-text); }
 .admin-view .copy-template-editor-grid .hint { margin-top:8px; }
+.admin-view .copy-template-item-editor { margin-top:20px; padding-top:14px; border-top:1px solid var(--a-line); }
 .admin-view .copy-template-variable-box { margin-top:20px; padding-top:14px; border-top:1px solid var(--a-line); }
 .admin-view .copy-template-variable-box > summary { font-size:14px; font-weight:600; color:var(--a-ink); cursor:pointer; margin:0; }
 .admin-view .copy-template-variable-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }

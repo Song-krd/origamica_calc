@@ -60,6 +60,19 @@
   // Number in the calculation history; filled in when the client text is copied.
   for (const mod of Object.values(COPY_TEMPLATE_MODULES)) mod.vars.calc_number = 'Номер расчёта';
 
+  // Документы из нескольких строк: у них есть шаблон всего текста и шаблон одной строки/позиции.
+  const COPY_TEMPLATE_DOC_MODULES = {
+    proposal: { label:'Предложение', doc:true,
+      vars:{ head:'Заголовок (название и номер)', title:'Название предложения', number:'Номер предложения', items:'Список позиций', items_count:'Число позиций', total:'Итого по предложению' },
+      itemVars:{ n:'Номер позиции', title:'Название позиции', quantity:'Тираж', description:'Параметры позиции', adjusted_note:'Пометка о производственной кратности', price:'Стоимость (с ценой за шт.)', total:'Стоимость позиции', unit_price:'Цена за шт.', lead_time:'Срок', delivery_note:'Пометка о доставке' },
+      itemLabel:'Шаблон одной позиции' },
+    compare: { label:'Сравнение тиражей', doc:true,
+      vars:{ title:'Название изделия', params:'Параметры изделия', variants:'Список тиражей' },
+      itemVars:{ quantity:'Тираж', total:'Стоимость', unit_price:'Цена за шт.', calculation_quantity:'Производственный тираж', lead_time:'Срок', notes:'Пометки (расчёт на N шт., срок, доставка)' },
+      itemLabel:'Шаблон одного тиража' },
+  };
+  const COPY_TEMPLATE_DEFAULT_COMPARE = { template:'Сравнение тиражей: {title}\n{params}\n\n{variants}\n\nВарианты — альтернативы: выберите один тираж, стоимости не суммируются.', item_template:'{quantity} — {total} ({unit_price} за шт.){notes}' };
+
   const COPY_TEMPLATE_PURPOSES = { client:'Для клиента', supplier:'Закупка / себестоимость' };
 
   for (const meta of Object.values(COPY_TEMPLATE_MODULES)) {
@@ -121,15 +134,20 @@
     const alert = $('.alert', el);
     if (!alert) return;
     window.clearTimeout(flashTimer);
-    if (immediate) { el.replaceChildren(); return; }
+    if (immediate) { el.replaceChildren(); hideFlashLayer(el); return; }
     alert.classList.add('is-hiding');
-    window.setTimeout(() => { if (alert.isConnected) el.replaceChildren(); }, 180);
+    window.setTimeout(() => { if (alert.isConnected) { el.replaceChildren(); hideFlashLayer(el); } }, 180);
   }
+
+  // Уведомление живёт в top layer (popover): иначе открытый модальный <dialog> перекрывает его.
+  function hideFlashLayer(el) { try { if (el.matches(':popover-open')) el.hidePopover(); } catch (_) { /* Старый браузер без popover. */ } }
+  function showFlashLayer(el) { try { hideFlashLayer(el); el.showPopover(); } catch (_) { /* Остаётся обычный fixed. */ } }
 
   function flash(message, type = 'success') {
     const el = $('#flash');
     window.clearTimeout(flashTimer);
     el.innerHTML = `<div class="alert alert-${type}" role="status"><span class="flash-message">${escapeHtml(message)}</span><button class="flash-close" type="button" aria-label="Закрыть уведомление">×</button><span class="flash-progress" aria-hidden="true"></span></div>`;
+    showFlashLayer(el);
     const alert = $('.alert', el);
     $('.flash-close', el)?.addEventListener('click', () => dismissFlash());
     const timeout = type === 'error' ? 7000 : 4200;
@@ -162,13 +180,15 @@
     textarea.style.top = '0';
     textarea.style.opacity = '0';
     textarea.style.pointerEvents = 'none';
-    document.body.appendChild(textarea);
+    // Под открытым модальным <dialog> остальная страница inert: textarea должен быть внутри него.
+    (document.querySelector('dialog[open]') || document.body).appendChild(textarea);
     textarea.focus({ preventScroll: true });
     textarea.select();
     textarea.setSelectionRange(0, textarea.value.length);
     let copied = false;
     try { copied = document.execCommand('copy'); } catch (_) { copied = false; }
     textarea.remove();
+    if (document.activeElement === document.body) document.querySelector('dialog[open]')?.focus?.();
     return copied;
   }
 

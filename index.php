@@ -226,7 +226,7 @@ HTML;
         </aside>
 
         <main class="content">
-            <div id="flash"></div>
+            <div id="flash" popover="manual"></div>
 
             <section class="view" id="view-home" aria-labelledby="homeTitle">
                 <div class="home-dashboard">

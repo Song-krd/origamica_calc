@@ -23,6 +23,9 @@ final class ProposalService
     public const MODULES = ComparisonService::MODULES;
     public const MAX_ITEMS = 30;
     public const DEFAULT_TITLE = 'Коммерческое предложение';
+    /** Шаблоны копирования по умолчанию; рабочие хранятся в конфигурации (copy_templates → proposal). */
+    public const DEFAULT_TEMPLATE = "{head}\n\n{items}\n\nИтого по предложению: {total}";
+    public const DEFAULT_ITEM_TEMPLATE = "{n}. {title} — {quantity}\n   {description}\n   {adjusted_note}\n   Стоимость: {price}\n   Срок: {lead_time}\n   {delivery_note}";
     private const DEDUP_SECONDS = 7200;
     private const MAX_PARAMS_BYTES = 65536;
 
@@ -294,27 +297,85 @@ final class ProposalService
         return $any ? $changes : null;
     }
 
-    /** @param list<array<string,mixed>> $items */
-    public static function buildText(?string $title, array $items, float $total, ?string $number): string
+    /** Шаблон предложения из конфигурации; при любой проблеме — встроенный по умолчанию. @return array{template:string,item_template:string} */
+    private static function loadTemplate(): array
     {
+        $tpl = ['template' => self::DEFAULT_TEMPLATE, 'item_template' => self::DEFAULT_ITEM_TEMPLATE];
+        try {
+            $module = (new \CalcV2\Configuration\ConfigRepository())->publicCopyTemplates()['modules']['proposal'] ?? null;
+            foreach ((array)($module['templates'] ?? []) as $t) {
+                if (!is_array($t) || ($t['enabled'] ?? true) === false || trim((string)($t['template'] ?? '')) === '') continue;
+                $tpl['template'] = (string)$t['template'];
+                if (trim((string)($t['item_template'] ?? '')) !== '') $tpl['item_template'] = (string)$t['item_template'];
+                break;
+            }
+        } catch (Throwable) { /* Текст по умолчанию. */ }
+        return $tpl;
+    }
+
+    /**
+     * Та же логика, что renderCopyTemplate в интерфейсе: строка с пустой переменной пропускается;
+     * в строке с запятыми пропускаются только пустые части.
+     *
+     * @param array<string,string> $context
+     */
+    public static function renderTemplate(string $template, array $context): string
+    {
+        $isEmpty = static fn(string $k): bool => trim((string)($context[$k] ?? '')) === '';
+        $fill = static fn(string $text): string => (string)preg_replace_callback('/\{([a-z0-9_]+)\}/i', static fn(array $m): string => (string)($context[$m[1]] ?? ''), $text);
+        $keys = static function (string $text): array { preg_match_all('/\{([a-z0-9_]+)\}/i', $text, $m); return $m[1]; };
+        $out = [];
+        foreach (explode("\n", str_replace("\r\n", "\n", $template)) as $line) {
+            $vars = $keys($line);
+            if (count($vars) > 1 && str_contains($line, ',')) {
+                $parts = array_values(array_filter(array_map('trim', explode(',', $line)), static function (string $part) use ($keys, $isEmpty): bool {
+                    foreach ($keys($part) as $k) if ($isEmpty($k)) return false;
+                    return true;
+                }));
+                if ($parts) $out[] = $fill(implode(', ', $parts));
+                continue;
+            }
+            foreach ($vars as $k) if ($isEmpty($k)) continue 2;
+            $out[] = $fill($line);
+        }
+        return trim((string)preg_replace("/\n{3,}/", "\n\n", implode("\n", $out)));
+    }
+
+    /**
+     * @param list<array<string,mixed>> $items
+     * @param null|array{template:string,item_template:string} $tpl
+     */
+    public static function buildText(?string $title, array $items, float $total, ?string $number, ?array $tpl = null): string
+    {
+        $tpl ??= self::loadTemplate();
         $money = static fn(float $v): string => number_format($v, 2, ',', "\u{00A0}") . "\u{00A0}₽";
         $qty = static fn(int $v): string => number_format($v, 0, '', "\u{00A0}") . "\u{00A0}шт.";
         $head = self::DEFAULT_TITLE . ($number !== null ? ' ' . $number : '');
         if ($title !== null && $title !== '' && $title !== self::DEFAULT_TITLE) $head .= ': ' . $title;
-        $lines = [$head, ''];
+        $blocks = [];
         foreach (array_values($items) as $n => $item) {
-            $lines[] = ($n + 1) . '. ' . $item['title'] . ' — ' . $qty((int)$item['quantity']);
-            if ($item['description'] !== '') $lines[] = '   ' . $item['description'];
-            if (!empty($item['quantity_adjusted'])) $lines[] = '   Рассчитано на ' . $qty((int)$item['calculation_quantity']) . ' по производственной кратности';
-            $price = '   Стоимость: ' . $money((float)$item['selling_price']);
-            if ($item['unit_price'] !== null) $price .= ' (' . $money((float)$item['unit_price']) . ' / шт.)';
-            $lines[] = $price;
-            if ($item['production_time'] !== '') $lines[] = '   Срок: ' . $item['production_time'];
-            if (!empty($item['delivery_included'])) $lines[] = '   Доставка включена в стоимость позиции';
-            $lines[] = '';
+            $unit = $item['unit_price'] !== null ? $money((float)$item['unit_price']) : '';
+            $blocks[] = self::renderTemplate($tpl['item_template'], [
+                'n' => (string)($n + 1),
+                'title' => (string)$item['title'],
+                'quantity' => $qty((int)$item['quantity']),
+                'description' => (string)$item['description'],
+                'adjusted_note' => !empty($item['quantity_adjusted']) ? 'Рассчитано на ' . $qty((int)$item['calculation_quantity']) . ' по производственной кратности' : '',
+                'total' => $money((float)$item['selling_price']),
+                'unit_price' => $unit,
+                'price' => $money((float)$item['selling_price']) . ($unit !== '' ? ' (' . $unit . ' / шт.)' : ''),
+                'lead_time' => (string)$item['production_time'],
+                'delivery_note' => !empty($item['delivery_included']) ? 'Доставка включена в стоимость позиции' : '',
+            ]);
         }
-        $lines[] = 'Итого по предложению: ' . $money($total);
-        return implode("\n", $lines);
+        return self::renderTemplate($tpl['template'], [
+            'head' => $head,
+            'title' => ($title !== null && $title !== self::DEFAULT_TITLE) ? $title : '',
+            'number' => $number ?? '',
+            'items' => implode("\n\n", $blocks),
+            'items_count' => (string)count($items),
+            'total' => $money($total),
+        ]);
     }
 
     /** @param array<string,mixed> $params */

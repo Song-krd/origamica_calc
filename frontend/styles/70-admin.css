@@ -508,6 +508,7 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 }
 .admin-view .copy-template-preview { height:auto; min-height:240px; margin:0; border:1px solid var(--a-line); background:var(--a-wash); color:var(--a-text); }
 .admin-view .copy-template-editor-grid .hint { margin-top:8px; }
+.admin-view .copy-template-item-editor { margin-top:20px; padding-top:14px; border-top:1px solid var(--a-line); }
 .admin-view .copy-template-variable-box { margin-top:20px; padding-top:14px; border-top:1px solid var(--a-line); }
 .admin-view .copy-template-variable-box > summary { font-size:14px; font-weight:600; color:var(--a-ink); cursor:pointer; margin:0; }
 .admin-view .copy-template-variable-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }

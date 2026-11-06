@@ -254,6 +254,23 @@ final class ConfigRepository
                 'template' => "{title}: {sticker_size}, {area}\nПоставщик: {supplier}\n{cost_details}\nИтого: {cost_total}",
             ],
         ];
+        // Предложение и сравнение тиражей: шаблоны добавляются, если их ещё нет.
+        $extra = [
+            'proposal' => ['title' => 'Предложение', 'template' => \CalcV2\Calculation\ProposalService::DEFAULT_TEMPLATE, 'item_template' => \CalcV2\Calculation\ProposalService::DEFAULT_ITEM_TEMPLATE],
+            'compare' => ['title' => 'Сравнение тиражей', 'template' => "Сравнение тиражей: {title}\n{params}\n\n{variants}\n\nВарианты — альтернативы: выберите один тираж, стоимости не суммируются.", 'item_template' => '{quantity} — {total} ({unit_price} за шт.){notes}'],
+        ];
+        foreach ($extra as $id => $def) {
+            if (!isset($data['modules'][$id]) || !is_array($data['modules'][$id])) {
+                $data['modules'][$id] = ['title' => $def['title'], 'default' => 'default', 'templates' => [[
+                    'id' => 'default', 'name' => 'Для клиента', 'purpose' => 'client', 'enabled' => true, 'show_in_calculator' => true,
+                    'template' => $def['template'], 'item_template' => $def['item_template'],
+                ]]];
+            } else {
+                foreach ($data['modules'][$id]['templates'] ?? [] as $i => $t) {
+                    if (is_array($t) && trim((string)($t['item_template'] ?? '')) === '') $data['modules'][$id]['templates'][$i]['item_template'] = $def['item_template'];
+                }
+            }
+        }
         foreach ($data['modules'] as $moduleId => &$module) {
             if (!is_array($module)) {
                 $module = [];

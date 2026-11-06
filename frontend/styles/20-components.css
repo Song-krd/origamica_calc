@@ -91,7 +91,8 @@
   /* Уведомление (flash): плавающий тост над всем содержимым, включая модальные окна.
      #flash — фиксированный контейнер (см. index.php), сам ничего не занимает в потоке. */
   #flash {
-    position: fixed; z-index: 80; top: var(--sp-4); left: 50%; transform: translateX(-50%);
+    position: fixed; z-index: 80; top: var(--sp-4); left: 50%; right: auto; bottom: auto; transform: translateX(-50%);
+    margin: 0; padding: 0; border: 0; background: transparent; overflow: visible; color: inherit;
     width: min(420px, calc(100vw - 2 * var(--sp-4))); pointer-events: none;
   }
   #flash:empty { display: none; }
