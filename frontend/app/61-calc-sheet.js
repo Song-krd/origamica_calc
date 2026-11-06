@@ -73,11 +73,12 @@
   }
 
   function renderSheetMeta(meta) {
-    $('#sheetFormat').innerHTML = (meta.formats || []).map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.custom ? 'Произвольный' : f.label)}${!f.custom && f.width && f.height ? ` (${Number(f.width)} × ${Number(f.height)})` : ''}</option>`).join('');
+    $('#sheetFormat').innerHTML = emptyOption('Выберите формат') + (meta.formats || []).map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.custom ? 'Произвольный' : f.label)}${!f.custom && f.width && f.height ? ` (${Number(f.width)} × ${Number(f.height)})` : ''}</option>`).join('');
+    $('#sheetFormat').value = '';
     const order = ['4+0','4+4','1+0','1+1','0+0'];
     const types = [...(meta.print_types || [])].sort((a,b) => order.indexOf(a) - order.indexOf(b));
-    $('#sheetPrintType').innerHTML = types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-    if (types.includes('4+0')) $('#sheetPrintType').value = '4+0';
+    $('#sheetPrintType').innerHTML = emptyOption() + types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    $('#sheetPrintType').value = '';
     const laminations = (meta.post_processing || []).filter(x => x.group === 'lamination');
     $('#sheetLamination').innerHTML = `<option value="">Без ламинации</option>${laminations.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('')}`;
     sheetChoices('sheetLaminationChoices', [{id:'',label:'Без ламинации'}, ...laminations], '', value => sheetSelectValue('sheetLamination',value));
@@ -104,14 +105,17 @@
     const format = (meta.formats || []).find(f => f.id === $('#sheetFormat').value);
     const allowed = format?.allowed_papers?.length ? format.allowed_papers : meta.papers || [];
     const catalog = (meta.paper_catalog || []).filter(p => allowed.includes(p.id));
-    let chosen = catalog.find(p => p.id === preferred) || catalog.find(p => p.id === format?.default_paper) || catalog[0];
+    // Бумага не подставляется сама: выбранная ранее остаётся, только пока она доступна для формата.
+    let chosen = catalog.find(p => p.id === preferred);
     const group = catalog.some(p => p.group === groupId) ? groupId : chosen?.group;
-    const members = catalog.filter(p => p.group === group);
-    if (!members.includes(chosen)) chosen = members[0];
-    const weight = members.some(p => String(p.density ?? '') === String(density)) ? density : chosen?.density ?? '';
-    const variants = members.filter(p => String(p.density ?? '') === String(weight));
+    const members = group ? catalog.filter(p => p.group === group) : [];
+    if (chosen && !members.includes(chosen)) chosen = undefined;
+    const weightKnown = density !== undefined && members.some(p => String(p.density ?? '') === String(density));
+    const weight = weightKnown ? density : (chosen ? chosen.density ?? '' : undefined);
+    const variants = weight === undefined ? [] : members.filter(p => String(p.density ?? '') === String(weight));
+    if (!chosen && variants.length) chosen = variants[0];
     const groups = (meta.paper_groups || []).filter(g => catalog.some(p => p.group === g.id));
-    $('#sheetPaperGroup').innerHTML = groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.label)}</option>`).join('');
+    $('#sheetPaperGroup').innerHTML = emptyOption() + groups.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.label)}</option>`).join('');
     $('#sheetPaperGroup').value = group || '';
     const weights = [...new Set(members.map(p => p.density ?? ''))].sort((a,b) => a === '' ? 1 : b === '' ? -1 : Number(a)-Number(b));
     sheetChoices('sheetDensityChoices', weights.map(w => ({id:w,label:w === '' ? 'Без указанной плотности' : `${w} г/м²`})), weight, value => {
@@ -121,8 +125,8 @@
     $('#sheetPaperType').innerHTML = variants.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`).join('');
     if (variants.some(p => p.id === chosen?.id)) $('#sheetPaperType').value = chosen.id;
     $('#sheetPaperVariant').hidden = variants.length <= 1;
-    $('#sheetPaperGroup').required = groups.length > 0;
-    $('#sheetPaperType').required = variants.length > 0;
+    $('#sheetPaperGroup').required = true;
+    $('#sheetPaperType').required = true;
   }
 
   function updateSheetQuantityMultiplicity(pieces) {
@@ -162,7 +166,7 @@
   function setSheetStatus(message, busy = false) {
     state.sheetBusy = busy;
     $('#sheetResult')?.setAttribute('aria-busy', String(busy));
-    const tone = message === QUOTE_STATUS.ok ? 'ok' : busy && message === QUOTE_STATUS.busy ? 'busy' : 'error';
+    const tone = message === QUOTE_STATUS.ok ? 'ok' : message === QUOTE_STATUS.idle ? 'idle' : busy && message === QUOTE_STATUS.busy ? 'busy' : 'error';
     setQuoteStatus('sheet', tone, message);
   }
 
@@ -173,7 +177,8 @@
     state.sheetAbort?.abort();
     setSheetStatus('Пересчитываем…', true);
     if (!$('#sheetCalculatorForm').checkValidity()) {
-      setSheetStatus('Заполните обязательные поля заказа. Предыдущая сумма неактуальна.', true);
+      if (state.sheetLastResult) setSheetStatus('Заполните обязательные поля заказа. Предыдущая сумма неактуальна.', true);
+      else setSheetStatus(QUOTE_STATUS.idle, false);
       return;
     }
     const delay = event?.type === 'input' ? 400 : 0;

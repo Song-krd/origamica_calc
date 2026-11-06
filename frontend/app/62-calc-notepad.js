@@ -16,21 +16,15 @@
   }
 
   function renderNotepadMeta(meta) {
-    const defaults = meta.defaults || {};
-    const format = $('#notepadFormat');
-    format.innerHTML = (meta.formats || []).map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}${f.width && f.height ? ` · ${f.width}×${f.height}` : ''}</option>`).join('');
-    if ((meta.formats || []).some(f => f.id === defaults.format)) format.value = defaults.format;
-
-    $('#notepadOrientation').innerHTML = (meta.orientations || []).map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('');
-    if ((meta.orientations || []).some(x => x.id === defaults.orientation)) $('#notepadOrientation').value = defaults.orientation;
-
-    $('#notepadBinding').innerHTML = (meta.bindings || []).map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('');
-    if ((meta.bindings || []).some(x => x.id === defaults.binding)) $('#notepadBinding').value = defaults.binding;
-
-    $('#notepadCoverPaper').innerHTML = (meta.cover_papers || []).map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
-    if ((meta.cover_papers || []).includes(defaults.cover_paper)) $('#notepadCoverPaper').value = defaults.cover_paper;
-    $('#notepadBlockPaper').innerHTML = (meta.block_papers || []).map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
-    if ((meta.block_papers || []).includes(defaults.block_paper)) $('#notepadBlockPaper').value = defaults.block_paper;
+    // Все обязательные поля начинают пустыми: значения выбирает пользователь.
+    const fill = (selector, html) => { const el = $(selector); el.innerHTML = emptyOption() + html; el.value = ''; };
+    const options = rows => rows.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+    const labelled = rows => rows.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('');
+    fill('#notepadFormat', (meta.formats || []).map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.label)}${f.width && f.height ? ` · ${f.width}×${f.height}` : ''}</option>`).join(''));
+    fill('#notepadOrientation', labelled(meta.orientations || []));
+    fill('#notepadBinding', labelled(meta.bindings || []));
+    fill('#notepadCoverPaper', options(meta.cover_papers || []));
+    fill('#notepadBlockPaper', options(meta.block_papers || []));
 
     const order = ['4+0','4+4','1+0','1+1','0+0'];
     const types = [...(meta.print_types || [])].sort((a,b) => {
@@ -38,10 +32,8 @@
       return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
     });
     const printOptions = types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(printTypeLabel(t))}</option>`).join('');
-    $('#notepadCoverPrint').innerHTML = printOptions;
-    $('#notepadBlockPrint').innerHTML = printOptions;
-    if (types.includes(defaults.cover_print)) $('#notepadCoverPrint').value = defaults.cover_print;
-    if (types.includes(defaults.block_print)) $('#notepadBlockPrint').value = defaults.block_print;
+    fill('#notepadCoverPrint', printOptions);
+    fill('#notepadBlockPrint', printOptions);
 
     $('#notepadCoverLamination').innerHTML = `<option value="">Без ламинации</option>${(meta.laminations || []).map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`).join('')}`;
 
@@ -49,8 +41,8 @@
       <label class="check-label option-row simple"><input class="notepad-service-check" type="checkbox" value="${escapeHtml(x.id)}"><span>${escapeHtml(x.label)}</span></label>`).join('') || '<div class="muted">Нет доступных услуг.</div>';
     $$('.notepad-service-check').forEach(cb => cb.addEventListener('change', () => { updateNotepadSheetInfo(); scheduleNotepadRecalc(); }));
 
-    $('#notepadQuantity').value = String(defaults.quantity ?? 1);
-    $('#notepadPages').value = String(defaults.pages ?? 50);
+    $('#notepadQuantity').value = '';
+    $('#notepadPages').value = '';
     updateNotepadFormat();
   }
 
@@ -151,6 +143,11 @@
     }
     if (state.admin && state.notepadMarkupOverride !== null) params.main_markup_percentage = state.notepadMarkupOverride;
     return params;
+  }
+
+  function notepadMissing(p) {
+    return !p.format || !p.quantity || !p.pages || !p.orientation || !p.binding || !p.cover_paper || !p.cover_print || !p.block_paper || !p.block_print
+      || (p.format === 'Кастомный' && (!p.width || !p.height));
   }
 
   function scheduleNotepadRecalc() { scheduleCalculation(CALCULATORS.notepad); }

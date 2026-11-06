@@ -29,6 +29,16 @@
   const QUOTE_MODULES = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers' };
   const QUOTE_STATUS = { idle:'Заполните параметры заказа', busy:'Пересчитываем…', ok:'Расчёт актуален' };
 
+  // Начальное состояние калькуляторов цифровой печати — пустое: у обязательных списков
+  // нет предвыбранного значения, расчёт начинается после заполнения всех полей.
+  const EMPTY_CHOICE = 'Выберите…';
+  function emptyOption(label = EMPTY_CHOICE) { return `<option value="">${escapeHtml(label)}</option>`; }
+  function addEmptyChoice(el, label = EMPTY_CHOICE) {
+    if (!el) return;
+    el.insertAdjacentHTML('afterbegin', emptyOption(label));
+    el.value = '';
+  }
+
   function quoteEl(dom, part) { return document.getElementById(dom + part); }
 
   function setQuoteStatus(dom, tone, text = QUOTE_STATUS[tone] || '') {
@@ -142,9 +152,9 @@
   // как показать результат и (необязательно) дополнительную проверку перед запросом.
   // key — префикс полей в state (sticker…), dom — префикс id в разметке (stickers…).
   const CALCULATORS = {
-    notepad:  { module:'notepad',  dom:'notepad',  key:'notepad',  calculate:s => calculateNotepad(s), collect:() => collectNotepadParams(),  render:r => renderNotepadResult(r),  before:() => { const copy = document.getElementById('notepadSummaryCopy'); if (copy) copy.disabled = true; updateNotepadSheetInfo(); } },
-    brochure: { module:'brochure', dom:'brochure', key:'brochure', calculate:s => calculateBrochure(s), collect:() => collectBrochureParams(), render:r => renderBrochureResult(r), before:() => updateBrochureLayoutInfo(), validate:params => brochureBindingKind() === 'staple' && params.total_pages % 4 !== 0 ? 'Для брошюры на скобе количество полос должно быть кратно 4.' : '' },
-    calendar: { module:'calendar', dom:'calendar', key:'calendar', calculate:s => calculateCalendar(s), collect:() => collectCalendarParams(), render:r => renderCalendarResult(r) },
+    notepad:  { module:'notepad',  dom:'notepad',  key:'notepad',  calculate:s => calculateNotepad(s), collect:() => collectNotepadParams(),  missing:p => notepadMissing(p),  render:r => renderNotepadResult(r),  before:() => { const copy = document.getElementById('notepadSummaryCopy'); if (copy) copy.disabled = true; updateNotepadSheetInfo(); } },
+    brochure: { module:'brochure', dom:'brochure', key:'brochure', calculate:s => calculateBrochure(s), collect:() => collectBrochureParams(), missing:p => brochureMissing(p), render:r => renderBrochureResult(r), before:() => updateBrochureLayoutInfo(), validate:params => brochureBindingKind() === 'staple' && params.total_pages % 4 !== 0 ? 'Для брошюры на скобе количество полос должно быть кратно 4.' : '' },
+    calendar: { module:'calendar', dom:'calendar', key:'calendar', calculate:s => calculateCalendar(s), collect:() => collectCalendarParams(), missing:p => calendarMissing(p), render:r => renderCalendarResult(r) },
     film:     { module:'film',     dom:'film',     key:'film',     calculate:s => calculateFilm(s), collect:() => collectFilmParams(),     render:r => renderFilmResult(r) },
     banner:   { module:'banner',   dom:'banner',   key:'banner',   calculate:s => calculateBanner(s), collect:() => collectBannerParams(),   render:r => renderBannerResult(r) },
     other:    { module:'other',    dom:'other',    key:'other',    calculate:s => calculateOther(s), collect:() => collectOtherParams(),    render:r => renderOtherResult(r) },
@@ -155,12 +165,18 @@
     const { module, dom, key } = calc;
     const requestId = state[`${key}AutoRequestId`] = (state[`${key}AutoRequestId`] || 0) + 1;
     const form = document.getElementById(`${dom}CalculatorForm`);
-    if (form && !form.checkValidity()) { setQuoteStatus(dom, 'error', 'Проверьте значения в полях формы'); return; }
+    if (form && !form.checkValidity()) {
+      // Пустые обязательные поля — это ожидание ввода, а не ошибка.
+      const wrong = [...form.querySelectorAll('input:invalid, select:invalid, textarea:invalid')].some(el => !el.validity.valueMissing);
+      if (wrong) setQuoteStatus(dom, 'error', 'Проверьте значения в полях формы'); else setQuoteStatus(dom, 'idle');
+      return;
+    }
 
     if (!state[`${key}Meta`]) return;
     const params = calc.collect();
     const signature = calcSignature(module, params);
     state[`${key}LastParams`] = params;
+    if (calc.missing?.(params)) { setQuoteStatus(dom, 'idle'); return; }
     const invalid = calc.validate?.(params);
     if (invalid) {
       if (showErrors) flash(invalid, 'error');

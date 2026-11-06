@@ -30,24 +30,22 @@
   }
 
   function renderBrochureMeta(meta) {
-    const d = meta.defaults || {};
-    brochureSelect('#brochureFormat', meta.formats || [], d.format || 'A5');
-    brochureSelect('#brochureBindingSide', meta.binding_sides || [], d.binding_side || 'long');
-    brochureSelect('#brochureBinding', meta.bindings || [], '', 'Без скрепления');
-    const staple = (meta.bindings || []).find(x => x.kind === 'staple');
-    if (staple) $('#brochureBinding').value = staple.id;
+    // Все обязательные поля начинают пустыми: значения выбирает пользователь.
+    brochureSelect('#brochureFormat', meta.formats || [], '', EMPTY_CHOICE);
+    brochureSelect('#brochureBindingSide', meta.binding_sides || [], '', EMPTY_CHOICE);
+    brochureSelect('#brochureBinding', meta.bindings || [], '', EMPTY_CHOICE);
 
     const order = ['4+0','4+4','1+0','1+1'];
     const prints = [...(meta.print_types || [])].sort((a,b) => {
       const ai=order.indexOf(a), bi=order.indexOf(b); return (ai<0?999:ai)-(bi<0?999:bi);
     });
-    brochureSelect('#brochureBlockPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), d.block_print || '4+4');
-    brochureSelect('#brochureCoverPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), d.cover_print || '4+4');
+    brochureSelect('#brochureBlockPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
+    brochureSelect('#brochureCoverPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
     brochureSelect('#brochureBlockLamination', meta.laminations || [], '', 'Без ламинации');
     brochureSelect('#brochureCoverLamination', meta.laminations || [], '', 'Без ламинации');
 
-    $('#brochureQuantity').value = String(d.quantity ?? 1);
-    $('#brochureTotalPages').value = String(d.total_pages ?? d.block_pages ?? 12);
+    $('#brochureQuantity').value = '';
+    $('#brochureTotalPages').value = '';
 
     $('#brochureServices').innerHTML = (meta.services || []).map((x, i) => `
       <div class="option-row service-row">
@@ -86,8 +84,8 @@
     const currentBlock=$('#brochureBlockPaper').value;
     const currentCover=$('#brochureCoverPaper').value;
     const allowed=row?.allowed_papers?.length ? row.allowed_papers : (meta.papers || []);
-    brochureSelect('#brochureBlockPaper', allowed, allowed.includes(currentBlock) ? currentBlock : (row?.default_paper || allowed[0] || ''));
-    brochureSelect('#brochureCoverPaper', allowed, allowed.includes(currentCover) ? currentCover : (row?.default_paper || allowed[0] || ''));
+    brochureSelect('#brochureBlockPaper', allowed, allowed.includes(currentBlock) ? currentBlock : '', EMPTY_CHOICE);
+    brochureSelect('#brochureCoverPaper', allowed, allowed.includes(currentCover) ? currentCover : '', EMPTY_CHOICE);
     updateBrochureLayoutInfo(); scheduleBrochureRecalc();
   }
 
@@ -199,6 +197,12 @@
     if ($('#brochureFormat').value==='Кастомный') { params.width=Number($('#brochureWidth').value||0); params.height=Number($('#brochureHeight').value||0); }
     if (state.admin && state.brochureMarkupOverride!==null) params.main_markup_percentage=state.brochureMarkupOverride;
     return params;
+  }
+
+  function brochureMissing(p) {
+    return !p.format || !p.quantity || !p.total_pages || !p.binding_side || !p.binding || !p.block_paper || !p.block_print
+      || (p.has_cover && (!p.cover_paper || !p.cover_print))
+      || (p.format === 'Кастомный' && (!p.width || !p.height));
   }
 
   function scheduleBrochureRecalc() { scheduleCalculation(CALCULATORS.brochure); }

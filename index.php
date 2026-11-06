@@ -285,7 +285,7 @@ HTML;
                                     <label>Высота, мм<input id="sheetHeight" name="height" type="number" min="1" step="1"></label>
                                 </div>
                                 <div class="sheet-quantity-row">
-                                    <label><span id="sheetQuantityLabel">Тираж, шт.</span><input id="sheetQuantity" name="quantity" type="number" min="1" step="1" value="100" required></label>
+                                    <label><span id="sheetQuantityLabel">Тираж, шт.</span><input id="sheetQuantity" name="quantity" type="number" min="1" step="1" required></label>
                                     <div id="sheetQuantityChoices" class="sheet-choice-list" role="group" aria-label="Готовые тиражи"></div>
                                 </div>
                             </section>
@@ -339,7 +339,7 @@ HTML;
                                         <select id="notepadFormat" required></select>
                                     </label>
                                     <label>Тираж, шт.
-                                        <input id="notepadQuantity" type="number" min="1" max="1000" step="1" value="1" required>
+                                        <input id="notepadQuantity" type="number" min="1" max="1000" step="1" required>
                                     </label>
                                 </div>
                                 <div id="notepadCustomSize" class="form-grid two hidden">
@@ -385,7 +385,7 @@ HTML;
                                         <select id="notepadBlockPrint" required></select>
                                     </label>
                                 <label>Количество листов в блокноте
-                                    <input id="notepadPages" type="number" min="4" max="200" step="4" value="50" required>
+                                    <input id="notepadPages" type="number" min="4" max="200" step="4" required>
                                     <span class="hint">Сохраняется логика текущего калькулятора: указанное количество полностью участвует в расчёте блока.</span>
                                 </label>
                                 </div>
@@ -425,7 +425,7 @@ HTML;
                                         <select id="brochureFormat" required></select>
                                     </label>
                                     <label>Тираж, шт.
-                                        <input id="brochureQuantity" type="number" min="1" max="10000" step="1" value="1" required>
+                                        <input id="brochureQuantity" type="number" min="1" max="10000" step="1" required>
                                     </label>
                                 </div>
                                 <div id="brochureCustomSize" class="form-grid two hidden">
@@ -437,7 +437,7 @@ HTML;
                                     <label>Скрепление<select id="brochureBinding" required></select></label>
                                 </div>
                                 <label>Всего полос (страниц)
-                                    <input id="brochureTotalPages" type="number" min="1" max="1000" step="4" value="12" required>
+                                    <input id="brochureTotalPages" type="number" min="1" max="1000" step="4" required>
                                     <span id="brochurePagesHint" class="hint">Для скобы общее количество полос должно быть кратно 4. Если включена отдельная обложка и подложка, её 4 полосы входят в общее количество.</span>
                                 </label>
                                 <div id="brochureLayoutInfo" class="notice info">Выберите параметры, чтобы увидеть раскладку и количество листов SRA3.</div>
@@ -505,7 +505,7 @@ HTML;
                                         <span id="calendarProductHint" class="hint"></span>
                                     </label>
                                     <label>Тираж, шт.
-                                        <input id="calendarQuantity" type="number" min="1" max="100000" step="1" value="50" required>
+                                        <input id="calendarQuantity" type="number" min="1" max="100000" step="1" required>
                                     </label>
                                 </div>
 
@@ -531,12 +531,14 @@ HTML;
                                     <div class="form-grid two">
                                         <label>Тип блоков
                                             <select id="calendarQuarterlyBlockType">
+                                                <option value="">Выберите…</option>
                                                 <option value="standard">Готовые стандартные</option>
                                                 <option value="individual">Индивидуальная печать</option>
                                             </select>
                                         </label>
                                         <label>Подвес
                                             <select id="calendarQuarterlyHanger">
+                                                <option value="">Выберите…</option>
                                                 <option value="none">Без подвеса</option>
                                                 <option value="eyelet">Люверс</option>
                                                 <option value="rigel">Ригель</option>
@@ -548,7 +550,8 @@ HTML;
                                             <label>Остаток блоков, комплектов<input id="calendarQuarterlyBlockStock" type="number" min="0" step="1" value="0"></label>
                                             <label>Расчёт готовых блоков
                                                 <select id="calendarQuarterlyBlockPricingMode">
-                                                    <option value="usage">Б — по фактическому расходу</option>
+                                                    <option value="">Выберите…</option>
+                                                <option value="usage">Б — по фактическому расходу</option>
                                                     <option value="purchase">А — по фактической закупке</option>
                                                 </select>
                                             </label>
@@ -560,7 +563,8 @@ HTML;
                                             <label>Бумага блока<select id="calendarQuarterlyBlockPaper"></select></label>
                                             <label>Фон блока
                                                 <select id="calendarQuarterlyBlockBackground">
-                                                    <option value="white">Белый — 3 страницы на SRA3</option>
+                                                    <option value="">Выберите…</option>
+                                                <option value="white">Белый — 3 страницы на SRA3</option>
                                                     <option value="filled">С заливкой — 2 страницы на SRA3</option>
                                                 </select>
                                             </label>
@@ -586,6 +590,7 @@ HTML;
                                     <div class="form-grid two">
                                         <label>Тип подложки
                                             <select id="calendarMini3BackingMode">
+                                                <option value="">Выберите…</option>
                                                 <option value="ad">С рекламой</option>
                                                 <option value="blank">Пустая, без печати</option>
                                             </select>
@@ -604,7 +609,8 @@ HTML;
                                     <div class="calendar-block-grid">
                                     <label>Тип блока
                                         <select id="calendarMini3BlockType">
-                                            <option value="standard">Готовый блок</option>
+                                            <option value="">Выберите…</option>
+                                                <option value="standard">Готовый блок</option>
                                             <option value="individual">Индивидуальная печать</option>
                                         </select>
                                     </label>
@@ -613,7 +619,8 @@ HTML;
                                             <label>Остаток блоков, комплектов<input id="calendarMini3BlockStock" type="number" min="0" step="1" value="0"></label>
                                             <label>Расчёт готовых блоков
                                                 <select id="calendarMini3BlockPricingMode">
-                                                    <option value="usage">Б — по фактическому расходу</option>
+                                                    <option value="">Выберите…</option>
+                                                <option value="usage">Б — по фактическому расходу</option>
                                                     <option value="purchase">А — по фактической закупке</option>
                                                 </select>
                                             </label>
