@@ -361,6 +361,7 @@ html.dark {
     font: 500 var(--t-base)/var(--t-base-lh) var(--font-sans); cursor: pointer;
   }
   .nav-item:hover, .sidebar-module-item:hover { background: var(--c-hover); color: var(--c-ink); }
+  .nav-item .nav-badge { margin-left: auto; white-space: nowrap; flex: none; }
   .nav-item svg, .sidebar-module-item svg { width: 18px; height: 18px; flex: none; color: var(--c-faint); }
   .nav-item.active, .sidebar-module-item.active { background: var(--accent-soft); color: var(--accent-text); }
   .nav-item.active svg, .sidebar-module-item.active svg { color: var(--accent); }
@@ -1303,6 +1304,11 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 .admin-view .config-table td:first-child input:not([type=number]):not([type=checkbox]) { width:100%; max-width:420px; }
 .admin-view .config-table td select { width:auto; min-width:150px; max-width:240px; }
 .admin-view .laser-config-table .config-table td:first-child { min-width:220px; }
+/* Сетка полей гравировки: подпись, поле и подсказка — общие строки сетки, поэтому поля
+   стоят на одной линии, даже когда подпись соседа переносится. */
+.admin-view .config-clean-grid.laser-grid { grid-template-columns:repeat(auto-fill,minmax(176px,1fr)); }
+.admin-view .config-clean-grid.laser-grid > .config-clean-field { display:grid; grid-row:span 3; grid-template-rows:subgrid; gap:6px; }
+.admin-view .config-clean-grid.laser-grid > .config-clean-field > .config-clean-label { align-self:end; }
 .admin-view .laser-config-table .config-table td input:not([type=number]):not([type=checkbox]) { width:120px; }
 .admin-view .laser-config-table .config-table th { white-space:normal; }
 .admin-view .laser-config-table .config-table td input[type=number] { width:96px; }
@@ -1358,7 +1364,8 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 }
 .admin-view .config-icon-btn:hover { color:var(--a-danger); background:var(--a-danger-soft); }
 .admin-view .config-table td .btn.wide-danger:hover {
-  background-color:var(--a-danger-soft);
+  /* Общее правило .btn.wide-danger:hover задаёт фон сокращённо и сбрасывает повтор: иконка размножалась. */
+  background-color:var(--a-danger-soft); background-repeat:no-repeat; background-position:center; background-size:16px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23b42318' stroke-width='1.6'%3E%3Cpath d='M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'/%3E%3C/svg%3E");
 }
 .admin-view .config-th-with-action .config-icon-btn { width:22px; height:22px; }

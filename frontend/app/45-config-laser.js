@@ -15,7 +15,7 @@
   }
 
   function laserGrid(fields) {
-    return `<div class="config-clean-grid">${fields.join('')}</div>`;
+    return `<div class="config-clean-grid laser-grid">${fields.join('')}</div>`;
   }
 
   function renderLaserRates() {
@@ -23,17 +23,17 @@
     return cleanCard('Цена изделия', laserGrid([
       num('Ставка времени', 'hourly_rate', '₽/час', 'Труд + станок + прибыль. Умножается на полное время изделия.'),
       num('База на изделие', 'base_fee', '₽', 'Приладка, добавляется к каждому изделию.'),
-      num('Минимальная стоимость заказа', 'min_order', '₽'),
-      num('Шаг округления цены', 'selling_round_step', '₽', 'Цена заказа округляется вверх до шага.'),
+      num('Минимальный заказ', 'min_order', '₽', 'Заказ дешевле этой суммы не считается.'),
+      num('Шаг округления', 'selling_round_step', '₽', 'Цена заказа округляется вверх до шага.'),
     ]), 'цена/шт = материал + база + полное время (ч) × ставка; заказ = макс(минимум, цена/шт × тираж).')
     + cleanCard('Время', laserGrid([
       num('Руки на изделие', 'handling_minutes', 'мин', 'Укладка, снятие, очистка — в полное время, не в машинное.'),
-      num('Накладное машинное время', 'job_overhead_minutes', 'мин', 'Фокусировка, позиционирование на каждое изделие.'),
-      num('Скорость реза контура', 'cut_speed_cm_min', 'см/мин', 'Для опции рамки: периметр / скорость.'),
+      num('Накладное время', 'job_overhead_minutes', 'мин', 'Машинное: фокусировка и позиционирование на каждое изделие.'),
+      num('Скорость реза', 'cut_speed_cm_min', 'см/мин', 'Для опции рамки: периметр / скорость.'),
     ]), 'Машинное время = площадь гравировки / производительность режима + накладное + рез.')
     + cleanCard('Материал и себестоимость', laserGrid([
       num('Отход материала', 'waste_percent', '%', 'Материал на изделие делится на (1 − отход).'),
-      num('Станко-час для себестоимости', 'machine_hour_cost', '₽/час', 'Себестоимость = материал + машинное время × станко-час.'),
+      num('Станко-час', 'machine_hour_cost', '₽/час', 'Для себестоимости: себестоимость = материал + машинное время × станко-час.'),
       cleanField('Ставка налога', ['TAX_RATE'], {kind:'number', ratio:true, unit:'%', help:'Вычитается из выручки при расчёте прибыли, к цене клиента не прибавляется.'}),
     ]))
     + cleanCard('Калибровка', laserGrid([
@@ -44,9 +44,9 @@
   function renderLaserRegimes() {
     const rows = (state.configEditorData.regimes || []).map((r, i) => {
       const p = ['regimes', i];
-      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'rate_cm2_min'], {kind:'number'}), `<code>${escapeHtml(r.id || '')}</code>`, laserButton('delete-row','Удалить',p,true)];
+      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'rate_cm2_min'], {kind:'number'}), laserButton('delete-row','Удалить',p,true)];
     });
-    return cleanCard('Режимы качества', laserTable(['Название','Производительность, см²/мин','Код',''], rows),
+    return cleanCard('Режимы качества', laserTable(['Название','Производительность, см²/мин',''], rows),
       'Производительность — сколько см² гравируемой зоны станок проходит за минуту. Чем точнее режим (выше DPI), тем она ниже.',
       laserButton('add-regime','Добавить режим',['regimes']));
   }
@@ -54,9 +54,9 @@
   function renderLaserFill() {
     const rows = (state.configEditorData.fill_levels || []).map((f, i) => {
       const p = ['fill_levels', i];
-      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'coverage'], {kind:'number', ratio:true}), `<code>${escapeHtml(f.id || '')}</code>`, laserButton('delete-row','Удалить',p,true)];
+      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'coverage'], {kind:'number', ratio:true}), laserButton('delete-row','Удалить',p,true)];
     });
-    return cleanCard('Уровни заполнения', laserTable(['Название','Доля площади, %','Код',''], rows),
+    return cleanCard('Уровни заполнения', laserTable(['Название','Доля площади, %',''], rows),
       'Какая доля изделия занята гравируемой зоной. Площадь гравировки = площадь изделия × доля.',
       laserButton('add-fill','Добавить уровень',['fill_levels']));
   }

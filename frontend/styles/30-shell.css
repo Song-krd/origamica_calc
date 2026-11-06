@@ -87,6 +87,7 @@
     font: 500 var(--t-base)/var(--t-base-lh) var(--font-sans); cursor: pointer;
   }
   .nav-item:hover, .sidebar-module-item:hover { background: var(--c-hover); color: var(--c-ink); }
+  .nav-item .nav-badge { margin-left: auto; white-space: nowrap; flex: none; }
   .nav-item svg, .sidebar-module-item svg { width: 18px; height: 18px; flex: none; color: var(--c-faint); }
   .nav-item.active, .sidebar-module-item.active { background: var(--accent-soft); color: var(--accent-text); }
   .nav-item.active svg, .sidebar-module-item.active svg { color: var(--accent); }

@@ -215,7 +215,7 @@ HTML;
                         <button class="nav-item" data-view="config" type="button"><span data-icon="config"></span>Конфигурация</button>
                         <button class="nav-item" data-view="versions" type="button"><span data-icon="versions"></span>Версии</button>
                         <button class="nav-item" data-view="backups" type="button"><span data-icon="backups"></span>Резервные копии</button>
-                        <button class="nav-item" data-view="updates" type="button"><span data-icon="updates"></span>Обновление<span id="updateAvailableBadge" class="ds-badge" hidden>Есть новая версия</span></button>
+                        <button class="nav-item" data-view="updates" type="button"><span data-icon="updates"></span>Обновление<span id="updateAvailableBadge" class="ds-badge is-ok nav-badge" hidden title="Есть новая версия">Новая</span></button>
                         <button class="nav-item" data-view="system" type="button"><span data-icon="system"></span>Система</button>
                     </nav>
                 </div>
