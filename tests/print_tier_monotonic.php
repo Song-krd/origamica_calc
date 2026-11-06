@@ -36,6 +36,13 @@ $p98 = $sheet->calculate(['format' => 'A4', 'quantity' => 98, 'print_type' => '4
 $p99 = $sheet->calculate(['format' => 'A4', 'quantity' => 99, 'print_type' => '4+0', 'paper_type' => 'Мелованная 115г'])['selling_price'];
 assert($p98 <= $p99, "sheet 98 ({$p98}) дороже 99 ({$p99})");
 
+// Себестоимость остаётся строго по тарифу поставщика: 49 листов × 40 ₽, а не 50 × 35 ₽.
+$adminRow = $sheet->calculate(['format' => 'A4', 'quantity' => 98, 'print_type' => '4+0', 'paper_type' => 'Мелованная 115г'], true)['admin'];
+assert(abs((float)$adminRow['print']['cost'] - 1960.0) < 0.01, 'себестоимость печати 98 шт. должна быть 1960, а не ' . $adminRow['print']['cost']);
+assert(abs((float)$adminRow['print']['price_per_sheet'] - 40.0) < 0.01, 'тариф поставщика должен остаться 40 ₽/лист');
+assert(abs((float)$adminRow['cost']['total'] - 2303.0) < 0.01, 'общая себестоимость 98 шт.: ' . $adminRow['cost']['total']);
+echo "OK sheet cost is real supplier cost\n";
+
 $notepad = new NotepadCalculator($config);
 $notepadBase = ['format' => 'A5', 'pages' => 50, 'cover_paper' => 'Мелованная 300г', 'cover_print' => '4+0', 'block_paper' => 'Офсетная 80г', 'block_print' => '1+0', 'binding' => 'Пружина металлическая', 'orientation' => 'long'];
 assertNonDecreasing('notepad quantity', (function () use ($notepad, $notepadBase) {

@@ -511,7 +511,9 @@ final class CalendarCalculator
     /** @param array<string,mixed> $calc @param array<string,mixed> $common @return array<string,mixed> */
     private function finalize(array $calc, array $common, bool $isAdmin): array
     {
-        $markupBase=max(0.0,(float)$calc['printed_production_cost']);
+        $printTierDiscount=0.0;
+        foreach ((array)$calc['printed_parts'] as $part) { $printTierDiscount+=max(0.0,(float)$part['print_cost']-(float)($part['print_billed_cost']??$part['print_cost'])); }
+        $markupBase=max(0.0,(float)$calc['printed_production_cost']-$printTierDiscount);
         $defaultRate=$this->markupRate($markupBase);
         $appliedRate=$isAdmin && $common['main_markup_percentage']!==null ? max(0.0,(float)$common['main_markup_percentage']/100) : $defaultRate;
         $mainMarkup=$markupBase*$appliedRate;
@@ -592,6 +594,7 @@ final class CalendarCalculator
                 $parts[$i]['print_price_per_sheet']=(float)$detail['price_per_sheet'];
                 $parts[$i]['print_range_key']=(string)$detail['range_key'];
                 $parts[$i]['print_cost']=(int)$parts[$i]['sheets']*(float)$detail['price_per_sheet'];
+                $parts[$i]['print_billed_cost']=(int)$parts[$i]['sheets']*(float)$detail['billed_price_per_sheet'];
                 $parts[$i]['total']=(float)$parts[$i]['paper_cost']+(float)$parts[$i]['print_cost']+(float)$parts[$i]['lamination_cost'];
             }
         }
@@ -656,8 +659,8 @@ final class CalendarCalculator
             $coeff=(float)($this->config['PRINT_COEFFICIENTS'][$type]??1); $baseType=str_ends_with($type,'+1')?'4+4':'4+0';
             $base=(array)($this->config['PRINT_PRICES'][$baseType]??$this->config['PRINT_PRICES']['4+0']??[]); $direct=array_map(static fn($v):float=>(float)$v*$coeff,$base);
         }
-        $price=PrintTiers::effectivePrice($direct,$range,$sheets);
-        return ['range_key'=>$range,'price_per_sheet'=>$price,'total_cost'=>$price*$sheets];
+        $price=(float)($direct[$range]??$direct['0-10']??0); $billed=PrintTiers::effectivePrice($direct,$range,$sheets);
+        return ['range_key'=>$range,'price_per_sheet'=>$price,'total_cost'=>$price*$sheets,'billed_price_per_sheet'=>$billed];
     }
 
     private function priceRangeKey(int $sheets): string

@@ -125,6 +125,8 @@ final class SheetCalculator
         $paperCost = $paperPrice * $sheets;
         $print = $this->printDetails($normalized['print_type'], $sheets, $sheets);
         $printCost = (float)$print['total_cost'];
+        // Себестоимость — строго по тарифу поставщика; клиенту печать не дороже первого заказа следующего диапазона.
+        $printBilledCost = (float)($print['billed_cost'] ?? $printCost);
 
         $postItems = [];
         $laminationCost = 0.0;
@@ -154,7 +156,7 @@ final class SheetCalculator
         }
 
         $totalCost = $paperCost + $printCost + $postProcessingCost + $logisticsCost;
-        $markupBase = $paperCost + $printCost + $laminationCost;
+        $markupBase = $paperCost + $printBilledCost + $laminationCost;
         $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $normalized['main_markup_percentage'] !== null
             ? max(0.0, (float)$normalized['main_markup_percentage'] / 100)
@@ -528,12 +530,14 @@ final class SheetCalculator
             $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
             $prices = array_map(static fn($v): float => (float)$v * $coeff, $basePrices);
         }
-        $price = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
+        $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+        $billed = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
         return [
             'range_key' => $rangeKey,
             'range_sheets' => $rangeSheets,
             'price_per_sheet' => $price,
             'total_cost' => $price * $specificSheets,
+            'billed_cost' => $billed * $specificSheets,
         ];
     }
 

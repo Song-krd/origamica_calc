@@ -196,12 +196,15 @@ final class NotepadCalculator
 
         // Для legacy-блокнотов вся производственная себестоимость участвует
         // в единой основной наценке. Отдельной 50%-ной наценки на услуги здесь нет.
-        $defaultMarkupRate = $this->markupRate($totalCost);
+        // Скидка границы диапазона печати уменьшает только цену клиенту, не себестоимость.
+        $printTierDiscount = max(0.0, ($coverPrintCost - (float)($coverPrint['billed_cost'] ?? $coverPrintCost)) + ($blockPrintCost - (float)($blockPrint['billed_cost'] ?? $blockPrintCost)));
+        $markupBase = $totalCost - $printTierDiscount;
+        $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $n['main_markup_percentage'] !== null
             ? max(0.0, (float)$n['main_markup_percentage'] / 100)
             : $defaultMarkupRate;
-        $markup = $totalCost * $appliedMarkupRate;
-        $rawSellingPrice = $totalCost + $markup;
+        $markup = $markupBase * $appliedMarkupRate;
+        $rawSellingPrice = $markupBase + $markup;
         $sellingPrice = $this->roundUp($rawSellingPrice, 50.0);
         $rounding = $sellingPrice - $rawSellingPrice;
         $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
@@ -314,7 +317,7 @@ final class NotepadCalculator
                     'total' => $this->money($totalCost),
                 ],
                 'pricing' => [
-                    'markup_base' => $this->money($totalCost),
+                    'markup_base' => $this->money($markupBase),
                     'default_markup_percentage' => $this->percent($defaultMarkupRate * 100),
                     'applied_markup_percentage' => $this->percent($appliedMarkupRate * 100),
                     'main_markup' => $this->money($markup),
@@ -555,12 +558,14 @@ final class NotepadCalculator
         $prices = (array)($this->config['PRINT_PRICES'][$type] ?? []);
         if ($prices) {
             $rangeKey = $this->legacyPriceRangeKey($totalSheets);
-            $price = PrintTiers::effectivePrice($prices, $rangeKey, $totalSheets, true);
+            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+            $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $totalSheets, true);
             return [
                 'range_key' => $rangeKey,
                 'range_sheets' => $totalSheets,
                 'price_per_sheet' => $price,
                 'total_cost' => $price * $specificSheets,
+                'billed_cost' => $billedPrice * $specificSheets,
                 'description' => "Диапазон {$rangeKey} по общим {$totalSheets} листам",
             ];
         }

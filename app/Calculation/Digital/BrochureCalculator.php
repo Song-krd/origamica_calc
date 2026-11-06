@@ -239,7 +239,9 @@ final class BrochureCalculator
         }
 
         $totalCost = $assemblyBase + $assemblyCost + $logisticsCost;
-        $markupBase = max(0.0, $totalCost - $logisticsCost);
+        // Скидка границы диапазона печати уменьшает только цену клиенту, не себестоимость.
+        $printTierDiscount = max(0.0, ((float)$blockPrint['total_cost'] - (float)($blockPrint['billed_cost'] ?? $blockPrint['total_cost'])) + ((float)$coverPrint['total_cost'] - (float)($coverPrint['billed_cost'] ?? $coverPrint['total_cost'])));
+        $markupBase = max(0.0, $totalCost - $logisticsCost - $printTierDiscount);
         $defaultMarkupRate = $this->markupRate($markupBase);
         $appliedMarkupRate = $isAdmin && $n['main_markup_percentage'] !== null
             ? max(0.0, (float)$n['main_markup_percentage'] / 100)
@@ -616,13 +618,16 @@ final class BrochureCalculator
         $baseType = null;
         $coefficient = null;
         if ($prices) {
-            $price = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
+            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+            $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
             $description = "Диапазон {$rangeKey} по общим {$rangeSheets} листам";
         } else {
             $coefficient = (float)($this->config['PRINT_COEFFICIENTS'][$type] ?? 1);
             $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
             $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
-            $price = PrintTiers::effectivePrice(array_map(static fn($v): float => (float)$v * $coefficient, $basePrices), $rangeKey, $rangeSheets);
+            $scaled = array_map(static fn($v): float => (float)$v * $coefficient, $basePrices);
+            $price = (float)($scaled[$rangeKey] ?? $scaled['0-10'] ?? 0);
+            $billedPrice = PrintTiers::effectivePrice($scaled, $rangeKey, $rangeSheets);
             $description = "Коэффициент {$coefficient} от {$baseType}; диапазон {$rangeKey} по общим {$rangeSheets} листам";
         }
         return [
@@ -630,6 +635,7 @@ final class BrochureCalculator
             'range_sheets' => $rangeSheets,
             'price_per_sheet' => $price,
             'total_cost' => $price * $specificSheets,
+            'billed_cost' => $billedPrice * $specificSheets,
             'description' => $description,
             'base_type' => $baseType,
             'coefficient' => $coefficient,
