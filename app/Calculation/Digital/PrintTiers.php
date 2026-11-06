@@ -21,9 +21,8 @@ final class PrintTiers
      * Цена за лист с ограничением сверху стоимостью первого заказа следующего диапазона.
      *
      * @param array<string,mixed> $prices цены за лист по диапазонам
-     * @param bool $inclusive true, если граница входит в нижний диапазон (блокноты: 10 листов — ещё «0-10»)
      */
-    public static function effectivePrice(array $prices, string $rangeKey, int $rangeSheets, bool $inclusive = false): float
+    public static function effectivePrice(array $prices, string $rangeKey, int $rangeSheets: float
     {
         $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
         if (!isset(self::NEXT[$rangeKey]) || $rangeSheets <= 0) {
@@ -31,7 +30,6 @@ final class PrintTiers
         }
         [$boundary, $nextKey] = self::NEXT[$rangeKey];
         $next = (float)($prices[$nextKey] ?? $prices['0-10'] ?? 0);
-        $firstOfNext = $inclusive ? $boundary + 1 : $boundary;
-        return min($price, $next * $firstOfNext / $rangeSheets);
+        return min($price, $next * $boundary / $rangeSheets);
     }
 }
