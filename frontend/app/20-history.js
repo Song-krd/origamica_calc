@@ -1,5 +1,6 @@
   // ───────── Calculation history ─────────
-  const historyModuleLabel = id => COPY_TEMPLATE_MODULES[id]?.label || id;
+  const historyModuleLabel = id => id === 'proposal' ? 'Предложение' : (COPY_TEMPLATE_MODULES[id]?.label || id);
+  const historyKindLabel = item => item.kind === 'proposal' ? `Предложение · ${item.items_count} ${pluralItems(item.items_count)}${item.version_no > 1 ? ` · версия ${item.version_no}` : ''}` : historyModuleLabel(item.module);
   const historyMoney = value => value === null || value === undefined ? '—' : `${formatMoney(value)} ₽`;
   let historySearchTimer = null;
 
@@ -8,7 +9,7 @@
     if (!root) return;
     const select = $('#historyModule');
     if (select && select.options.length <= 1) {
-      select.insertAdjacentHTML('beforeend', Object.entries(COPY_TEMPLATE_MODULES).map(([id, m]) => `<option value="${escapeHtml(id)}">${escapeHtml(m.label)}</option>`).join(''));
+      select.insertAdjacentHTML('beforeend', `<option value="proposal">Предложения</option>` + Object.entries(COPY_TEMPLATE_MODULES).map(([id, m]) => `<option value="${escapeHtml(id)}">${escapeHtml(m.label)}</option>`).join(''));
     }
     const q = $('#historySearch')?.value.trim() || '';
     const module = select?.value || '';
@@ -20,8 +21,8 @@
       root.innerHTML = data.items.length ? `<div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>№</th><th>Когда</th><th>Калькулятор</th><th class="is-wide">Что считали</th><th class="is-num">Сумма</th><th>Прайс</th></tr></thead><tbody>${data.items.map(item => `<tr data-history-id="${item.id}" tabindex="0" title="Открыть расчёт ${escapeHtml(item.number)}">
           <td class="is-num"><strong>${item.id}</strong></td>
           <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}</td>
-          <td>${escapeHtml(historyModuleLabel(item.module))}</td>
-          <td class="is-wide">${escapeHtml(item.summary)}</td>
+          <td>${escapeHtml(historyKindLabel(item))}</td>
+          <td class="is-wide">${escapeHtml(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${escapeHtml(item.comment_preview)}</small>` : ''}</td>
           <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
           <td>${item.prices_updated_since ? `<span class="admin-status is-warn" title="После этого расчёта публиковались новые редакции прайса">Обновлялся</span>` : '<span class="admin-status is-ok">Тот же</span>'}</td>
         </tr>`).join('')}</tbody></table></div>`
@@ -46,14 +47,26 @@
     try {
       const { item } = await api('history.get', { query:`id=${id}` });
       state.historyItem = item;
-      $('#historyDialogTitle').textContent = `Расчёт ${item.number}`;
-      $('#historyDialogMeta').textContent = `${historyModuleLabel(item.module)}, ${adminDateTime(item.created_at)}`;
+      const isProposal = item.kind === 'proposal';
+      $('#historyDialogTitle').textContent = `${isProposal ? 'Предложение' : 'Расчёт'} ${item.number}`;
+      $('#historyDialogMeta').textContent = `${historyKindLabel(item)}, ${adminDateTime(item.created_at)}`;
       $('#historyDialogFacts').innerHTML = [
-        ['Сумма для клиента', historyMoney(item.selling_price)],
+        [isProposal ? 'Итого по предложению' : 'Сумма для клиента', historyMoney(item.selling_price)],
+        ...(isProposal && item.based_on_id ? [['Основано на', `предложение № ${item.based_on_id}`]] : []),
         ['Редакция прайса', `№ ${item.config_version}${item.prices_updated_since ? ' (с тех пор обновлялся)' : ''}`],
         ['Посчитано в режиме', item.mode === 'admin' ? 'Администратор' : 'Менеджер'],
       ].map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
       $('#historyDialogText').textContent = item.copied_text;
+      // Комментарий внутренний: показываем только как текст, без разметки.
+      $('#historyComment').hidden = !item.comment;
+      $('#historyCommentText').textContent = item.comment || '';
+      const itemsBox = $('#historyItems');
+      itemsBox.hidden = !isProposal;
+      itemsBox.replaceChildren();
+      if (isProposal) {
+        itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
+      }
+      $('#historyReopen').hidden = !isProposal;
       $('#historyCompare').hidden = true;
       $('#historyRecalc').disabled = false;
       $('#historyDelete').classList.toggle('hidden', !state.admin);
@@ -72,7 +85,8 @@
         : diff === 0 ? 'Цена не изменилась.'
         : `${diff > 0 ? 'Дороже' : 'Дешевле'} на ${historyMoney(Math.abs(diff))} (${c.selling_price_then ? `${diff > 0 ? '+' : '−'}${Math.abs(diff / c.selling_price_then * 100).toFixed(1).replace('.', ',')} %` : ''}).`;
       box.className = `history-compare ${diff ? 'is-changed' : 'is-same'}`;
-      box.innerHTML = `<strong>Сейчас: ${historyMoney(c.selling_price_now)}</strong><span>${escapeHtml(verdict)} Расчёт повторён с теми же параметрами по редакции прайса №\u00a0${c.config_version_now}.</span>`;
+      const changed = (c.changed_items || []).map(x => `${x.title}: ${x.then === null ? '—' : historyMoney(x.then)} → ${historyMoney(x.now)}`);
+      box.innerHTML = `<strong>Сейчас: ${historyMoney(c.selling_price_now)}</strong><span>${escapeHtml(verdict)} Расчёт повторён с теми же параметрами по редакции прайса №\u00a0${c.config_version_now}. Сохранённая запись не изменилась.</span>${changed.length ? `<span>Изменились позиции: ${escapeHtml(changed.join('; '))}</span>` : ''}`;
       box.hidden = false;
     } catch (e) {
       box.className = 'history-compare is-error';
@@ -89,10 +103,17 @@
     $('#historyNext')?.addEventListener('click', () => loadHistory((state.historyPage || 1) + 1));
     $('#historyDialogClose')?.addEventListener('click', () => $('#historyDialog').close());
     $('#historyRecalc')?.addEventListener('click', compareHistoryItem);
+    $('#historyReopen')?.addEventListener('click', () => {
+      const item = state.historyItem; if (!item || item.kind !== 'proposal') return;
+      if (!loadProposalFromHistory(item)) return;
+      $('#historyDialog').close();
+      openProposalDialog();
+      flash(`Предложение ${item.number} открыто как черновик новой версии.`);
+    });
     $('#historyCopy')?.addEventListener('click', async () => {
       const item = state.historyItem; if (!item) return;
       const copied = await copyTextToClipboard(item.copied_text);
-      flash(copied ? `Текст расчёта ${item.number} скопирован.` : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', copied ? 'success' : 'error');
+      flash(copied ? `Текст ${item.kind === 'proposal' ? 'предложения' : 'расчёта'} ${item.number} скопирован.` : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', copied ? 'success' : 'error');
     });
     $('#historyDelete')?.addEventListener('click', async () => {
       const item = state.historyItem; if (!item || !state.admin) return;

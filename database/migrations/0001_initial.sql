@@ -77,7 +77,9 @@ CREATE TABLE IF NOT EXISTS `{{prefix}}backups` (
 CREATE TABLE IF NOT EXISTS `{{prefix}}calculations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `module_id` varchar(80) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'single',
   `product_id` varchar(120) NULL,
+  `title` varchar(255) NULL,
   `summary` varchar(255) NULL,
   `selling_price` decimal(14,2) NULL,
   `mode` enum('manager','admin') NOT NULL DEFAULT 'manager',
@@ -88,10 +90,24 @@ CREATE TABLE IF NOT EXISTS `{{prefix}}calculations` (
   `config_version` int unsigned NOT NULL,
   `app_version` varchar(80) NOT NULL,
   `created_at` datetime NOT NULL,
+  `comment` text NULL,
+  `comment_search` text NULL,
+  `comment_digits` text NULL,
+  `proposal_id` bigint unsigned NULL,
+  `position` int unsigned NULL,
+  `based_on_id` bigint unsigned NULL,
+  `version_no` int unsigned NOT NULL DEFAULT 1,
+  `quantity` int unsigned NULL,
+  `unit_price` decimal(14,2) NULL,
+  `delivery_included` tinyint(1) NOT NULL DEFAULT 0,
+  `request_key` char(36) NULL,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_calc_request_key` (`request_key`),
   KEY `idx_calc_module` (`module_id`),
   KEY `idx_calc_created` (`created_at`),
-  KEY `idx_calc_input_hash` (`input_hash`)
+  KEY `idx_calc_input_hash` (`input_hash`),
+  KEY `idx_calc_proposal` (`proposal_id`,`position`),
+  KEY `idx_calc_kind` (`kind`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `{{prefix}}site_access_tokens` (

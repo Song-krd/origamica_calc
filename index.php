@@ -42,6 +42,18 @@ $favicon = (string)($branding['favicon'] ?? '');
 function calcQuoteAside(string $dom): string
 {
     $d = htmlspecialchars($dom, ENT_QUOTES, 'UTF-8');
+    // Сравнение тиражей и предложение — только для цифровой печати.
+    $digital = in_array($dom, ['sheet', 'notepad', 'brochure', 'calendar'], true);
+    $tools = $digital ? <<<HTML
+                            <div id="{$d}EditBar" class="calc-edit-bar" role="status" hidden>
+                                <span id="{$d}EditBarText"></span>
+                                <button id="{$d}EditCancel" class="btn ghost small" type="button">Отменить правку</button>
+                            </div>
+                            <div class="calc-quote-tools">
+                                <button id="{$d}AddToProposal" class="btn secondary" type="button" disabled><span data-icon="proposal"></span><span id="{$d}AddToProposalLabel">В предложение</span></button>
+                                <button id="{$d}CompareToggle" class="btn secondary" type="button" aria-expanded="false" aria-controls="{$d}Compare"><span data-icon="compare"></span>Сравнить тиражи</button>
+                            </div>
+HTML : '';
     return <<<HTML
                     <aside class="calc-aside" aria-label="Итог расчёта">
                         <section id="{$d}Quote" class="calc-quote" data-state="idle" aria-labelledby="{$d}QuoteTitle">
@@ -59,6 +71,13 @@ function calcQuoteAside(string $dom): string
                                 <button id="{$d}SummaryPurchase" class="btn secondary wide v2-purchase-copy" type="button" hidden disabled>Скопировать закупку</button>
                                 <button id="{$d}SummaryRetry" class="btn secondary wide" type="button" hidden><span data-icon="updates"></span>Повторить расчёт</button>
                             </div>
+{$tools}
+                            <details id="{$d}CommentBox" class="calc-comment">
+                                <summary>Комментарий для истории<span id="{$d}CommentFlag" class="ds-badge" hidden>добавлен</span></summary>
+                                <label class="sr-only" for="{$d}Comment">Комментарий для истории</label>
+                                <textarea id="{$d}Comment" class="calc-comment-input" rows="3" maxlength="1000" placeholder="Например: «Баракуда», +7 999 123-45-67 или заметка для себя"></textarea>
+                                <div class="calc-comment-foot"><span>Внутренний: не попадает в текст для клиента и не влияет на цену.</span><span><span id="{$d}CommentCount">0 / 1000</span> <button id="{$d}CommentClear" class="btn ghost small" type="button" hidden>Очистить</button></span></div>
+                            </details>
                             <details class="calc-quote-params" open>
                                 <summary>Параметры заказа</summary>
                                 <dl id="{$d}Params"></dl>
@@ -70,6 +89,28 @@ function calcQuoteAside(string $dom): string
                         <div class="calc-mbar-price"><span>Для клиента</span><strong id="{$d}MobileTotal">—</strong></div>
                         <button id="{$d}MobileCopy" class="btn primary" type="button" disabled><span data-icon="copy"></span>Скопировать</button>
                     </div>
+HTML;
+}
+
+/** Сравнение тиражей — в левой колонке под формой (панель итога закреплена справа). */
+function calcComparePanel(string $dom): string
+{
+    $d = htmlspecialchars($dom, ENT_QUOTES, 'UTF-8');
+    return <<<HTML
+                        <section id="{$d}Compare" class="ds-card calc-compare" aria-labelledby="{$d}CompareTitle" hidden>
+                            <div class="ds-card-head"><h2 id="{$d}CompareTitle">Сравнение тиражей</h2><button id="{$d}CompareClose" class="btn ghost small" type="button">Свернуть</button></div>
+                            <div class="ds-card-body compare-body">
+                                <p class="hint">Изделие, бумага, цветность и услуги — как в форме; меняется только тираж. Варианты — альтернативы: стоимости не суммируются.</p>
+                                <div id="{$d}CompareInputs" class="compare-inputs" role="group" aria-label="Тиражи для сравнения"></div>
+                                <div class="compare-actions">
+                                    <button id="{$d}CompareAdd" class="btn secondary small" type="button">Добавить тираж</button>
+                                    <button id="{$d}CompareRun" class="btn primary small" type="button">Сравнить</button>
+                                    <button id="{$d}CompareCopy" class="btn secondary small" type="button" disabled><span data-icon="copy"></span>Копировать таблицу</button>
+                                </div>
+                                <div id="{$d}CompareNotice" class="compare-notice" role="status" aria-live="polite"></div>
+                                <div id="{$d}CompareResults" class="compare-grid"></div>
+                            </div>
+                        </section>
 HTML;
 }
 ?>
@@ -129,6 +170,7 @@ HTML;
                 <span class="topbar-meta-item"><time id="topbarCurrentTime">--:--:--</time> · <time id="topbarCurrentDate">--.--.----</time></span>
                 <span class="topbar-meta-item">v<?= htmlspecialchars((string)($version['version'] ?? ''), ENT_QUOTES, 'UTF-8') ?></span>
             </div>
+            <button id="proposalToggle" class="btn secondary small proposal-toggle" type="button" aria-haspopup="dialog" aria-label="Предложение: позиций нет"><span data-icon="proposal"></span><span class="proposal-toggle-text">Предложение</span><span id="proposalCount" class="proposal-count" hidden>0</span></button>
             <div class="mode-control">
                 <button id="accessButton" class="mode-pill" type="button" data-mode="guest" aria-haspopup="false">
                     <span class="mode-pill-dot" aria-hidden="true"></span>
@@ -271,6 +313,7 @@ HTML;
                                 <div id="sheetLogistics" class="option-list compact"></div>
                             </section>
                         </form>
+<?= calcComparePanel('sheet') ?>
                         <div id="sheetResult" class="calc-details" aria-live="polite"></div>
                     </div>
 <?= calcQuoteAside('sheet') ?>
@@ -356,6 +399,7 @@ HTML;
 
                             </section>
                         </form>
+<?= calcComparePanel('notepad') ?>
                         <div id="notepadResult" class="calc-details" aria-live="polite"></div>
                     </div>
 <?= calcQuoteAside('notepad') ?>
@@ -434,6 +478,7 @@ HTML;
 
                             </section>
                         </form>
+<?= calcComparePanel('brochure') ?>
                         <div id="brochureResult" class="calc-details" aria-live="polite"></div>
                     </div>
 <?= calcQuoteAside('brochure') ?>
@@ -613,6 +658,7 @@ HTML;
 
                             </section>
                         </form>
+<?= calcComparePanel('calendar') ?>
                         <div id="calendarResult" class="calc-details" aria-live="polite"></div>
                     </div>
 <?= calcQuoteAside('calendar') ?>
@@ -888,16 +934,51 @@ HTML;
                 </div>
             </section>
 
+            <dialog id="proposalDialog" class="proposal-dialog" aria-labelledby="proposalTitle">
+                <div class="proposal-head">
+                    <div>
+                        <h2 id="proposalTitle">Предложение</h2>
+                        <p id="proposalSub">Позиции из разных цифровых калькуляторов в одном документе.</p>
+                    </div>
+                    <button id="proposalClose" class="icon-btn" type="button" aria-label="Закрыть панель предложения"><span data-icon="close" data-icon-size="20"></span></button>
+                </div>
+                <div class="proposal-scroll">
+                    <div id="proposalBanners" class="proposal-banners"></div>
+                    <label class="proposal-field">Название предложения
+                        <input id="proposalNameInput" type="text" maxlength="120" placeholder="Коммерческое предложение" autocomplete="off">
+                    </label>
+                    <ol id="proposalItems" class="proposal-items" aria-label="Позиции предложения"></ol>
+                    <p id="proposalEmpty" class="proposal-empty">Позиций пока нет. Рассчитайте изделие и нажмите «В предложение» — можно переходить между калькуляторами, черновик сохраняется.</p>
+                    <div id="proposalSummary" class="proposal-summary" hidden>
+                        <div class="proposal-total"><span>Итого по предложению</span><strong id="proposalTotal">—</strong></div>
+                        <p class="hint">Сумма конечных цен позиций: без скидок, повторной наценки, общей доставки и объединения печатных листов. Сроки показаны отдельно и не складываются.</p>
+                        <p id="proposalDeliveryNote" class="proposal-delivery-note" hidden></p>
+                    </div>
+                    <details id="proposalCommentBox" class="calc-comment">
+                        <summary>Комментарий для истории<span id="proposalCommentFlag" class="ds-badge" hidden>добавлен</span></summary>
+                        <label class="sr-only" for="proposalComment">Комментарий к предложению</label>
+                        <textarea id="proposalComment" class="calc-comment-input" rows="3" maxlength="1000" placeholder="Например: «Баракуда», +7 999 123-45-67 или заметка для себя"></textarea>
+                        <div class="calc-comment-foot"><span>Внутренний: не попадает в текст для клиента.</span><span id="proposalCommentCount">0 / 1000</span></div>
+                    </details>
+                </div>
+                <div class="proposal-actions">
+                    <button id="proposalCopy" class="btn primary" type="button" disabled><span data-icon="copy"></span>Копировать предложение</button>
+                    <button id="proposalSave" class="btn secondary" type="button" disabled>Сохранить в историю</button>
+                    <button id="proposalRecalc" class="btn ghost" type="button" disabled><span data-icon="updates"></span>Пересчитать</button>
+                    <button id="proposalReset" class="btn ghost is-danger-text" type="button" disabled>Очистить</button>
+                </div>
+            </dialog>
+
             <section class="view hidden admin-view" id="view-history" aria-labelledby="historyTitle">
                 <header class="admin-head">
                     <div class="admin-head-text">
                         <h1 id="historyTitle">История расчётов</h1>
-                        <p>Сюда попадает каждый расчёт, текст которого скопировали для клиента. Номер расчёта можно добавить в сам текст — поле «Номер расчёта» в шаблонах копирования.</p>
+                        <p>Сюда попадает каждый расчёт, текст которого скопировали для клиента, и каждое сохранённое предложение. Номер расчёта можно добавить в сам текст — поле «Номер расчёта» в шаблонах копирования. Поиск работает и по комментарию, в том числе по телефону без пробелов и скобок.</p>
                     </div>
                 </header>
                 <section class="admin-card">
                     <form class="admin-card-head history-filters" id="historyFilters" role="search">
-                        <label class="history-search"><span class="config-visually-hidden">Поиск по истории</span><input id="historySearch" type="search" placeholder="Номер, формат, бумага, текст расчёта"></label>
+                        <label class="history-search"><span class="config-visually-hidden">Поиск по истории</span><input id="historySearch" type="search" placeholder="Номер, комментарий, телефон, формат, бумага, текст"></label>
                         <label class="history-module"><span class="config-visually-hidden">Калькулятор</span><select id="historyModule"><option value="">Все калькуляторы</option></select></label>
                     </form>
                     <div id="historyTable"><div class="admin-empty">Загрузка…</div></div>
@@ -912,11 +993,14 @@ HTML;
                         <button type="button" class="btn secondary small" id="historyDialogClose">Закрыть</button>
                     </div>
                     <dl class="admin-facts" id="historyDialogFacts"></dl>
+                    <div class="history-comment" id="historyComment" hidden><strong>Комментарий</strong><p id="historyCommentText"></p></div>
                     <div class="history-compare" id="historyCompare" hidden></div>
+                    <div class="history-items" id="historyItems" hidden></div>
                     <pre class="history-text" id="historyDialogText"></pre>
                     <div class="admin-dialog-actions">
                         <button type="button" class="btn secondary is-danger-text admin-only hidden" id="historyDelete">Удалить из истории</button>
                         <span class="admin-dialog-spacer"></span>
+                        <button type="button" class="btn secondary" id="historyReopen" hidden>Открыть как новую версию</button>
                         <button type="button" class="btn secondary" id="historyRecalc">Сравнить с текущим прайсом</button>
                         <button type="button" class="btn primary" id="historyCopy" autofocus>Скопировать текст</button>
                     </div>

@@ -190,7 +190,7 @@
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 3000);
     try {
-      const data = await api('history.save', { method:'POST', body:{ module:moduleId, params, text }, signal:controller.signal });
+      const data = await api('history.save', { method:'POST', body:{ module:moduleId, params, text, comment:commentValue(moduleId) }, signal:controller.signal });
       return data.saved || null;
     } catch (_) {
       return { failed:true };

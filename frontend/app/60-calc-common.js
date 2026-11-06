@@ -47,6 +47,8 @@
       else total.setAttribute('aria-label', `${total.textContent}: цена неактуальна, ожидается пересчёт`);
     }
     syncQuote(dom);
+    if (tone === 'ok' && DIGITAL_DOMS.includes(dom)) noteConfigVersion(accepted.get(QUOTE_MODULES[dom])?.result?.config_version);
+    compareOnQuote(dom);
   }
 
   // Кнопки копирования доступны только для актуального, принятого результата.
@@ -55,6 +57,7 @@
     const canClient = window.CalculatorQuote.canCopy(module, 'client');
     const canSupplier = window.CalculatorQuote.canCopy(module, 'supplier');
     for (const id of ['SummaryCopy', 'MobileCopy']) { const b = quoteEl(dom, id); if (b) b.disabled = !canClient; }
+    if (DIGITAL_DOMS.includes(dom)) syncProposalButton(dom);
     const purchase = quoteEl(dom, 'SummaryPurchase');
     if (purchase) {
       const entry = accepted.get(module);

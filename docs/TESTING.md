@@ -22,7 +22,7 @@ node --check assets/app.js
 ```bash
 for t in tests/*.php; do
   case "$t" in
-    tests/history_service.php|tests/restore_safety.php) continue ;;
+    tests/history_service.php|tests/restore_safety.php|tests/proposal_service.php) continue ;;
   esac
   php -d zend.assertions=1 -d assert.exception=1 "$t" || exit 1
 done
@@ -37,6 +37,7 @@ Assertions обязательны: часть проверок реализов�
 | Восемь калькуляторов | sheet_engine, notepad_engine, brochure_engine, calendar_engine, wideformat_film_engine, wideformat_banner_engine, wideformat_other_engine, wideformat_sticker_engine |
 | Наценка и валидация | markup_policy, print_tier_monotonic, wideformat_catalog |
 | Сроки и базовые проверки | production_times, smoke |
+| Сравнение тиражей и предложения (без БД) | compare_proposal |
 | Аудит | audit_client, audit_geoip |
 | Обновления | update_manifest, update_lock, github_updates |
 
@@ -46,7 +47,7 @@ Assertions обязательны: часть проверок реализов�
 
 ## Только одноразовая установка
 
-history_service.php, restore_safety.php и tests/*.cjs меняют данные. Создайте
+history_service.php, proposal_service.php, restore_safety.php и tests/*.cjs меняют данные. Создайте
 отдельную установку с отдельной БД и тестовыми паролями; не указывайте рабочие
 подключения. CALC_DISPOSABLE_TEST=1 — подтверждение выбора среды, а не sandbox.
 
@@ -55,7 +56,8 @@ CALC_DISPOSABLE_TEST=1 php -d zend.assertions=1 -d assert.exception=1 tests/hist
 CALC_DISPOSABLE_TEST=1 php -d zend.assertions=1 -d assert.exception=1 tests/restore_safety.php
 ```
 
-restore_safety.php оставляет таблицу calc_unrelated_test. Перед повтором
+proposal_service.php публикует новую редакцию прайса и пишет в историю; без
+`CALC_DISPOSABLE_TEST=1` он завершается без действий. restore_safety.php оставляет таблицу calc_unrelated_test. Перед повтором
 очищайте только собственную одноразовую среду.
 
 Браузерным сценариям нужны Node.js, playwright-core и Chromium. Пример:
@@ -66,7 +68,9 @@ CALC_TEST_PASSWORD='<тестовый пароль администратора>
 node tests/browser_workflows.cjs
 ```
 
-Аналогичные сценарии: configuration_workflows.cjs, wideformat_editor.cjs.
+Аналогичные сценарии: configuration_workflows.cjs, wideformat_editor.cjs, proposal_workflows.cjs
+(сравнение, предложения и комментарии на компьютере и телефоне; `CALC_TEST_PASSWORD` включает режим администратора).
+Если нет `playwright-core`, сценарий proposal_workflows.cjs использует `playwright`.
 Пароль задаётся в окружении тестового запуска, не коммитится и не печатается.
 Проверьте параметры в начале конкретного сценария перед выполнением.
 
