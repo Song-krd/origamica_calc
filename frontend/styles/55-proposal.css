@@ -1,8 +1,8 @@
 /* ── Сравнение тиражей, предложение, комментарий для истории ───────────────── */
 @layer ds-views {
   /* Инструменты в блоке цены */
-  .calc-quote-tools { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
-  .calc-quote-tools .btn { justify-content: center; min-width: 0; padding-inline: var(--sp-2); }
+  .calc-quote-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: var(--sp-2); }
+  .calc-quote-tools .btn { justify-content: center; min-width: 0; padding-inline: var(--sp-2); white-space: normal; text-wrap: balance; line-height: 1.25; }
   .calc-edit-bar { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: var(--c-warn-soft); color: var(--c-ink); font-size: var(--t-sm); line-height: var(--t-sm-lh); }
   .calc-edit-bar[hidden] { display: none; }
 
@@ -21,7 +21,8 @@
   .compare-input { display: flex; align-items: center; gap: var(--sp-1); }
   .compare-input input { box-sizing: border-box; width: 120px; min-height: var(--h-control); padding: 0 var(--sp-3); border: 1px solid var(--c-line-strong); border-radius: var(--r-md); background: var(--c-surface); color: var(--c-ink); font: 500 var(--t-base)/var(--t-base-lh) var(--font-sans); }
   .compare-input input:focus { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
-  .compare-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .compare-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .compare-actions .btn { white-space: nowrap; }
   .compare-notice { min-height: 0; font-size: var(--t-sm); line-height: var(--t-sm-lh); color: var(--c-muted); }
   .compare-notice:empty { display: none; }
   .compare-notice.is-error { color: var(--c-danger); }
@@ -29,7 +30,7 @@
   .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: var(--sp-3); transition: opacity .15s; }
   .compare-grid.is-stale, .compare-grid.is-loading { opacity: .5; }
   .compare-empty { margin: 0; color: var(--c-muted); }
-  .compare-card { display: grid; align-content: start; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
+  .compare-card { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; padding: var(--sp-4); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
   .compare-card.is-selected { border-color: var(--accent); box-shadow: var(--ring); }
   .compare-card.is-error { background: var(--c-danger-soft); border-color: transparent; }
   .compare-card h3 { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 600; }
@@ -39,8 +40,9 @@
   .compare-card dt { color: var(--c-muted); font-size: var(--t-sm); }
   .compare-card dd { margin: 0; color: var(--c-ink); font-size: var(--t-sm); font-weight: 500; text-align: right; overflow-wrap: anywhere; }
   .compare-badges { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
-  .compare-badges:empty { display: none; }
-  .compare-card-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .compare-badges { min-height: 22px; align-content: flex-start; }
+  .compare-card-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin-top: auto; }
+  .compare-card-actions .btn { width: 100%; min-width: 0; justify-content: center; white-space: normal; line-height: 1.25; }
   .compare-error { margin: 0; color: var(--c-danger); font-size: var(--t-sm); line-height: var(--t-sm-lh); }
 
   /* Кнопка в шапке */
@@ -86,7 +88,8 @@
   .proposal-item-price { display: grid; }
   .proposal-item-price strong { color: var(--c-ink); font-size: var(--t-lg); line-height: var(--t-lg-lh); font-weight: 700; font-variant-numeric: tabular-nums; }
   .proposal-item-price small { color: var(--c-muted); font-size: var(--t-xs); }
-  .proposal-item-actions { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+  .proposal-item-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr)); gap: var(--sp-1); }
+  .proposal-item-actions .btn { min-width: 0; white-space: normal; line-height: 1.25; }
   .proposal-summary { display: grid; gap: var(--sp-2); padding: var(--sp-4); border-radius: var(--r-lg); background: var(--c-surface-2); }
   .proposal-summary[hidden] { display: none; }
   .proposal-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); color: var(--c-ink); font-weight: 600; }
@@ -109,9 +112,6 @@
   .admin-view .history-items li b { float: right; font-variant-numeric: tabular-nums; }
   .admin-view .history-items li small { display: block; color: var(--a-muted); font-size: 12px; }
 
-  @media (max-width: 1023px) {
-    .calc-quote-tools { grid-template-columns: 1fr; }
-  }
   @media (max-width: 639px) {
     .proposal-toggle-text { display: none; }
     .proposal-dialog { width: 100vw; border-left: 0; }
@@ -122,7 +122,5 @@
     .topbar .brand-mark { display: none; }
     .compare-grid { grid-template-columns: minmax(0, 1fr); }
     .compare-input input { width: 104px; }
-    .compare-card-actions .btn { flex: 1 1 auto; justify-content: center; }
-    .proposal-item-actions .btn { flex: 1 1 auto; justify-content: center; }
   }
 }

@@ -198,17 +198,30 @@
     if (!s.data || s.stale) return '';
     const title = $(`#view-${dom} h1`)?.textContent.trim() || 'Изделие';
     const tpl = compareTemplate();
-    const lines = s.data.variants.map(v => {
+    const ok = s.data.variants.filter(v => v.ok);
+    const bestUnit = ok.length ? Math.min(...ok.map(v => v.price_per_piece)) : null;
+    const best = ok.find(v => v.price_per_piece === bestUnit);
+    const now = new Date(), two = n => String(n).padStart(2, '0');
+    const date = `${two(now.getDate())}.${two(now.getMonth() + 1)}.${now.getFullYear()}`;
+    const lines = s.data.variants.map((v, i) => {
       if (!v.ok) return `${formatInt(v.requested_quantity)} шт. — не рассчитано: ${v.error}`;
       const notes = (v.quantity_adjusted ? `; рассчитано на ${formatInt(v.calculation_quantity)} шт.` : '')
         + (v.production_time?.label ? `; срок: ${v.production_time.label}` : '')
         + (v.delivery_included ? '; доставка включена' : '');
       return renderCopyTemplate(tpl.item_template, {
-        quantity: `${formatInt(v.requested_quantity)} шт.`, total: moneyText(v.selling_price), unit_price: moneyText(v.price_per_piece),
-        calculation_quantity: v.quantity_adjusted ? `${formatInt(v.calculation_quantity)} шт.` : '', lead_time: v.production_time?.label || '', notes,
+        n: String(i + 1), quantity: `${formatInt(v.requested_quantity)} шт.`, quantity_number: formatInt(v.requested_quantity),
+        total: moneyText(v.selling_price), total_number: formatMoney(v.selling_price),
+        unit_price: moneyText(v.price_per_piece), unit_price_number: formatMoney(v.price_per_piece),
+        calculation_quantity: v.quantity_adjusted ? `${formatInt(v.calculation_quantity)} шт.` : '', lead_time: v.production_time?.label || '',
+        delivery_note: v.delivery_included ? 'Доставка включена' : '', best_note: ok.length > 1 && v.price_per_piece === bestUnit ? 'Дешевле за шт.' : '', notes,
       });
     });
-    return renderCopyTemplate(tpl.template, { title, params: s.paramsText || '', variants: lines.join('\n') });
+    return renderCopyTemplate(tpl.template, {
+      title, params: s.paramsText || '', variants: lines.join('\n'), date, datetime: `${date} ${two(now.getHours())}:${two(now.getMinutes())}`,
+      variants_count: String(s.data.variants.length), quantities: s.data.variants.map(v => formatInt(v.requested_quantity)).join(', '),
+      min_total: ok.length ? moneyText(Math.min(...ok.map(v => v.selling_price))) : '', best_unit_price: bestUnit !== null ? moneyText(bestUnit) : '',
+      best_unit_quantity: best ? `${formatInt(best.requested_quantity)} шт.` : '',
+    });
   }
 
   function compareSelect(dom, quantity) {
