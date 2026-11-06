@@ -29,7 +29,11 @@ $from = $baseVersion !== '' ? "начиная с **{$baseVersion}**" : 'с пр�
 
 // Release notes without their own top-level title (GitHub shows the release name instead).
 $notes = preg_replace('/\A#\s[^\n]*\n+/u', '', (string)file_get_contents($notesFile));
+// The wrapper below provides the «Что нового» heading and the doc banner is not for readers.
+$notes = preg_replace('/^>[^\n]*\n+/mu', '', (string)$notes);
+$notes = preg_replace('/\A##\s+Что нового\s*\n+/u', '', (string)$notes);
 $notes = preg_replace('/^## /mu', '### ', (string)$notes);
+$notes = trim((string)$notes);
 
 $sums = [];
 foreach ([$update, $full] as $file) {
@@ -42,22 +46,23 @@ foreach ([$update, $full] as $file) {
 }
 
 echo <<<MD
+## Что нового
+
+{$notes}
+
 ## Какой файл скачать
 
-| Файл | Для чего |
-|---|---|
-| **{$update}** | Обновление работающего сайта через раздел **«Обновление»** в режиме администратора. Подходит для версий {$from} |
-| **{$full}** | **Новая установка** на чистый сервер через `install.php`. Не ставьте его через «Обновление» |
+- **{$update}** — обновление работающего сайта через раздел **«Обновление»** в режиме администратора. Подходит для версий {$from}.
+- **{$full}** — **новая установка** на чистый сервер через `install.php`. Не ставьте его через «Обновление».
 
 Перед обновлением сделайте резервную копию («Резервные копии → Создать резервную копию»). После установки обновите страницу с `Ctrl+F5`.
 
 Версия приложения **{$v}**, схема базы данных **{$schema}**.
 
-## Что нового
-
-{$notes}
-
 ## Контрольные суммы SHA-256
-```
 MD;
-echo "\n" . implode("\n", $sums) . "\n```\n";
+echo "\n";
+foreach ($sums as $line) {
+    [$hash, $name] = explode('  ', $line, 2);
+    echo "- {$name}: `{$hash}`\n";
+}

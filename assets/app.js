@@ -2725,14 +2725,37 @@
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>');
-    const out = []; let list = '';
+    const out = []; let list = '', skip = false, fence = false, lastHeading = '', inTable = false;
     const close = () => { if (list) { out.push(`</${list}>`); list = ''; } };
+    // Служебные разделы релиза (какой файл скачать, контрольные суммы) в окне обновления не нужны.
+    const hidden = /^(какой файл скачать|контрольные суммы)/i;
     for (const raw of src.split(/\r?\n/)) {
-      const line = raw.trim();
+      let line = raw.trim();
       let m;
-      if (!line) { close(); continue; }
-      if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { close(); out.push(`<h4>${inline(m[2])}</h4>`); }
-      else if ((m = line.match(/^[-*+]\s+(.*)$/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); }
+      if (/^```/.test(line)) { fence = !fence; continue; }
+      if (fence) continue;
+      if (!line) { close(); inTable = false; continue; }
+      if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+        close();
+        const title = m[2].replace(/\*\*/g, '').trim();
+        skip = hidden.test(title);
+        if (skip || title.toLowerCase() === lastHeading) continue;
+        lastHeading = title.toLowerCase();
+        out.push(`<h4>${inline(m[2])}</h4>`);
+        continue;
+      }
+      if (skip) continue;
+      if (/^>\s?/.test(line)) { line = line.replace(/^>\s?/, ''); if (/^история конкретного выпуска/i.test(line)) continue; }
+      lastHeading = '';
+      if (/^\|/.test(line)) {
+        if (!inTable) { inTable = true; continue; } // строка заголовков таблицы
+        if (/^\|[\s:|-]+\|?$/.test(line)) continue;
+        const cells = line.replace(/^\||\|$/g, '').split('|').map(x => x.trim());
+        if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; }
+        out.push(`<li>${cells.map(inline).join(' — ')}</li>`);
+        continue;
+      }
+      if ((m = line.match(/^[-*+]\s+(.*)$/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${inline(m[1])}</li>`); }
       else if ((m = line.match(/^\d+[.)]\s+(.*)$/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${inline(m[1])}</li>`); }
       else { close(); out.push(`<p>${inline(line)}</p>`); }
     }
