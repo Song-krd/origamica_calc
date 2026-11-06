@@ -1,0 +1,79 @@
+# Проверки и тестовые данные
+
+Команды выполняются из корня проекта. Для локальной разработки нужны PHP,
+необходимые расширения из README и Node.js для проверки JS. Пути конкретной
+облачной машины не являются частью настройки проекта.
+
+## Базовая проверка программных изменений
+
+```bash
+php tools/check.php
+php tools/build-assets.php --check
+php tools/build-ui-css.php --check
+node --check assets/app.js
+```
+
+Если изменены исходники frontend, сначала `php tools/build-assets.php`.
+При изменении frontend/ui-map.php — `php tools/build-ui-css.php`.
+Проверяйте PHP-синтаксис изменённых PHP-файлов командой `php -l путь.php`.
+
+## PHP-тесты без рабочей БД
+
+```bash
+for t in tests/*.php; do
+  case "$t" in
+    tests/history_service.php|tests/restore_safety.php) continue ;;
+  esac
+  php -d zend.assertions=1 -d assert.exception=1 "$t" || exit 1
+done
+```
+
+Не используйте цикл, который запускает все PHP-файлы без исключений.
+Assertions обязательны: часть проверок реализована через assert().
+Сборщик релиза также включает assertions и пропускает два теста с БД.
+
+| Область | Тесты |
+|---|---|
+| Восемь калькуляторов | sheet_engine, notepad_engine, brochure_engine, calendar_engine, wideformat_film_engine, wideformat_banner_engine, wideformat_other_engine, wideformat_sticker_engine |
+| Наценка и валидация | markup_policy, wideformat_catalog |
+| Сроки и базовые проверки | production_times, smoke |
+| Аудит | audit_client, audit_geoip |
+| Обновления | update_manifest, update_lock, github_updates |
+
+Названия в таблице — PHP-файлы в tests/. Тесты обновления используют временные
+фикстуры и тестовые сетевые ответы; настоящий GitHub-токен и рабочая БД не нужны.
+Это не доказательство доступности GitHub на сервере пользователя.
+
+## Только одноразовая установка
+
+history_service.php, restore_safety.php и tests/*.cjs меняют данные. Создайте
+отдельную установку с отдельной БД и тестовыми паролями; не указывайте рабочие
+подключения. CALC_DISPOSABLE_TEST=1 — подтверждение выбора среды, а не sandbox.
+
+```bash
+CALC_DISPOSABLE_TEST=1 php -d zend.assertions=1 -d assert.exception=1 tests/history_service.php
+CALC_DISPOSABLE_TEST=1 php -d zend.assertions=1 -d assert.exception=1 tests/restore_safety.php
+```
+
+restore_safety.php оставляет таблицу calc_unrelated_test. Перед повтором
+очищайте только собственную одноразовую среду.
+
+Браузерным сценариям нужны Node.js, playwright-core и Chromium. Пример:
+
+```bash
+CALC_DISPOSABLE_TEST=1 CALC_TEST_URL=http://127.0.0.1:8080/index.php \
+CALC_TEST_PASSWORD='<тестовый пароль администратора>' CHROME_PATH=/путь/к/chrome \
+node tests/browser_workflows.cjs
+```
+
+Аналогичные сценарии: configuration_workflows.cjs, wideformat_editor.cjs.
+Пароль задаётся в окружении тестового запуска, не коммитится и не печатается.
+Проверьте параметры в начале конкретного сценария перед выполнением.
+
+## Как сообщать результаты
+
+Указывайте реально запущенные проверки, среду и ограничения. Исторические
+release notes не доказывают прохождение тестов после новых изменений.
+Тесты на seed-конфигурации не доказывают правильность рабочего прайса;
+для изменения формул нужен согласованный набор эталонных заказов.
+Для документации достаточно сверки с кодом, проверки ссылок и состава diff.
