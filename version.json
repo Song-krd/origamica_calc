@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.24.1",
+  "version": "2.25.0",
   "schema_version": 6,
   "channel": "stable",
   "released_at": "2026-11-06",
-  "build": "2026-11-06-laser-history"
+  "build": "2026-11-06-laser-config"
 }
