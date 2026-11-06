@@ -22,7 +22,7 @@ final class PrintTiers
      *
      * @param array<string,mixed> $prices цены за лист по диапазонам
      */
-    public static function effectivePrice(array $prices, string $rangeKey, int $rangeSheets: float
+    public static function effectivePrice(array $prices, string $rangeKey, int $rangeSheets): float
     {
         $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
         if (!isset(self::NEXT[$rangeKey]) || $rangeSheets <= 0) {
