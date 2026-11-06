@@ -53,6 +53,11 @@ final class ConfigVersionService
             if (!$draft || $draft['status'] !== 'draft') {
                 throw new RuntimeException('Черновик не найден.');
             }
+            if ($note === '' && trim((string)$draft['note']) === '') {
+                $active = $this->repo->activeVersion();
+                $diff = $active ? $this->repo->diffVersions((int)$active['id'], $draftId) : ['changes' => []];
+                $note = ConfigRepository::describeChanges($diff['changes'], 'Публикация черновика');
+            }
             $pdo->exec("UPDATE `{$table}` SET `status`='archived' WHERE `status`='published'");
             $stmt = $pdo->prepare("UPDATE `{$table}` SET `status`='published',`published_at`=NOW(),`note`=? WHERE `id`=?");
             $stmt->execute([$note !== '' ? $note : $draft['note'], $draftId]);

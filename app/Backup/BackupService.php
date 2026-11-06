@@ -142,6 +142,43 @@ final class BackupService
         return $path;
     }
 
+    /** Удаляет резервную копию: файл и запись в реестре. */
+    public function delete(int $id): void
+    {
+        $path = $this->pathById($id);
+        if (!unlink($path)) {
+            throw new RuntimeException('Не удалось удалить файл резервной копии.');
+        }
+        $table = Database::table('backups');
+        Database::connection()->prepare("DELETE FROM `{$table}` WHERE `id`=?")->execute([$id]);
+        AuditLog::write('admin', 'backup_deleted', ['id' => $id, 'file' => basename($path)]);
+    }
+
+    /**
+     * Удаляет копии старше $olderThanDays дней, но всегда оставляет $keepLatest самых новых.
+     * Возвращает число удалённых копий.
+     */
+    public function prune(int $olderThanDays, int $keepLatest = 3): int
+    {
+        if ($olderThanDays < 1) return 0;
+        $this->syncRegistry();
+        $table = Database::table('backups');
+        $pdo = Database::connection();
+        $rows = $pdo->query("SELECT `id`,`file_name`,`created_at` FROM `{$table}` ORDER BY `created_at` DESC,`id` DESC")->fetchAll();
+        $cutoff = time() - $olderThanDays * 86400;
+        $deleted = 0;
+        foreach (array_slice($rows, max(0, $keepLatest)) as $row) {
+            if ((strtotime((string)$row['created_at']) ?: PHP_INT_MAX) >= $cutoff) continue;
+            try {
+                $this->delete((int)$row['id']);
+                $deleted++;
+            } catch (\Throwable) {
+                // Файл занят или уже удалён — пропускаем, остальные копии чистим дальше.
+            }
+        }
+        return $deleted;
+    }
+
     public function restoreById(int $id): void
     {
         $path = $this->pathById($id);

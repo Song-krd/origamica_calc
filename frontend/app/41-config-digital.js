@@ -322,7 +322,7 @@
     const path=['PRODUCTION_TIMES',deadlineModule], rule=configGet(path);
     const rows=[['base','Стандарт'],['lamination','С ламинацией'],['small','С обработкой · малый тираж'],['large','С обработкой · большой тираж']]
       .filter(([k])=>rule?.[k]).map(([k,label])=>[label,...[0,1].map(i=>cleanConfigInput([...path,k,i],{kind:'number',step:1}))]);
-    const extra=rule?.operations ? cleanCard('Постпечатная обработка',`<div class="calendar-fields">${cleanField('Малый тираж до, шт.',[...path,'smallLimit'])}${cleanField('Увеличивать срок после, шт.',[...path,'growthStart'])}${cleanField('Добавлять день за каждые, шт.',[...path,'growthStep'])}</div>${cleanField('Операции через запятую',[...path,'operations'],{kind:'array'})}`) : '';
+    const extra=rule?.operations ? cleanCard('Постпечатная обработка',`<div class="deadline-fields">${cleanField('Малый тираж до, шт.',[...path,'smallLimit'])}${cleanField('Увеличивать срок после, шт.',[...path,'growthStart'])}${cleanField('Добавлять день за каждые, шт.',[...path,'growthStep'])}${cleanField('Операции через запятую',[...path,'operations'],{kind:'array'})}</div>`) : '';
     return `<div class="config-context">${picker('Изделие','settingsDeadlineModule',[...DIGITAL_MODULE_OPTIONS.map(x=>[x.id,x.label]),['calendar','Календари']],deadlineModule)}</div>`
       + cleanCard('Срок изготовления',settingsTable(['Условие','От, раб. дн.','До, раб. дн.'],rows),'Для обработки применяется больший из подходящих сроков.')+extra;
   }

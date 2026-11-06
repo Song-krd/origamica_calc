@@ -65,12 +65,13 @@
   }
 
   async function publishDraft(id) {
-    let count = 0;
+    let count = 0, summary = '';
     try {
       const diff = await api('config.diff', { query:`target_id=${id}` });
       count = Number(diff.diff?.count || 0);
+      summary = String(diff.summary || '');
     } catch (_) {}
-    const note = prompt(`Опубликовать черновик? Изменений: ${count}.\n\nКомментарий к версии:`, 'Обновление цен и настроек');
+    const note = prompt(`Опубликовать черновик? Изменений: ${count}.\n\nКомментарий к версии (заполнен автоматически, можно изменить):`, summary || 'Обновление цен и настроек');
     if (note === null) return;
     try {
       const d = await api('config.publish', { method:'POST', body:{ id, note } });

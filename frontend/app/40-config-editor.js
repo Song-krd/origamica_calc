@@ -422,11 +422,24 @@
     const status = $('#configEditorStatus');
     if (status) {
       $('#saveConfigBtn').disabled = !state.configEditorEditable || !dirty;
+      const discard = $('#discardConfigBtn');
+      if (discard) discard.hidden = !dirty;
       const n = dirty ? Math.max(1, configChangeCount(state.configEditorOriginal, state.configEditorData)) : 0;
       status.textContent = dirty ? `Не сохранено: ${n} ${ruPlural(n, 'изменение', 'изменения', 'изменений')}` : 'Изменений нет';
       status.classList.toggle('is-dirty', dirty);
       status.closest('.config-sticky-actions')?.classList.toggle('is-dirty', dirty);
     }
+  }
+
+  // Drops every unsaved edit of the open section and shows the stored values again.
+  function discardConfigChanges() {
+    if (!state.configEditorOriginal || state.configSaving) return;
+    if (!confirm('Отменить все несохранённые изменения в этом разделе?')) return;
+    state.configEditorData = structuredClone(state.configEditorOriginal);
+    $('#configConflict') && ($('#configConflict').hidden = true);
+    renderStructuredConfig();
+    configMarkDirty();
+    flash('Несохранённые изменения отменены.');
   }
 
   function bindStructuredConfigInputs() {

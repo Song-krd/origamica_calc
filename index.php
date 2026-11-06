@@ -975,6 +975,9 @@ HTML;
                         <h1 id="historyTitle">История расчётов</h1>
                         <p>Сюда попадает каждый расчёт, текст которого скопировали для клиента, и каждое сохранённое предложение. Номер расчёта можно добавить в сам текст — поле «Номер расчёта» в шаблонах копирования. Поиск работает и по комментарию, в том числе по телефону без пробелов и скобок.</p>
                     </div>
+                    <div class="admin-head-actions admin-only hidden">
+                        <button id="historyClearBtn" class="btn secondary is-danger-text" type="button">Очистить историю</button>
+                    </div>
                 </header>
                 <section class="admin-card">
                     <form class="admin-card-head history-filters" id="historyFilters" role="search">
@@ -1075,6 +1078,7 @@ HTML;
                                 <div class="config-action-buttons">
                                     <button id="refreshConfigDiffBtn" class="btn secondary" type="button">Просмотреть изменения</button>
                                     <button id="publishConfigBtn" class="btn secondary" type="button">Опубликовать</button>
+                                    <button id="discardConfigBtn" class="btn secondary" type="button" hidden>Отменить</button>
                                     <button id="saveConfigBtn" class="btn primary">Сохранить</button>
                                 </div>
                             </div>
@@ -1196,6 +1200,7 @@ HTML;
                     <button type="button" data-system-tab="checks" aria-pressed="false">Диагностика</button>
                     <button type="button" data-system-tab="access" aria-pressed="false">Доступ</button>
                     <button type="button" data-system-tab="branding" aria-pressed="false">Оформление</button>
+                    <button type="button" data-system-tab="retention" aria-pressed="false">Хранение данных</button>
                     <button type="button" data-system-tab="events" aria-pressed="false">Журнал</button>
                 </nav>
 
@@ -1276,6 +1281,29 @@ HTML;
                             <div class="favicon-actions">
                                 <label class="btn secondary file-button">Загрузить значок<input id="faviconInput" type="file" accept=".png,.jpg,.jpeg,.ico,image/png,image/jpeg,image/x-icon,image/vnd.microsoft.icon"></label>
                                 <button id="removeFaviconBtn" class="btn secondary" type="button">Удалить</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="system-tab" data-system-panel="retention" hidden>
+                    <section class="admin-card">
+                        <div class="admin-card-head"><div><h2>Автоматическое удаление</h2><p>Старые записи удаляются сами при работе с сайтом, не чаще раза в час. 0 — не удалять.</p></div></div>
+                        <form id="retentionForm" class="admin-card-body admin-form">
+                            <div class="admin-form-row">
+                                <label>История расчётов: хранить, дней<input id="retentionHistoryDays" name="history_days" type="number" min="0" max="3650" step="1" value="0" inputmode="numeric"></label>
+                                <label>Резервные копии: хранить, дней<input id="retentionBackupDays" name="backup_days" type="number" min="0" max="3650" step="1" value="0" inputmode="numeric"></label>
+                            </div>
+                            <p class="hint">Три самые новые резервные копии не удаляются никогда. Предложения удаляются вместе с их позициями.</p>
+                            <div class="admin-form-actions"><button class="btn primary" type="submit">Сохранить сроки</button></div>
+                        </form>
+                    </section>
+                    <section class="admin-card">
+                        <div class="admin-card-head"><div><h2>Очистить сейчас</h2><p>Разовое удаление. Действие нельзя отменить.</p></div></div>
+                        <div class="admin-card-body admin-form">
+                            <div class="admin-form-actions">
+                                <button id="clearHistoryBtn" class="btn secondary is-danger-text" type="button">Очистить историю расчётов</button>
+                                <button id="pruneBackupsBtn" class="btn secondary is-danger-text" type="button">Удалить старые резервные копии…</button>
                             </div>
                         </div>
                     </section>

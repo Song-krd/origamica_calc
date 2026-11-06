@@ -33,10 +33,14 @@ try {
     }
     $stateChanging = !in_array($action, [
         'access.status', 'access.login', 'status', 'auth.status', 'module.catalog', 'copy.templates', 'calculator.meta', 'config.export', 'config.versions', 'config.document', 'config.diff',
-        'backup.list', 'backup.download', 'audit.list', 'system.diagnostics', 'history.list', 'history.get', 'history.recalculate'
+        'backup.list', 'backup.download', 'audit.list', 'system.diagnostics', 'system.retention', 'history.list', 'history.get', 'history.recalculate'
     ], true);
     if ($stateChanging && !Csrf::validate(Csrf::fromRequest($input))) {
         JsonResponse::error('Недействительный CSRF-токен.', 419);
+    }
+
+    if (in_array($action, ['history.list', 'history.save', 'backup.list', 'backup.create'], true)) {
+        (new SystemService())->applyRetention();
     }
 
     switch ($action) {
@@ -253,7 +257,8 @@ try {
             if ($baseId < 1) {
                 JsonResponse::error('Не найдена базовая опубликованная версия.', 422);
             }
-            JsonResponse::ok(['diff' => (new ConfigRepository())->diffVersions($baseId, $targetId)]);
+            $diff = (new ConfigRepository())->diffVersions($baseId, $targetId);
+            JsonResponse::ok(['diff' => $diff, 'summary' => ConfigRepository::describeChanges($diff['changes'])]);
         }
 
         case 'config.apply_document':
@@ -333,6 +338,21 @@ try {
         case 'backup.create': {
             AdminAccess::requireAdmin();
             JsonResponse::ok(['backup' => (new BackupService())->create('manual')]);
+        }
+
+        case 'backup.delete': {
+            AdminAccess::requireAdmin();
+            (new BackupService())->delete((int)($input['id'] ?? 0));
+            JsonResponse::ok();
+        }
+
+        case 'backup.prune': {
+            AdminAccess::requireAdmin();
+            $days = (int)($input['older_than_days'] ?? 0);
+            if ($days < 1 || $days > 3650) {
+                JsonResponse::error('Укажите возраст копий от 1 до 3650 дней.', 422);
+            }
+            JsonResponse::ok(['deleted' => (new BackupService())->prune($days, SystemService::BACKUP_KEEP_LATEST), 'kept_latest' => SystemService::BACKUP_KEEP_LATEST]);
         }
 
         case 'backup.restore': {
@@ -459,6 +479,30 @@ try {
             AdminAccess::requireAdmin();
             (new HistoryService())->delete((int)($input['id'] ?? 0));
             JsonResponse::ok();
+        }
+
+        case 'history.clear': {
+            AdminAccess::requireAdmin();
+            $days = max(0, (int)($input['older_than_days'] ?? 0));
+            $deleted = (new HistoryService())->clear($days);
+            AuditLog::write('admin', 'history_cleared', ['older_than_days' => $days, 'deleted' => $deleted]);
+            JsonResponse::ok(['deleted' => $deleted]);
+        }
+
+        case 'system.retention': {
+            AdminAccess::requireAdmin();
+            JsonResponse::ok(['retention' => (new SystemService())->retentionSettings()]);
+        }
+
+        case 'system.save_retention': {
+            AdminAccess::requireAdmin();
+            if ($method !== 'POST') {
+                JsonResponse::error('Метод не поддерживается.', 405);
+            }
+            $system = new SystemService();
+            $retention = $system->saveRetention((int)($input['history_days'] ?? 0), (int)($input['backup_days'] ?? 0));
+            $system->applyRetention();
+            JsonResponse::ok(['retention' => $retention]);
         }
 
         case 'audit.list': {

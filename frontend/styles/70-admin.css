@@ -332,6 +332,12 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 /* Comma-separated lists (roll widths, operations) need two grid cells */
 .admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields) > .config-clean-field:has(input[data-config-input=array]) { grid-column:span 2; }
 
+/* Deadlines: three numeric fields in one row with aligned controls, the operations list below at full width */
+.admin-view .deadline-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 20px; align-items:stretch; max-width:760px; }
+.admin-view .deadline-fields > .config-clean-field { justify-content:space-between; }
+.admin-view .deadline-fields > .config-clean-field:has(input[data-config-input=array]) { grid-column:1 / -1; padding-top:16px; border-top:1px solid var(--a-line); }
+@media (max-width:720px) { .admin-view .deadline-fields { grid-template-columns:minmax(0,1fr); } }
+
 /* Units sit inside the field */
 .admin-view .config-number-wrap { position:relative; display:flex; align-items:center; width:100%; min-width:0; }
 .admin-view .config-number-wrap input { flex:1 1 auto; width:0; }

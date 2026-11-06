@@ -312,6 +312,32 @@ final class HistoryService
         }
     }
 
+    /**
+     * Очистка истории. $olderThanDays = 0 — удалить всё; иначе только записи старше срока.
+     * Позиции предложений удаляются вместе с предложением. Возвращает число удалённых строк.
+     */
+    public function clear(int $olderThanDays = 0): int
+    {
+        $table = Database::table('calculations');
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            if ($olderThanDays <= 0) {
+                $deleted = $pdo->exec("DELETE FROM `{$table}`");
+            } else {
+                $stmt = $pdo->prepare("DELETE FROM `{$table}` WHERE `kind`<>'item' AND `created_at` < (NOW() - INTERVAL ? DAY)");
+                $stmt->execute([$olderThanDays]);
+                $deleted = $stmt->rowCount();
+                $deleted += (int)$pdo->exec("DELETE c FROM `{$table}` c LEFT JOIN `{$table}` p ON p.`id`=c.`proposal_id` WHERE c.`kind`='item' AND p.`id` IS NULL");
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+        return (int)$deleted;
+    }
+
     public static function number(int $id): string
     {
         return "№\u{00A0}" . $id;

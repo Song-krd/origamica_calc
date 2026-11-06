@@ -11,6 +11,9 @@ use RuntimeException;
 
 final class SystemService
 {
+    /** Сколько самых новых резервных копий автоочистка не трогает никогда. */
+    public const BACKUP_KEEP_LATEST = 3;
+
     public function status(): array
     {
         $active = (new ConfigRepository())->activeVersion();
@@ -73,6 +76,52 @@ final class SystemService
         }
         AuditLog::write('admin', 'site_access_settings_changed', ['enabled' => $enabled, 'password_changed' => $password !== '']);
         return $this->accessSettings();
+    }
+
+    /** Сроки автоматической очистки в днях; 0 — не удалять. */
+    public function retentionSettings(): array
+    {
+        return [
+            'history_days' => max(0, (int)$this->setting('retention_history_days', '0')),
+            'backup_days' => max(0, (int)$this->setting('retention_backup_days', '0')),
+            'backup_keep' => self::BACKUP_KEEP_LATEST,
+        ];
+    }
+
+    public function saveRetention(int $historyDays, int $backupDays): array
+    {
+        foreach ([$historyDays, $backupDays] as $days) {
+            if ($days < 0 || $days > 3650) {
+                throw new RuntimeException('Срок хранения — от 0 до 3650 дней. 0 отключает автоматическое удаление.');
+            }
+        }
+        $this->setSetting('retention_history_days', (string)$historyDays);
+        $this->setSetting('retention_backup_days', (string)$backupDays);
+        $this->setSetting('retention_last_run', '0');
+        AuditLog::write('admin', 'retention_settings_changed', ['history_days' => $historyDays, 'backup_days' => $backupDays]);
+        return $this->retentionSettings();
+    }
+
+    /**
+     * Автоматическая очистка истории и резервных копий по сроку из настроек.
+     * Запускается по ходу работы сайта, не чаще раза в час, и не должна ломать запрос.
+     */
+    public function applyRetention(): void
+    {
+        try {
+            $settings = $this->retentionSettings();
+            if ($settings['history_days'] < 1 && $settings['backup_days'] < 1) return;
+            $last = (int)$this->setting('retention_last_run', '0');
+            if ($last > time() - 3600) return;
+            $this->setSetting('retention_last_run', (string)time());
+            $history = $settings['history_days'] > 0 ? (new \CalcV2\Calculation\HistoryService())->clear($settings['history_days']) : 0;
+            $backups = $settings['backup_days'] > 0 ? (new \CalcV2\Backup\BackupService())->prune($settings['backup_days'], self::BACKUP_KEEP_LATEST) : 0;
+            if ($history > 0 || $backups > 0) {
+                AuditLog::write('system', 'retention_cleanup', ['history_deleted' => $history, 'backups_deleted' => $backups]);
+            }
+        } catch (\Throwable $e) {
+            error_log('[Calculator V2] retention: ' . $e->getMessage());
+        }
     }
 
     public function saveBranding(string $title, string $subtitle, string $theme, string $accent): array

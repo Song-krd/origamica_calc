@@ -881,12 +881,13 @@
   }
 
   async function publishDraft(id) {
-    let count = 0;
+    let count = 0, summary = '';
     try {
       const diff = await api('config.diff', { query:`target_id=${id}` });
       count = Number(diff.diff?.count || 0);
+      summary = String(diff.summary || '');
     } catch (_) {}
-    const note = prompt(`Опубликовать черновик? Изменений: ${count}.\n\nКомментарий к версии:`, 'Обновление цен и настроек');
+    const note = prompt(`Опубликовать черновик? Изменений: ${count}.\n\nКомментарий к версии (заполнен автоматически, можно изменить):`, summary || 'Обновление цен и настроек');
     if (note === null) return;
     try {
       const d = await api('config.publish', { method:'POST', body:{ id, note } });
@@ -1353,11 +1354,24 @@
     const status = $('#configEditorStatus');
     if (status) {
       $('#saveConfigBtn').disabled = !state.configEditorEditable || !dirty;
+      const discard = $('#discardConfigBtn');
+      if (discard) discard.hidden = !dirty;
       const n = dirty ? Math.max(1, configChangeCount(state.configEditorOriginal, state.configEditorData)) : 0;
       status.textContent = dirty ? `Не сохранено: ${n} ${ruPlural(n, 'изменение', 'изменения', 'изменений')}` : 'Изменений нет';
       status.classList.toggle('is-dirty', dirty);
       status.closest('.config-sticky-actions')?.classList.toggle('is-dirty', dirty);
     }
+  }
+
+  // Drops every unsaved edit of the open section and shows the stored values again.
+  function discardConfigChanges() {
+    if (!state.configEditorOriginal || state.configSaving) return;
+    if (!confirm('Отменить все несохранённые изменения в этом разделе?')) return;
+    state.configEditorData = structuredClone(state.configEditorOriginal);
+    $('#configConflict') && ($('#configConflict').hidden = true);
+    renderStructuredConfig();
+    configMarkDirty();
+    flash('Несохранённые изменения отменены.');
   }
 
   function bindStructuredConfigInputs() {
@@ -1927,7 +1941,7 @@
     const path=['PRODUCTION_TIMES',deadlineModule], rule=configGet(path);
     const rows=[['base','Стандарт'],['lamination','С ламинацией'],['small','С обработкой · малый тираж'],['large','С обработкой · большой тираж']]
       .filter(([k])=>rule?.[k]).map(([k,label])=>[label,...[0,1].map(i=>cleanConfigInput([...path,k,i],{kind:'number',step:1}))]);
-    const extra=rule?.operations ? cleanCard('Постпечатная обработка',`<div class="calendar-fields">${cleanField('Малый тираж до, шт.',[...path,'smallLimit'])}${cleanField('Увеличивать срок после, шт.',[...path,'growthStart'])}${cleanField('Добавлять день за каждые, шт.',[...path,'growthStep'])}</div>${cleanField('Операции через запятую',[...path,'operations'],{kind:'array'})}`) : '';
+    const extra=rule?.operations ? cleanCard('Постпечатная обработка',`<div class="deadline-fields">${cleanField('Малый тираж до, шт.',[...path,'smallLimit'])}${cleanField('Увеличивать срок после, шт.',[...path,'growthStart'])}${cleanField('Добавлять день за каждые, шт.',[...path,'growthStep'])}${cleanField('Операции через запятую',[...path,'operations'],{kind:'array'})}</div>`) : '';
     return `<div class="config-context">${picker('Изделие','settingsDeadlineModule',[...DIGITAL_MODULE_OPTIONS.map(x=>[x.id,x.label]),['calendar','Календари']],deadlineModule)}</div>`
       + cleanCard('Срок изготовления',settingsTable(['Условие','От, раб. дн.','До, раб. дн.'],rows),'Для обработки применяется больший из подходящих сроков.')+extra;
   }
@@ -1997,13 +2011,13 @@
     const main=cleanCard('Материал',`<div class="wide-fields">${cleanField('Название',[...path,'name'])}${cleanField('Группа',[...path,'group'])}${cleanField('Доступен в расчётах',[...path,'enabled'],{kind:'bool'})}</div>`);
     const offers=(material.offers || []).map((offer,i)=>{
       const op=[...path,'offers',i], prices=offer.print?.price_m2 || {}, labels=module.quality_labels || {};
-      const rows=Object.keys(prices).map(q=>[escapeHtml(labels[q] || q),cleanConfigInput([...op,'print','price_m2',q],{kind:'number'}),cleanConfigInput([...op,'print','waste_price_m2_by_quality',q],{kind:'number',nullable:true}),wideButton('delete-quality','Удалить',[...op,'print','price_m2',q],true)]);
+      const rows=Object.keys(prices).map(q=>[escapeHtml(labels[q] || q),cleanConfigInput([...op,'print','price_m2',q],{kind:'number'}),wideButton('delete-quality','Удалить',[...op,'print','price_m2',q],true)]);
       const unused=Object.entries(labels).filter(([q])=>!Object.hasOwn(prices,q));
       const priceAdd=unused.length && state.configEditorEditable ? `<div class="wide-actions"><select class="config-add-select" aria-label="Добавить качество печати" data-wide-quality-path="${configEncodePath(op)}"><option value="">Добавить качество печати…</option>${unused.map(([q,name])=>`<option value="${escapeHtml(q)}">${escapeHtml(name)}</option>`).join('')}</select></div>`:'';
       return `<section class="config-clean-card wide-offer"><div class="config-clean-card-head"><h3>Предложение ${i+1}</h3>${wideButton('delete-offer','Удалить предложение',op,true)}</div><div class="config-clean-card-body">
         <div class="wide-fields">${cleanField('Поставщик',[...op,'supplier_id'],{kind:'select',options:[{value:'',label:'Выберите поставщика'},...wideSupplierOptions()]})}${cleanField('Название предложения',[...op,'name'])}${cleanField('Участвует в расчёте',[...op,'enabled'],{kind:'bool'})}</div>
         <div class="wide-subsection"><h4>Печать и раскладка</h4><div class="wide-fields">${cleanField('Ширины рулонов',[...op,'tech','roll_widths'],{kind:'array',unit:'мм',help:'Числа через запятую.'})}${cleanField('Боковой запас',[...op,'tech','side_margin_mm'],{kind:'number',unit:'мм'})}${cleanField('Стоимость перерасхода',[...op,'print','waste_price_m2'],{kind:'number',unit:'₽/м²'})}${moduleId==='stickers' ? cleanField('Рабочая ширина для стикеров',[...op,'tech','sticker_roll_width_mm'],{kind:'number',nullable:true,unit:'мм',help:'Пусто — ширина из общих параметров стикеров.'}) : ''}</div></div>
-        <div class="wide-subsection"><h4>Цены по качеству печати</h4>${settingsTable(['Качество','Закупка, ₽/м²','Перерасход, ₽/м²',''],rows)}${priceAdd}<p class="hint">Пустой перерасход в строке использует общую стоимость предложения. Сроки — на отдельной вкладке.</p></div>
+        <div class="wide-subsection"><h4>Цены по качеству печати</h4>${settingsTable(['Качество','Закупка, ₽/м²',''],rows)}${priceAdd}<p class="hint">Перерасход считается только за полотно по общей стоимости перерасхода предложения. Сроки — на отдельной вкладке.</p></div>
       </div></section>`;
     }).join('');
     const qualities=cleanCard('Справочник качества печати',settingsTable(['Название',''],Object.entries(module.quality_labels || {}).map(([q])=>[cleanConfigInput(['modules',moduleId,'quality_labels',q]),wideButton('remove-quality-label','Удалить',['modules',moduleId,'quality_labels',q],true)])),'Названия используются всеми материалами этого модуля.',wideButton('add-quality-label','Добавить качество',['modules',moduleId,'quality_labels']));
@@ -2478,14 +2492,48 @@
       const root = $('#backupsTable');
       const typeLabel = { manual:'Вручную', safety_backup:'Перед восстановлением', pre_update:'Перед обновлением', update:'Перед обновлением', uploaded:'Загружена из файла' };
       root.innerHTML = data.backups.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Создана</th><th>Причина</th><th>Состав</th><th class="is-wide">Версия приложения и прайса</th><th class="is-num">Размер</th><th class="is-actions"><span class="config-visually-hidden">Действия</span></th></tr></thead><tbody>
-      ${data.backups.map(b => `<tr><td class="is-num">${escapeHtml(adminDateTime(b.created_at))}</td><td>${escapeHtml(typeLabel[b.backup_type] || b.backup_type)}</td><td>${b.backup_scope === 'full' ? 'Файлы и база' : 'Только база'}</td><td class="is-wide">${escapeHtml(b.app_version)}, редакция прайса № ${escapeHtml(b.config_version ?? '—')}${b.schema_version ? `, схема ${escapeHtml(b.schema_version)}` : ''}</td><td class="is-num">${prettyBytes(b.size_bytes)}</td><td class="is-actions"><div class="admin-row-actions"><a class="btn small secondary" href="api.php?action=backup.download&id=${b.id}">Скачать</a><button class="btn small secondary is-danger-text" data-restore="${b.id}">Восстановить</button></div></td></tr>`).join('')}
+      ${data.backups.map(b => `<tr><td class="is-num">${escapeHtml(adminDateTime(b.created_at))}</td><td>${escapeHtml(typeLabel[b.backup_type] || b.backup_type)}</td><td>${b.backup_scope === 'full' ? 'Файлы и база' : 'Только база'}</td><td class="is-wide">${escapeHtml(b.app_version)}, редакция прайса № ${escapeHtml(b.config_version ?? '—')}${b.schema_version ? `, схема ${escapeHtml(b.schema_version)}` : ''}</td><td class="is-num">${prettyBytes(b.size_bytes)}</td><td class="is-actions"><div class="admin-row-actions"><a class="btn small secondary" href="api.php?action=backup.download&id=${b.id}">Скачать</a><button class="btn small secondary is-danger-text" data-restore="${b.id}">Восстановить</button><button class="btn small secondary is-danger-text" data-delete-backup="${b.id}">Удалить</button></div></td></tr>`).join('')}
       </tbody></table></div>` : '<div class="admin-empty"><strong>Резервных копий пока нет</strong><span>Создайте первую копию перед тем, как менять цены или обновлять систему.</span></div>';
       $$('[data-restore]', root).forEach(b => b.addEventListener('click', () => restoreBackup(Number(b.dataset.restore))));
+      $$('[data-delete-backup]', root).forEach(b => b.addEventListener('click', () => deleteBackup(Number(b.dataset.deleteBackup))));
     } catch (e) { flash(e.message, 'error'); }
   }
   async function createBackup() {
     try { const d = await api('backup.create', { method:'POST', body:{} }); flash(`Резервная копия создана: ${d.backup.file_name}`); await loadBackups(); }
     catch (e) { flash(e.message, 'error'); }
+  }
+  async function deleteBackup(id) {
+    if (!confirm('Удалить эту резервную копию? Файл будет удалён с сервера, вернуть его нельзя.')) return;
+    try { await api('backup.delete', { method:'POST', body:{ id } }); flash('Резервная копия удалена.'); await loadBackups(); }
+    catch (e) { flash(e.message, 'error'); }
+  }
+  async function pruneBackups() {
+    const raw = prompt('Удалить резервные копии старше скольких дней? Три самые новые копии останутся в любом случае.', '30');
+    if (raw === null) return;
+    const days = Math.floor(Number(raw));
+    if (!Number.isFinite(days) || days < 1) { flash('Укажите число дней, не меньше 1.', 'error'); return; }
+    if (!confirm(`Удалить все резервные копии старше ${days} дн.? Это нельзя отменить.`)) return;
+    try {
+      const d = await api('backup.prune', { method:'POST', body:{ older_than_days:days } });
+      flash(d.deleted ? `Удалено резервных копий: ${d.deleted}.` : 'Старых резервных копий нет.');
+      await loadBackups(); await loadSystemDiagnostics(false);
+    } catch (e) { flash(e.message, 'error'); }
+  }
+  async function clearHistory() {
+    if (!confirm('Очистить всю историю расчётов и предложений? Это нельзя отменить.')) return;
+    try {
+      const d = await api('history.clear', { method:'POST', body:{ older_than_days:0 } });
+      flash(d.deleted ? `История очищена, удалено записей: ${d.deleted}.` : 'История уже пуста.');
+      state.historyStale = true;
+      if (state.currentView === 'history') await loadHistory(1);
+    } catch (e) { flash(e.message, 'error'); }
+  }
+  async function loadRetention() {
+    try {
+      const d = await api('system.retention');
+      if ($('#retentionHistoryDays')) $('#retentionHistoryDays').value = d.retention.history_days;
+      if ($('#retentionBackupDays')) $('#retentionBackupDays').value = d.retention.backup_days;
+    } catch (e) { flash(e.message, 'error'); }
   }
   async function restoreBackup(id) {
     if (!confirm('Восстановить эту резервную копию? Файлы приложения и база данных вернутся к состоянию на момент копии. Перед этим система сохранит копию текущего состояния.')) return;
@@ -2505,7 +2553,7 @@
 
   const AUDIT_LABELS = {
     admin_login:'Вход администратора', admin_login_failed:'Неверный пароль администратора', admin_login_remembered:'Вход администратора по сохранённой сессии', admin_logout:'Выход администратора',
-    admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_restored:'Восстановлена резервная копия',
+    admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_deleted:'Удалена резервная копия', history_cleared:'Очищена история расчётов', retention_settings_changed:'Изменены сроки автоудаления', retention_cleanup:'Автоматическая очистка старых данных', backup_restored:'Восстановлена резервная копия',
     backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
     config_draft_discarded:'Удалён черновик прайса', config_imported:'Импортирована конфигурация', config_published:'Опубликована редакция прайса', config_rollback:'Возврат к прежней редакции прайса',
     favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
@@ -2613,6 +2661,7 @@
       window.CalculatorV2Theme?.apply();
       if ($('#faviconPreview')) $('#faviconPreview').innerHTML = b.favicon ? `<img src="${escapeHtml(b.favicon)}" alt="Favicon">` : 'C2';
       await loadSystemDiagnostics(false);
+      await loadRetention();
       const audit = await api('audit.list', { query:'limit=50' });
       $('#auditList').innerHTML = audit.events.length ? `<div class="admin-table-wrap"><table class="admin-table audit-table"><thead><tr><th>Когда</th><th>Кто</th><th>Событие</th><th>IP / страна</th><th>Устройство / браузер</th></tr></thead><tbody>${audit.events.map(e => {
         const client = e.client;
@@ -5628,6 +5677,7 @@
       if (confirm('Загрузить сохранённый раздел и заменить правки этой вкладки?')) loadVersions();
     });
     $('#saveConfigBtn').addEventListener('click', saveConfigDocument);
+    $('#discardConfigBtn')?.addEventListener('click', discardConfigChanges);
     $('#refreshConfigDiffBtn').addEventListener('click', async () => { $('#configDiffCard')?.classList.remove('hidden'); await loadConfigDiff(); $('#configDiffCard')?.scrollIntoView({behavior:'smooth',block:'start'}); });
     $('#closeConfigDiffBtn')?.addEventListener('click', () => $('#configDiffCard')?.classList.add('hidden'));
     $('#publishConfigBtn')?.addEventListener('click', () => { const draft=state.versions?.draft; if (draft) publishDraft(Number(draft.id)); else flash('Сначала создайте черновик.', 'error'); });
@@ -5704,6 +5754,18 @@
       window.CalculatorV2Theme?.apply();
     });
 
+    $('#historyClearBtn')?.addEventListener('click', clearHistory);
+    $('#clearHistoryBtn')?.addEventListener('click', clearHistory);
+    $('#pruneBackupsBtn')?.addEventListener('click', pruneBackups);
+    $('#retentionForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = { history_days:Math.floor(Number($('#retentionHistoryDays').value) || 0), backup_days:Math.floor(Number($('#retentionBackupDays').value) || 0) };
+      try {
+        await api('system.save_retention', { method:'POST', body });
+        flash(body.history_days || body.backup_days ? 'Сроки автоудаления сохранены.' : 'Автоудаление отключено.');
+        await loadRetention();
+      } catch (err) { flash(err.message, 'error'); }
+    });
     $('#brandingForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget).entries());

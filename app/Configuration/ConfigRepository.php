@@ -171,7 +171,9 @@ final class ConfigRepository
             if ($apply) {
                 $next = (int)$pdo->query("SELECT MAX(version_no)+1 FROM `{$versions}`")->fetchColumn();
                 $insert = $pdo->prepare("INSERT INTO `{$versions}` (version_no,status,parent_version_id,note,created_at,published_at) VALUES (?,'published',?,?,NOW(),NOW())");
-                $insert->execute([$next,$versionId,'Сохранение настроек']);
+                $changes = [];
+                $this->diffValue($current['data'], $data, '', $scope, $changes);
+                $insert->execute([$next,$versionId,self::describeChanges($changes, 'Сохранение настроек')]);
                 $newId = (int)$pdo->lastInsertId();
                 $this->cloneDocuments($versionId, $newId);
                 $pdo->prepare("UPDATE `{$versions}` SET status='archived' WHERE id=?")->execute([$versionId]);
@@ -185,6 +187,42 @@ final class ConfigRepository
             if ($pdo->inTransaction()) $pdo->rollBack();
             throw $e;
         }
+    }
+
+    /** Короткое описание изменений для комментария редакции: «раздел: путь: было → стало». */
+    public static function describeChanges(array $changes, string $empty = '', int $maxLength = 500): string
+    {
+        if (!$changes) return $empty;
+        $scopes = ['digital' => 'Цифровая печать', 'wideformat' => 'Широкоформатная печать', 'system' => 'Система', 'module_catalog' => 'Модули', 'copy_templates' => 'Шаблоны копирования'];
+        $format = static function (mixed $value): string {
+            if ($value === null) return '—';
+            if (is_bool($value)) return $value ? 'да' : 'нет';
+            $text = is_scalar($value) ? (string)$value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $text = trim((string)preg_replace('/\s+/u', ' ', (string)$text));
+            return mb_strlen($text) > 40 ? mb_substr($text, 0, 39) . '…' : $text;
+        };
+        $total = count($changes);
+        $parts = [];
+        foreach ($changes as $change) {
+            $scope = $scopes[$change['scope'] ?? ''] ?? (string)($change['scope'] ?? '');
+            $line = $scope . ': ' . ($change['path'] ?? '') . ': ' . match ($change['type'] ?? 'changed') {
+                'added' => 'добавлено ' . $format($change['after'] ?? null),
+                'removed' => 'удалено (было ' . $format($change['before'] ?? null) . ')',
+                default => $format($change['before'] ?? null) . ' → ' . $format($change['after'] ?? null),
+            };
+            $parts[] = $line;
+        }
+        $result = '';
+        foreach ($parts as $i => $line) {
+            $candidate = $result === '' ? $line : $result . '; ' . $line;
+            $rest = $total - $i - 1;
+            $tail = $rest > 0 ? ' (и ещё ' . $rest . ')' : '';
+            if (mb_strlen($candidate . $tail) <= $maxLength) { $result = $candidate; continue; }
+            $more = ' (и ещё ' . ($total - $i) . ')';
+            if ($result === '') return mb_substr($line, 0, max(1, $maxLength - mb_strlen($more) - 1)) . '…' . $more;
+            return $result . $more;
+        }
+        return $result;
     }
 
     public function cloneDocuments(int $sourceVersionId, int $targetVersionId): void

@@ -201,6 +201,7 @@
       if (confirm('Загрузить сохранённый раздел и заменить правки этой вкладки?')) loadVersions();
     });
     $('#saveConfigBtn').addEventListener('click', saveConfigDocument);
+    $('#discardConfigBtn')?.addEventListener('click', discardConfigChanges);
     $('#refreshConfigDiffBtn').addEventListener('click', async () => { $('#configDiffCard')?.classList.remove('hidden'); await loadConfigDiff(); $('#configDiffCard')?.scrollIntoView({behavior:'smooth',block:'start'}); });
     $('#closeConfigDiffBtn')?.addEventListener('click', () => $('#configDiffCard')?.classList.add('hidden'));
     $('#publishConfigBtn')?.addEventListener('click', () => { const draft=state.versions?.draft; if (draft) publishDraft(Number(draft.id)); else flash('Сначала создайте черновик.', 'error'); });
@@ -277,6 +278,18 @@
       window.CalculatorV2Theme?.apply();
     });
 
+    $('#historyClearBtn')?.addEventListener('click', clearHistory);
+    $('#clearHistoryBtn')?.addEventListener('click', clearHistory);
+    $('#pruneBackupsBtn')?.addEventListener('click', pruneBackups);
+    $('#retentionForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = { history_days:Math.floor(Number($('#retentionHistoryDays').value) || 0), backup_days:Math.floor(Number($('#retentionBackupDays').value) || 0) };
+      try {
+        await api('system.save_retention', { method:'POST', body });
+        flash(body.history_days || body.backup_days ? 'Сроки автоудаления сохранены.' : 'Автоудаление отключено.');
+        await loadRetention();
+      } catch (err) { flash(err.message, 'error'); }
+    });
     $('#brandingForm')?.addEventListener('submit', async e => {
       e.preventDefault();
       const body = Object.fromEntries(new FormData(e.currentTarget).entries());
