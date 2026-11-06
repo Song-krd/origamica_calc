@@ -23,7 +23,8 @@
 | Расчёты | `app/Calculation/CalculationService.php`, `Digital/`, `Wideformat/` |
 | Прогрессивная наценка | `app/Calculation/MarkupPolicy.php`, [MARKUP](MARKUP.md) |
 | Прайс | `app/Configuration/`: ConfigRepository, ConfigVersionService, ConfigTransfer, WideformatValidator |
-| История | `app/Calculation/HistoryService.php` |
+| История (комментарии, поиск, предложения в списке) | `app/Calculation/HistoryService.php` |
+| Сравнение тиражей и предложения | `app/Calculation/ComparisonService.php`, `ProposalService.php`, `ProposalException.php`; [PROPOSALS](PROPOSALS.md) |
 | Система и аудит | `app/SystemService.php`, `app/AuditLog.php`, `app/AuditClient.php`, `app/AuditGeoIp.php` |
 | Backup и установка пакета | `app/Backup/BackupService.php`, `app/Update/UpdateService.php` |
 | Релизы GitHub | `app/Update/GitHubUpdater.php`, `GitHubHttpClient.php`, `frontend/app/51-updates.js` |
@@ -54,8 +55,8 @@ SheetOptions материализует отсутствующие прямые 
 Серверная проверка AdminAccess::requireAdmin проверяет аутентификацию администратора;
 одного скрытия UI недостаточно. Финансовые поля менеджеру не выдаются.
 
-Пять миграций лежат в `database/migrations/`; новая установка включает актуальную
-структуру и регистрирует их. Версия приложения, schema_version и редакция прайса
+Шесть миграций лежат в `database/migrations/` (0006 — комментарии и предложения, схема 6,
+в рабочем дереве, не выпущена); новая установка включает актуальную структуру и регистрирует их. Версия приложения, schema_version и редакция прайса
 независимы. Не запускайте установку/миграции на рабочей базе ради проверки.
 
 ## Релизы и обновления

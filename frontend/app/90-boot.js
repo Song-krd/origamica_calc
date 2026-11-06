@@ -31,6 +31,9 @@
 
   function bind() {
     bindHistory();
+    bindComments();
+    bindCompare();
+    bindProposal();
     window.addEventListener('beforeunload', e => { if (configDirty()) { e.preventDefault(); e.returnValue = ''; } });
     for (const btn of $$('[data-system-tab]')) btn.addEventListener('click', () => systemTab(btn.dataset.systemTab));
     $('#view-home')?.addEventListener('click', event => {
@@ -304,7 +307,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     bind();
-    try { await refreshStatus(); if (new URLSearchParams(location.search).get('installed') === '1') flash('Установка завершена. Импортирована первая версия конфигурации.'); }
+    try { await refreshStatus(); proposalRestore(); renderProposal(); if (new URLSearchParams(location.search).get('installed') === '1') flash('Установка завершена. Импортирована первая версия конфигурации.'); }
     catch (e) { flash(e.message, 'error'); }
   });
 })();

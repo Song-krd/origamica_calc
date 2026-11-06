@@ -68,6 +68,7 @@
       loadStickerMeta(true);
     }
     renderHomeDashboard();
+    renderProposal();
   }
 
   // Recent navigation only. No prices, parameters or client details are persisted.

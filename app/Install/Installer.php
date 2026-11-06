@@ -102,7 +102,7 @@ final class Installer
 
         $lock = [
             'installed_at' => date(DATE_ATOM),
-            'schema_version' => 5,
+            'schema_version' => 6,
         ];
         file_put_contents($root . '/storage/installed.lock', json_encode($lock, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
@@ -171,7 +171,7 @@ final class Installer
 
             $migrations = $prefix . 'app_migrations';
             $stmt = $pdo->prepare("INSERT INTO `{$migrations}` (`migration`,`applied_at`) VALUES (?,NOW())");
-            foreach (['0001_initial', '0002_admin_remember_tokens', '0003_copy_templates', '0004_private_access_branding', '0005_history_login_throttle'] as $migration) {
+            foreach (['0001_initial', '0002_admin_remember_tokens', '0003_copy_templates', '0004_private_access_branding', '0005_history_login_throttle', '0006_history_comments_proposals'] as $migration) {
                 $stmt->execute([$migration]);
             }
 

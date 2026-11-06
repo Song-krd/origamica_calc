@@ -4,7 +4,10 @@ declare(strict_types=1);
 use CalcV2\AuditLog;
 use CalcV2\Backup\BackupService;
 use CalcV2\Calculation\CalculationService;
+use CalcV2\Calculation\ComparisonService;
 use CalcV2\Calculation\HistoryService;
+use CalcV2\Calculation\ProposalException;
+use CalcV2\Calculation\ProposalService;
 use CalcV2\Bootstrap;
 use CalcV2\Configuration\ConfigRepository;
 use CalcV2\Configuration\ConfigVersionService;
@@ -116,6 +119,43 @@ try {
             }
             $result = (new CalculationService())->calculate($module, $params, AdminAccess::isAdmin());
             JsonResponse::ok(['result' => $result]);
+        }
+
+        case 'calculator.compare': {
+            if ($method !== 'POST') {
+                JsonResponse::error('Метод не поддерживается.', 405);
+            }
+            $params = $input['params'] ?? null;
+            if (!is_array($params)) {
+                JsonResponse::error('Поле params должно содержать параметры расчёта.', 422);
+            }
+            // Variants are separate server calculations; the manager never gets the cost block.
+            JsonResponse::ok(['comparison' => (new ComparisonService())->compare((string)($input['module'] ?? ''), $params, $input['quantities'] ?? null, AdminAccess::isAdmin())]);
+        }
+
+        case 'proposal.calculate': {
+            if ($method !== 'POST') {
+                JsonResponse::error('Метод не поддерживается.', 405);
+            }
+            $expected = isset($input['expected']) && is_array($input['expected']) ? $input['expected'] : null;
+            JsonResponse::ok(['proposal' => (new ProposalService())->calculate($input['items'] ?? null, AdminAccess::isAdmin(), $expected, (string)($input['title'] ?? ''))]);
+        }
+
+        case 'proposal.save': {
+            if ($method !== 'POST') {
+                JsonResponse::error('Метод не поддерживается.', 405);
+            }
+            $window = time() - 600;
+            $_SESSION['history_save_log'] = array_values(array_filter((array)($_SESSION['history_save_log'] ?? []), static fn($t) => is_int($t) && $t > $window));
+            if (count($_SESSION['history_save_log']) >= 60) {
+                JsonResponse::error('Слишком много сохранений подряд. Повторите через несколько минут.', 429);
+            }
+            $_SESSION['history_save_log'][] = time();
+            try {
+                JsonResponse::ok(['saved' => (new ProposalService())->save($input, AdminAccess::isAdmin())]);
+            } catch (ProposalException $e) {
+                JsonResponse::error($e->getMessage(), $e->status, $e->details);
+            }
         }
 
         case 'config.import_preview': {
@@ -399,7 +439,7 @@ try {
                 JsonResponse::error('Слишком много сохранений подряд. Повторите через несколько минут.', 429);
             }
             $_SESSION['history_save_log'][] = time();
-            $saved = (new HistoryService())->save((string)($input['module'] ?? ''), $params, (string)($input['text'] ?? ''), AdminAccess::isAdmin());
+            $saved = (new HistoryService())->save((string)($input['module'] ?? ''), $params, (string)($input['text'] ?? ''), AdminAccess::isAdmin(), (string)($input['comment'] ?? ''));
             JsonResponse::ok(['saved' => $saved]);
         }
 
@@ -408,7 +448,7 @@ try {
         }
 
         case 'history.get': {
-            JsonResponse::ok(['item' => (new HistoryService())->get((int)($_GET['id'] ?? 0))]);
+            JsonResponse::ok(['item' => (new HistoryService())->get((int)($_GET['id'] ?? 0), AdminAccess::isAdmin())]);
         }
 
         case 'history.recalculate': {

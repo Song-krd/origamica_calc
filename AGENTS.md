@@ -46,7 +46,7 @@
 сборок с `--check`, синтаксис собранного JS и относящиеся к изменению тесты.
 PHP-тесты запускайте с `-d zend.assertions=1 -d assert.exception=1`.
 
-`history_service.php`, `restore_safety.php` и `tests/*.cjs` меняют данные:
+`history_service.php`, `proposal_service.php`, `restore_safety.php` и `tests/*.cjs` меняют данные:
 только отдельная одноразовая установка с `CALC_DISPOSABLE_TEST=1`.
 `restore_safety.php` оставляет `calc_unrelated_test`; повторный запуск требует
 очистки только тестовой установки. Не переносите эту очистку на рабочую БД.

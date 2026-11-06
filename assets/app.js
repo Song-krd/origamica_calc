@@ -191,7 +191,7 @@
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 3000);
     try {
-      const data = await api('history.save', { method:'POST', body:{ module:moduleId, params, text }, signal:controller.signal });
+      const data = await api('history.save', { method:'POST', body:{ module:moduleId, params, text, comment:commentValue(moduleId) }, signal:controller.signal });
       return data.saved || null;
     } catch (_) {
       return { failed:true };
@@ -436,6 +436,8 @@
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/>',
     logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
+    proposal: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
+    compare: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     login: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/>',
   };
   function icon(name, size = 18) {
@@ -518,6 +520,7 @@
       loadStickerMeta(true);
     }
     renderHomeDashboard();
+    renderProposal();
   }
 
   // Recent navigation only. No prices, parameters or client details are persisted.
@@ -667,7 +670,8 @@
     for (const el of $$('[data-price-badge]')) el.textContent = text;
   }
   // ───────── Calculation history ─────────
-  const historyModuleLabel = id => COPY_TEMPLATE_MODULES[id]?.label || id;
+  const historyModuleLabel = id => id === 'proposal' ? 'Предложение' : (COPY_TEMPLATE_MODULES[id]?.label || id);
+  const historyKindLabel = item => item.kind === 'proposal' ? `Предложение · ${item.items_count} ${pluralItems(item.items_count)}${item.version_no > 1 ? ` · версия ${item.version_no}` : ''}` : historyModuleLabel(item.module);
   const historyMoney = value => value === null || value === undefined ? '—' : `${formatMoney(value)} ₽`;
   let historySearchTimer = null;
 
@@ -676,7 +680,7 @@
     if (!root) return;
     const select = $('#historyModule');
     if (select && select.options.length <= 1) {
-      select.insertAdjacentHTML('beforeend', Object.entries(COPY_TEMPLATE_MODULES).map(([id, m]) => `<option value="${escapeHtml(id)}">${escapeHtml(m.label)}</option>`).join(''));
+      select.insertAdjacentHTML('beforeend', `<option value="proposal">Предложения</option>` + Object.entries(COPY_TEMPLATE_MODULES).map(([id, m]) => `<option value="${escapeHtml(id)}">${escapeHtml(m.label)}</option>`).join(''));
     }
     const q = $('#historySearch')?.value.trim() || '';
     const module = select?.value || '';
@@ -688,8 +692,8 @@
       root.innerHTML = data.items.length ? `<div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>№</th><th>Когда</th><th>Калькулятор</th><th class="is-wide">Что считали</th><th class="is-num">Сумма</th><th>Прайс</th></tr></thead><tbody>${data.items.map(item => `<tr data-history-id="${item.id}" tabindex="0" title="Открыть расчёт ${escapeHtml(item.number)}">
           <td class="is-num"><strong>${item.id}</strong></td>
           <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}</td>
-          <td>${escapeHtml(historyModuleLabel(item.module))}</td>
-          <td class="is-wide">${escapeHtml(item.summary)}</td>
+          <td>${escapeHtml(historyKindLabel(item))}</td>
+          <td class="is-wide">${escapeHtml(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${escapeHtml(item.comment_preview)}</small>` : ''}</td>
           <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
           <td>${item.prices_updated_since ? `<span class="admin-status is-warn" title="После этого расчёта публиковались новые редакции прайса">Обновлялся</span>` : '<span class="admin-status is-ok">Тот же</span>'}</td>
         </tr>`).join('')}</tbody></table></div>`
@@ -714,14 +718,26 @@
     try {
       const { item } = await api('history.get', { query:`id=${id}` });
       state.historyItem = item;
-      $('#historyDialogTitle').textContent = `Расчёт ${item.number}`;
-      $('#historyDialogMeta').textContent = `${historyModuleLabel(item.module)}, ${adminDateTime(item.created_at)}`;
+      const isProposal = item.kind === 'proposal';
+      $('#historyDialogTitle').textContent = `${isProposal ? 'Предложение' : 'Расчёт'} ${item.number}`;
+      $('#historyDialogMeta').textContent = `${historyKindLabel(item)}, ${adminDateTime(item.created_at)}`;
       $('#historyDialogFacts').innerHTML = [
-        ['Сумма для клиента', historyMoney(item.selling_price)],
+        [isProposal ? 'Итого по предложению' : 'Сумма для клиента', historyMoney(item.selling_price)],
+        ...(isProposal && item.based_on_id ? [['Основано на', `предложение № ${item.based_on_id}`]] : []),
         ['Редакция прайса', `№ ${item.config_version}${item.prices_updated_since ? ' (с тех пор обновлялся)' : ''}`],
         ['Посчитано в режиме', item.mode === 'admin' ? 'Администратор' : 'Менеджер'],
       ].map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
       $('#historyDialogText').textContent = item.copied_text;
+      // Комментарий внутренний: показываем только как текст, без разметки.
+      $('#historyComment').hidden = !item.comment;
+      $('#historyCommentText').textContent = item.comment || '';
+      const itemsBox = $('#historyItems');
+      itemsBox.hidden = !isProposal;
+      itemsBox.replaceChildren();
+      if (isProposal) {
+        itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
+      }
+      $('#historyReopen').hidden = !isProposal;
       $('#historyCompare').hidden = true;
       $('#historyRecalc').disabled = false;
       $('#historyDelete').classList.toggle('hidden', !state.admin);
@@ -740,7 +756,8 @@
         : diff === 0 ? 'Цена не изменилась.'
         : `${diff > 0 ? 'Дороже' : 'Дешевле'} на ${historyMoney(Math.abs(diff))} (${c.selling_price_then ? `${diff > 0 ? '+' : '−'}${Math.abs(diff / c.selling_price_then * 100).toFixed(1).replace('.', ',')} %` : ''}).`;
       box.className = `history-compare ${diff ? 'is-changed' : 'is-same'}`;
-      box.innerHTML = `<strong>Сейчас: ${historyMoney(c.selling_price_now)}</strong><span>${escapeHtml(verdict)} Расчёт повторён с теми же параметрами по редакции прайса №\u00a0${c.config_version_now}.</span>`;
+      const changed = (c.changed_items || []).map(x => `${x.title}: ${x.then === null ? '—' : historyMoney(x.then)} → ${historyMoney(x.now)}`);
+      box.innerHTML = `<strong>Сейчас: ${historyMoney(c.selling_price_now)}</strong><span>${escapeHtml(verdict)} Расчёт повторён с теми же параметрами по редакции прайса №\u00a0${c.config_version_now}. Сохранённая запись не изменилась.</span>${changed.length ? `<span>Изменились позиции: ${escapeHtml(changed.join('; '))}</span>` : ''}`;
       box.hidden = false;
     } catch (e) {
       box.className = 'history-compare is-error';
@@ -757,10 +774,17 @@
     $('#historyNext')?.addEventListener('click', () => loadHistory((state.historyPage || 1) + 1));
     $('#historyDialogClose')?.addEventListener('click', () => $('#historyDialog').close());
     $('#historyRecalc')?.addEventListener('click', compareHistoryItem);
+    $('#historyReopen')?.addEventListener('click', () => {
+      const item = state.historyItem; if (!item || item.kind !== 'proposal') return;
+      if (!loadProposalFromHistory(item)) return;
+      $('#historyDialog').close();
+      openProposalDialog();
+      flash(`Предложение ${item.number} открыто как черновик новой версии.`);
+    });
     $('#historyCopy')?.addEventListener('click', async () => {
       const item = state.historyItem; if (!item) return;
       const copied = await copyTextToClipboard(item.copied_text);
-      flash(copied ? `Текст расчёта ${item.number} скопирован.` : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', copied ? 'success' : 'error');
+      flash(copied ? `Текст ${item.kind === 'proposal' ? 'предложения' : 'расчёта'} ${item.number} скопирован.` : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', copied ? 'success' : 'error');
     });
     $('#historyDelete')?.addEventListener('click', async () => {
       const item = state.historyItem; if (!item || !state.admin) return;
@@ -2655,6 +2679,8 @@
       else total.setAttribute('aria-label', `${total.textContent}: цена неактуальна, ожидается пересчёт`);
     }
     syncQuote(dom);
+    if (tone === 'ok' && DIGITAL_DOMS.includes(dom)) noteConfigVersion(accepted.get(QUOTE_MODULES[dom])?.result?.config_version);
+    compareOnQuote(dom);
   }
 
   // Кнопки копирования доступны только для актуального, принятого результата.
@@ -2663,6 +2689,7 @@
     const canClient = window.CalculatorQuote.canCopy(module, 'client');
     const canSupplier = window.CalculatorQuote.canCopy(module, 'supplier');
     for (const id of ['SummaryCopy', 'MobileCopy']) { const b = quoteEl(dom, id); if (b) b.disabled = !canClient; }
+    if (DIGITAL_DOMS.includes(dom)) syncProposalButton(dom);
     const purchase = quoteEl(dom, 'SummaryPurchase');
     if (purchase) {
       const entry = accepted.get(module);
@@ -4551,6 +4578,722 @@
 
   function stickerCopyContext(result){const s=result.selection||{},l=result.layout||{};return {title:'Печать стикеров',material:s.material||'',quality:s.quality||'',sticker_size:`${s.sticker_width_mm}×${s.sticker_height_mm} мм`,area:`${s.area_m2} м²`,requested_quantity:s.requested_quantity?`Нужно: ${s.requested_quantity} шт.`:'',layout_count:`${s.count} шт. (${l.columns} × ${l.rows})`,extras:(s.extras||[]).length?(s.extras||[]).map(x=>x.label||x.id).join(', '):'без дополнительных условий',lead_time:`${result.lead_time_days} дн.`,total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_sticker)} ₽`};}
 
+  // ───────── Комментарий для истории и сравнение тиражей (цифровая печать) ─────────
+  // Цены сравнения считает сервер (calculator.compare): здесь только ввод тиражей и показ.
+  // Варианты — альтернативы одного изделия, их стоимости не суммируются.
+  const DIGITAL_DOMS = ['sheet', 'notepad', 'brochure', 'calendar'];
+  const COMMENT_MAX = 1000;
+  const COMPARE_MIN = 2, COMPARE_MAX = 5, COMPARE_QTY_MAX = 1000000;
+  const compareState = {};
+  const sleep = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+
+  // ── Комментарий ──
+  function commentValue(dom) { return ($(`#${dom}Comment`)?.value || '').trim(); }
+
+  function syncCommentUi(dom) {
+    const field = $(`#${dom}Comment`); if (!field) return;
+    const length = field.value.length;
+    $(`#${dom}CommentCount`).textContent = `${formatInt(length)} / ${formatInt(COMMENT_MAX)}`;
+    $(`#${dom}CommentFlag`).hidden = !field.value.trim();
+    const clear = $(`#${dom}CommentClear`); if (clear) clear.hidden = !field.value;
+    if (field.value.trim()) $(`#${dom}CommentBox`).open = true;
+  }
+
+  function bindComments() {
+    for (const dom of Object.keys(QUOTE_MODULES)) {
+      const field = $(`#${dom}Comment`); if (!field) continue;
+      field.addEventListener('input', () => syncCommentUi(dom));
+      $(`#${dom}CommentClear`)?.addEventListener('click', () => { field.value = ''; syncCommentUi(dom); field.focus(); });
+      syncCommentUi(dom);
+    }
+  }
+
+  // ── Общие помощники цифровых калькуляторов ──
+  function digitalParams(module) { return module === 'sheet' ? collectSheetParams() : moduleParams[module](); }
+  function currentQuantity(dom) { return Math.max(0, parseInt($(`#${dom}Quantity`)?.value || '0', 10) || 0); }
+  function acceptedParams(module) { return state[HISTORY_PARAMS_KEY[module]]; }
+
+  // ── Сравнение ──
+  function cmpState(dom) {
+    return compareState[dom] ||= { open: false, quantities: [], data: null, signature: '', stale: false, loading: false, reqId: 0, timer: null, notice: null, paramsText: '', changed: false };
+  }
+
+  // Подпись изделия без тиража: смена тиража сама по себе не делает сравнение устаревшим.
+  function compareSignature(dom) {
+    try { const params = { ...digitalParams(dom) }; delete params.quantity; return JSON.stringify([state.admin, params]); } catch (_) { return ''; }
+  }
+
+  function defaultCompareQuantities(dom) {
+    const q = currentQuantity(dom) || 100;
+    const valid = [...new Set([q, q * 2, q * 5, Math.ceil(q / 2)].filter(n => n >= 1 && n <= COMPARE_QTY_MAX))];
+    return valid.slice(0, 3).map(String);
+  }
+
+  function parseCompareQuantities(raw) {
+    const list = [];
+    for (let i = 0; i < raw.length; i += 1) {
+      const text = String(raw[i]).trim();
+      if (!/^\d{1,9}$/.test(text) || Number(text) < 1 || Number(text) > COMPARE_QTY_MAX) {
+        return { error: `Тираж ${i + 1}: укажите целое число от 1 до ${formatInt(COMPARE_QTY_MAX)}.` };
+      }
+      list.push(Number(text));
+    }
+    const unique = [...new Set(list)];
+    if (unique.length < COMPARE_MIN) return { error: `Для сравнения нужно минимум ${COMPARE_MIN} разных тиража.` };
+    if (unique.length > COMPARE_MAX) return { error: `Для сравнения можно указать не больше ${COMPARE_MAX} тиражей.` };
+    return { list: unique, duplicates: list.length - unique.length };
+  }
+
+  function setCompareNotice(dom, text, tone = 'info') { cmpState(dom).notice = text ? { text, tone } : null; renderCompareNotice(dom); }
+  function renderCompareNotice(dom) {
+    const box = $(`#${dom}CompareNotice`); if (!box) return;
+    const n = cmpState(dom).notice;
+    box.className = `compare-notice${n ? ` is-${n.tone}` : ''}`;
+    box.textContent = n ? n.text : '';
+  }
+
+  function renderCompareInputs(dom) {
+    const s = cmpState(dom), root = $(`#${dom}CompareInputs`); if (!root) return;
+    root.innerHTML = s.quantities.map((q, i) => `<div class="compare-input">
+        <input type="number" inputmode="numeric" min="1" max="${COMPARE_QTY_MAX}" step="1" value="${escapeHtml(q)}" data-cmp-index="${i}" aria-label="Тираж ${i + 1}, шт.">
+        <button type="button" class="icon-btn" data-cmp-remove="${i}" aria-label="Убрать тираж ${i + 1}"${s.quantities.length <= COMPARE_MIN ? ' disabled' : ''}>${icon('close', 16)}</button>
+      </div>`).join('');
+    $(`#${dom}CompareAdd`).disabled = s.quantities.length >= COMPARE_MAX;
+  }
+
+  function compareVariantCard(dom, v, bestUnit) {
+    const s = cmpState(dom), locked = s.stale || s.loading;
+    const q = formatInt(v.requested_quantity);
+    if (!v.ok) {
+      return `<article class="compare-card is-error"><h3>${q} шт.</h3><p class="compare-error">${escapeHtml(v.error || 'Не удалось рассчитать этот тираж.')}</p></article>`;
+    }
+    const selected = currentQuantity(dom) === v.requested_quantity;
+    const badges = [
+      v.quantity_adjusted ? `<span class="ds-badge">Расчёт на ${formatInt(v.calculation_quantity)} шт.</span>` : '',
+      v.delivery_included ? '<span class="ds-badge">Доставка включена</span>' : '',
+      bestUnit !== null && v.price_per_piece === bestUnit ? '<span class="ds-badge is-ok">Дешевле за шт.</span>' : '',
+      selected ? '<span class="ds-badge is-accent">Выбран в форме</span>' : '',
+    ].join('');
+    const adjusted = v.quantity_adjusted
+      ? `<div><dt>Запрошено</dt><dd>${q} шт.</dd></div><div><dt>Рассчитано на</dt><dd>${formatInt(v.calculation_quantity)} шт.</dd></div>` : '';
+    const dis = locked ? ' disabled' : '';
+    return `<article class="compare-card${selected ? ' is-selected' : ''}" data-q="${v.requested_quantity}">
+      <h3>${q} шт.</h3>
+      <p class="compare-price">${moneyText(v.selling_price)}</p>
+      <dl>${adjusted}<div><dt>За единицу</dt><dd>${moneyText(v.price_per_piece)}</dd></div>
+        <div><dt>Срок</dt><dd>${escapeHtml(v.production_time?.label || 'уточняйте')}</dd></div></dl>
+      <div class="compare-badges">${badges}</div>
+      <div class="compare-card-actions">
+        <button type="button" class="btn small primary" data-cmp-action="select"${dis}>Выбрать</button>
+        <button type="button" class="btn small secondary" data-cmp-action="copy"${dis}>Копировать</button>
+        <button type="button" class="btn small secondary" data-cmp-action="add"${dis}>В предложение</button>
+      </div></article>`;
+  }
+
+  function renderCompare(dom) {
+    const s = cmpState(dom), panel = $(`#${dom}Compare`); if (!panel) return;
+    panel.hidden = !s.open;
+    $(`#${dom}CompareToggle`)?.setAttribute('aria-expanded', String(s.open));
+    if (!s.open) return;
+    renderCompareInputs(dom);
+    const results = $(`#${dom}CompareResults`);
+    const variants = s.data?.variants || [];
+    const okUnits = variants.filter(v => v.ok).map(v => v.price_per_piece);
+    const bestUnit = okUnits.length >= 2 ? Math.min(...okUnits) : null;
+    results.classList.toggle('is-stale', s.stale);
+    results.classList.toggle('is-loading', s.loading);
+    results.setAttribute('aria-busy', String(s.loading));
+    results.innerHTML = variants.length ? variants.map(v => compareVariantCard(dom, v, bestUnit)).join('')
+      : `<p class="compare-empty">${s.loading ? 'Считаем варианты…' : 'Укажите тиражи и нажмите «Сравнить».'}</p>`;
+    $(`#${dom}CompareCopy`).disabled = !variants.some(v => v.ok) || s.stale || s.loading;
+    $(`#${dom}CompareRun`).disabled = s.loading;
+    $(`#${dom}CompareRun`).classList.toggle('is-busy', s.loading);
+    if (s.stale && !s.notice) s.notice = { text: 'Параметры изделия изменились — результаты устарели, пересчитываем.', tone: 'warn' };
+    renderCompareNotice(dom);
+  }
+
+  function compareParamsText(dom) {
+    if (!window.CalculatorQuote.current(dom)) return '';
+    const rows = $$(`#${dom}Params > div`).map(row => [$('dt', row)?.textContent.trim(), $('dd', row)?.textContent.trim()])
+      .filter(([k, v]) => k && v && k !== 'Тираж');
+    return rows.length ? `Параметры: ${rows.map(([k, v]) => `${k}: ${v}`).join('; ')}` : '';
+  }
+
+  async function runCompare(dom) {
+    const s = cmpState(dom);
+    const parsed = parseCompareQuantities(s.quantities);
+    if (parsed.error) { setCompareNotice(dom, parsed.error, 'error'); return; }
+    const form = $(`#${dom}CalculatorForm`);
+    if (!form.checkValidity()) { setCompareNotice(dom, 'Проверьте значения в полях формы: сравнение построить нельзя.', 'error'); return; }
+    const reqId = s.reqId += 1;
+    const params = digitalParams(dom), signature = compareSignature(dom);
+    s.loading = true; s.changed = false; s.notice = null; renderCompare(dom);
+    try {
+      const data = await api('calculator.compare', { method: 'POST', body: { module: dom, params, quantities: parsed.list } });
+      if (reqId !== s.reqId) return;
+      s.loading = false;
+      if (signature !== compareSignature(dom)) { s.stale = true; renderCompare(dom); scheduleCompareRefresh(dom); return; }
+      s.data = data.comparison; s.signature = signature; s.stale = false;
+      s.quantities = data.comparison.variants.map(v => String(v.requested_quantity));
+      s.paramsText = compareParamsText(dom);
+      noteConfigVersion(data.comparison.config_version);
+      const failed = data.comparison.variants.filter(v => !v.ok).length;
+      s.notice = failed ? { text: `Не рассчитано вариантов: ${failed}. Остальные показаны.`, tone: 'warn' }
+        : parsed.duplicates ? { text: 'Одинаковые тиражи объединены.', tone: 'info' } : null;
+      renderCompare(dom);
+    } catch (e) {
+      if (reqId !== s.reqId) return;
+      s.loading = false; s.notice = { text: e.message, tone: 'error' }; renderCompare(dom);
+    }
+  }
+
+  function scheduleCompareRefresh(dom) {
+    const s = cmpState(dom);
+    window.clearTimeout(s.timer);
+    s.timer = window.setTimeout(() => {
+      if (!s.open || !s.stale || s.loading) return;
+      if (!$(`#${dom}CalculatorForm`).checkValidity()) return;
+      runCompare(dom);
+    }, 700);
+  }
+
+  // Вызывается при любой смене статуса расчёта калькулятора.
+  function compareOnQuote(dom) {
+    if (!DIGITAL_DOMS.includes(dom)) return;
+    const s = cmpState(dom);
+    if (!s.data) return;
+    const stale = compareSignature(dom) !== s.signature;
+    if (stale !== s.stale) { s.stale = stale; if (!stale && s.notice?.tone === 'warn') s.notice = null; if (s.open) renderCompare(dom); }
+    if (stale && s.open) scheduleCompareRefresh(dom);
+  }
+
+  function compareTableText(dom) {
+    const s = cmpState(dom);
+    if (!s.data || s.stale) return '';
+    const title = $(`#view-${dom} h1`)?.textContent.trim() || 'Изделие';
+    const lines = [`Сравнение тиражей: ${title}`];
+    if (s.paramsText) lines.push(s.paramsText);
+    lines.push('');
+    for (const v of s.data.variants) {
+      if (!v.ok) { lines.push(`${formatInt(v.requested_quantity)} шт. — не рассчитано: ${v.error}`); continue; }
+      lines.push(`${formatInt(v.requested_quantity)} шт. — ${moneyText(v.selling_price)} (${moneyText(v.price_per_piece)} за шт.)`
+        + (v.quantity_adjusted ? `; рассчитано на ${formatInt(v.calculation_quantity)} шт.` : '')
+        + (v.production_time?.label ? `; срок: ${v.production_time.label}` : '')
+        + (v.delivery_included ? '; доставка включена' : ''));
+    }
+    lines.push('', 'Варианты — альтернативы: выберите один тираж, стоимости не суммируются.');
+    return lines.join('\n');
+  }
+
+  function compareSelect(dom, quantity) {
+    const input = $(`#${dom}Quantity`); if (!input) return;
+    if (input.value !== String(quantity)) {
+      input.value = String(quantity);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    renderCompare(dom);
+  }
+
+  async function waitForCopyableQuote(module, timeout = 12000) {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      if (window.CalculatorQuote.canCopy(module, 'client')) return true;
+      await sleep(120);
+    }
+    return false;
+  }
+
+  async function compareCopyVariant(dom, quantity) {
+    compareSelect(dom, quantity);
+    if (!await waitForCopyableQuote(dom)) { flash('Расчёт для этого тиража пока не готов. Повторите через секунду.', 'error'); return; }
+    window.CalculatorQuote.copy(dom, 'client');
+  }
+
+  function toggleCompare(dom, open = !cmpState(dom).open) {
+    const s = cmpState(dom);
+    s.open = open;
+    if (open) {
+      if (!s.quantities.length) s.quantities = defaultCompareQuantities(dom);
+      renderCompare(dom);
+      if (!s.data || s.stale) { if ($(`#${dom}CalculatorForm`).checkValidity()) runCompare(dom); }
+      $(`#${dom}Compare`).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else {
+      renderCompare(dom);
+      $(`#${dom}CompareToggle`)?.focus();
+    }
+  }
+
+  function bindCompare() {
+    for (const dom of DIGITAL_DOMS) {
+      const s = cmpState(dom), panel = $(`#${dom}Compare`); if (!panel) continue;
+      $(`#${dom}CompareToggle`)?.addEventListener('click', () => toggleCompare(dom));
+      $(`#${dom}CompareClose`)?.addEventListener('click', () => toggleCompare(dom, false));
+      $(`#${dom}CompareRun`)?.addEventListener('click', () => runCompare(dom));
+      $(`#${dom}CompareAdd`)?.addEventListener('click', () => {
+        if (s.quantities.length >= COMPARE_MAX) return;
+        const last = Math.max(0, ...s.quantities.map(Number).filter(Number.isFinite));
+        s.quantities.push(String(Math.min(COMPARE_QTY_MAX, Math.max(1, last * 2))));
+        s.changed = true; setCompareNotice(dom, 'Список тиражей изменён — нажмите «Сравнить».', 'info'); renderCompare(dom);
+        $$('input', $(`#${dom}CompareInputs`)).at(-1)?.focus();
+      });
+      $(`#${dom}CompareCopy`)?.addEventListener('click', async () => {
+        const text = compareTableText(dom); if (!text) return;
+        flash(await copyTextToClipboard(text) ? 'Сравнительная таблица скопирована.' : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', 'success');
+      });
+      $(`#${dom}CompareInputs`)?.addEventListener('input', e => {
+        const i = Number(e.target.dataset.cmpIndex); if (!Number.isInteger(i)) return;
+        s.quantities[i] = e.target.value; s.changed = true;
+        if (s.notice?.tone !== 'info') setCompareNotice(dom, 'Список тиражей изменён — нажмите «Сравнить».', 'info');
+      });
+      $(`#${dom}CompareInputs`)?.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); runCompare(dom); } });
+      $(`#${dom}CompareInputs`)?.addEventListener('click', e => {
+        const button = e.target.closest('[data-cmp-remove]'); if (!button || s.quantities.length <= COMPARE_MIN) return;
+        s.quantities.splice(Number(button.dataset.cmpRemove), 1);
+        setCompareNotice(dom, 'Список тиражей изменён — нажмите «Сравнить».', 'info'); renderCompare(dom);
+      });
+      $(`#${dom}CompareResults`)?.addEventListener('click', e => {
+        const button = e.target.closest('[data-cmp-action]'); if (!button || button.disabled) return;
+        const q = Number(button.closest('[data-q]')?.dataset.q); if (!q) return;
+        const action = button.dataset.cmpAction;
+        if (action === 'select') compareSelect(dom, q);
+        else if (action === 'copy') compareCopyVariant(dom, q);
+        else if (action === 'add') addCurrentToProposal(dom, q);
+      });
+      // Тираж в форме поменялся: подсветка «Выбран в форме» обновляется без запросов.
+      $(`#${dom}Quantity`)?.addEventListener('input', () => { if (s.open && s.data) renderCompare(dom); });
+    }
+  }
+  // ───────── Предложение из нескольких позиций ─────────
+  // Черновик живёт в sessionStorage (переживает переходы между калькуляторами и перезагрузку
+  // страницы, но не закрытие вкладки). Цены и тексты считает сервер: здесь только список
+  // позиций и сумма целых копеек для показа. Перед сохранением сервер пересчитывает всё сам.
+  const PROPOSAL_KEY = 'calc-proposal-draft-v1';
+  const PROPOSAL_MAX_ITEMS = 30;
+  const proposal = {
+    items: [], title: '', comment: '', basedOn: null, dirty: false, mode: 'manager', editingUid: null,
+    requestKey: '', busy: false, check: null, diff: null, pendingConfirm: false, errors: [], currentVersion: 0, configVersion: 0,
+  };
+
+  const newUid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  function newRequestKey() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    return [...Array(32)].map(() => Math.floor(Math.random() * 16).toString(16)).join('');
+  }
+  const proposalMode = () => (state.admin ? 'admin' : 'manager');
+  const cents = value => Math.round(Number(value || 0) * 100);
+  const proposalTotalCents = () => proposal.items.reduce((sum, item) => sum + cents(item.selling_price), 0);
+
+  function proposalPersist() {
+    try {
+      if (!proposal.items.length && !proposal.comment && !proposal.title) { window.sessionStorage.removeItem(PROPOSAL_KEY); return; }
+      const { items, title, comment, basedOn, dirty, mode, editingUid, configVersion } = proposal;
+      window.sessionStorage.setItem(PROPOSAL_KEY, JSON.stringify({ v: 1, items, title, comment, basedOn, dirty, mode, editingUid, configVersion }));
+    } catch (_) { /* Хранилище недоступно: черновик остаётся только в памяти, предупреждение при закрытии сохраняется. */ }
+  }
+
+  function proposalRestore() {
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(PROPOSAL_KEY) || 'null');
+      if (!saved || saved.v !== 1 || !Array.isArray(saved.items)) return;
+      Object.assign(proposal, {
+        items: saved.items.filter(i => i && typeof i.module === 'string' && i.params && DIGITAL_DOMS.includes(i.module)).slice(0, PROPOSAL_MAX_ITEMS),
+        title: String(saved.title || ''), comment: String(saved.comment || '').slice(0, COMMENT_MAX), basedOn: saved.basedOn || null,
+        dirty: !!saved.dirty, mode: saved.mode === 'admin' ? 'admin' : 'manager', editingUid: saved.editingUid || null, configVersion: Number(saved.configVersion || 0),
+      });
+      proposal.currentVersion = Math.max(0, ...proposal.items.map(i => Number(i.config_version || 0)));
+      if (proposal.items.length) flash(`Восстановлен черновик предложения: ${proposal.items.length} ${pluralItems(proposal.items.length)}${proposal.dirty ? ' (не сохранён в историю)' : ''}.`);
+    } catch (_) { /* Повреждённый черновик пропускаем. */ }
+  }
+
+  function pluralItems(n) {
+    const m10 = n % 10, m100 = n % 100;
+    return m10 === 1 && m100 !== 11 ? 'позиция' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'позиции' : 'позиций';
+  }
+
+  // Последняя известная редакция прайса: если она новее, чем у позиций, нужен пересчёт.
+  function noteConfigVersion(version) {
+    const v = Number(version || 0);
+    if (v > proposal.currentVersion) { proposal.currentVersion = v; renderProposal(); }
+  }
+
+  function touchProposal() {
+    proposal.dirty = true; proposal.requestKey = ''; proposal.pendingConfirm = false;
+    proposalPersist();
+  }
+
+  function expectedPrices() {
+    return { total: proposalTotalCents() / 100, config_version: proposal.configVersion || proposal.currentVersion, items: proposal.items.map(i => Number(i.selling_price)) };
+  }
+  const payloadItems = withForm => proposal.items.map(i => ({ module: i.module, title: i.title, params: i.params, ...(withForm ? { form: i.form || null } : {}) }));
+
+  // Серверные поля позиции (цены, срок, описание) заменяют локальные.
+  function applyProposalView(view) {
+    for (const row of view.items || []) {
+      const item = proposal.items[row.index]; if (!item) continue;
+      Object.assign(item, {
+        params: row.params, quantity: row.quantity, calculation_quantity: row.calculation_quantity, quantity_adjusted: row.quantity_adjusted,
+        selling_price: row.selling_price, unit_price: row.unit_price, production_time: row.production_time,
+        delivery_included: row.delivery_included, description: row.description, config_version: row.config_version, title: item.title || row.title,
+      });
+    }
+    if (view.config_version) { proposal.configVersion = view.config_version; noteConfigVersion(view.config_version); }
+    proposal.mode = proposalMode();
+  }
+
+  // ── Отрисовка ──
+  function itemRow(item, index) {
+    const stale = proposal.currentVersion && item.config_version && item.config_version < proposal.currentVersion;
+    const failed = proposal.errors.find(e => e.index === index);
+    const editing = proposal.editingUid === item.uid;
+    const facts = [
+      item.production_time ? `Срок: ${escapeHtml(item.production_time)}` : '',
+      item.quantity_adjusted ? `<span class="ds-badge">Расчёт на ${formatInt(item.calculation_quantity)} шт.</span>` : '',
+      item.delivery_included ? '<span class="ds-badge">Доставка включена</span>' : '',
+      stale ? '<span class="ds-badge is-warn">Прайс обновлялся</span>' : '',
+      editing ? '<span class="ds-badge is-accent">Редактируется</span>' : '',
+    ].filter(Boolean).join(' ');
+    return `<li class="proposal-item${failed ? ' is-error' : ''}" data-uid="${escapeHtml(item.uid)}">
+      <div class="proposal-item-head">
+        <span class="proposal-item-no" aria-hidden="true">${index + 1}</span>
+        <input class="proposal-item-title" type="text" maxlength="120" value="${escapeHtml(item.title)}" aria-label="Название позиции ${index + 1}">
+      </div>
+      <p class="proposal-item-meta"><strong>${formatInt(item.quantity)} шт.</strong>${item.description ? ` · ${escapeHtml(item.description)}` : ''}</p>
+      <div class="proposal-item-facts">${facts}</div>
+      ${failed ? `<p class="proposal-item-error">${escapeHtml(failed.message)}</p>` : ''}
+      <div class="proposal-item-foot">
+        <div class="proposal-item-price"><strong>${moneyText(item.selling_price)}</strong>${item.unit_price !== null && item.unit_price !== undefined ? `<small>${moneyText(item.unit_price)} / шт.</small>` : ''}</div>
+        <div class="proposal-item-actions">
+          <button type="button" class="btn small secondary" data-pa="edit"${item.form ? '' : ' disabled title="Нет сохранённой формы — удалите и добавьте позицию заново"'}>Изменить</button>
+          <button type="button" class="btn small ghost" data-pa="dup"${proposal.items.length >= PROPOSAL_MAX_ITEMS ? ' disabled' : ''}>Дублировать</button>
+          <button type="button" class="btn small ghost is-danger-text" data-pa="del">Удалить</button>
+        </div>
+      </div></li>`;
+  }
+
+  function diffBannerHtml(diff) {
+    const rows = (diff.items || []).map(c => `<li>${escapeHtml(c.title)}: ${c.was === null ? 'новая' : moneyText(c.was)} → <strong>${moneyText(c.now)}</strong></li>`).join('');
+    const version = diff.config_version ? `<p>Редакция прайса: № ${diff.config_version.was} → № ${diff.config_version.now}.</p>` : '';
+    const total = diff.total ? `<p>Итого: ${moneyText(diff.total.was)} → <strong>${moneyText(diff.total.now)}</strong> (${diff.total.now > diff.total.was ? '+' : '−'}${moneyText(Math.abs(diff.total.now - diff.total.was))}).</p>` : '';
+    return `${version}${rows ? `<ul>${rows}</ul>` : ''}${total}`;
+  }
+
+  function renderProposalBanners() {
+    const root = $('#proposalBanners'); if (!root) return;
+    const out = [];
+    if (proposal.basedOn) out.push(`<div class="proposal-banner is-info">Новая версия на основе предложения ${escapeHtml(proposal.basedOn.number)} (версия ${proposal.basedOn.version_no}). Исходное предложение в истории не изменится.</div>`);
+    if (proposal.items.length && proposal.mode !== proposalMode()) out.push('<div class="proposal-banner is-warn">Цены посчитаны в другом режиме (менеджер/администратор). Нажмите «Пересчитать».</div>');
+    const stale = proposal.currentVersion && proposal.items.some(i => i.config_version && i.config_version < proposal.currentVersion);
+    if (stale) out.push(`<div class="proposal-banner is-warn"><strong>Требуется пересчёт.</strong> Прайс обновился (текущая редакция № ${proposal.currentVersion}), цены позиций посчитаны по старой. Нажмите «Пересчитать».</div>`);
+    if (proposal.check?.changes && !proposal.diff) out.push(`<div class="proposal-banner is-warn"><strong>По текущему прайсу цены отличаются.</strong>${diffBannerHtml(proposal.check.changes)}<p>Нажмите «Пересчитать», чтобы обновить позиции.</p></div>`);
+    if (proposal.check?.errors?.length && !proposal.errors.length) out.push(`<div class="proposal-banner is-error"><strong>Не все позиции рассчитываются сейчас:</strong> ${proposal.check.errors.map(e => escapeHtml(e.message)).join('; ')}</div>`);
+    if (proposal.diff) out.push(`<div class="proposal-banner is-warn"><strong>Цены изменились.</strong>${diffBannerHtml(proposal.diff)}${proposal.pendingConfirm ? '<div class="proposal-banner-actions"><button type="button" class="btn small primary" id="proposalConfirmSave">Подтвердить и сохранить</button><button type="button" class="btn small ghost" id="proposalDismissDiff">Не сохранять</button></div>' : '<div class="proposal-banner-actions"><button type="button" class="btn small ghost" id="proposalDismissDiff">Понятно</button></div>'}</div>`);
+    if (proposal.errors.length) out.push(`<div class="proposal-banner is-error"><strong>Предложение не сохранено как полное.</strong> Исправьте или удалите позиции с ошибкой.</div>`);
+    if (proposal.editingUid) out.push('<div class="proposal-banner is-info">Позиция открыта для правки в калькуляторе. Сохраните её кнопкой «Сохранить позицию» — она заменит исходную.</div>');
+    root.innerHTML = out.join('');
+    $('#proposalConfirmSave')?.addEventListener('click', () => saveProposal(true));
+    $('#proposalDismissDiff')?.addEventListener('click', () => { proposal.diff = null; proposal.pendingConfirm = false; renderProposal(); });
+  }
+
+  function syncProposalCounter() {
+    const count = proposal.items.length, badge = $('#proposalCount');
+    if (!badge) return;
+    badge.hidden = !count; badge.textContent = String(count);
+    $('#proposalToggle').setAttribute('aria-label', count ? `Предложение: ${count} ${pluralItems(count)}` : 'Предложение: позиций нет');
+  }
+
+  function syncEditBars() {
+    const item = proposal.items.find(i => i.uid === proposal.editingUid);
+    for (const dom of DIGITAL_DOMS) {
+      const bar = $(`#${dom}EditBar`); if (!bar) continue;
+      const active = !!item && item.module === dom;
+      bar.hidden = !active;
+      if (active) $(`#${dom}EditBarText`).textContent = `Правка позиции «${item.title}» из предложения`;
+      const label = $(`#${dom}AddToProposalLabel`); if (label) label.textContent = active ? 'Сохранить позицию' : 'В предложение';
+    }
+  }
+
+  function renderProposal() {
+    syncProposalCounter();
+    syncEditBars();
+    for (const dom of DIGITAL_DOMS) syncProposalButton(dom);
+    const dialog = $('#proposalDialog'); if (!dialog?.open) return;
+    const list = $('#proposalItems');
+    const focused = document.activeElement?.closest?.('.proposal-item')?.dataset.uid;
+    list.innerHTML = proposal.items.map(itemRow).join('');
+    $('#proposalEmpty').hidden = proposal.items.length > 0;
+    $('#proposalSummary').hidden = !proposal.items.length;
+    $('#proposalTotal').textContent = proposal.items.length ? moneyText(proposalTotalCents() / 100) : '—';
+    const delivery = proposal.items.map((i, n) => (i.delivery_included ? n + 1 : 0)).filter(Boolean);
+    const note = $('#proposalDeliveryNote');
+    note.hidden = delivery.length < 2;
+    if (delivery.length >= 2) note.textContent = `Доставка включена в позиции ${delivery.join(', ')}: она учтена в каждой отдельно. Автоматически не удаляется — при необходимости уберите её в нужных позициях.`;
+    if (document.activeElement !== $('#proposalNameInput')) $('#proposalNameInput').value = proposal.title;
+    if (document.activeElement !== $('#proposalComment')) $('#proposalComment').value = proposal.comment;
+    $('#proposalCommentCount').textContent = `${formatInt(proposal.comment.length)} / ${formatInt(COMMENT_MAX)}`;
+    $('#proposalCommentFlag').hidden = !proposal.comment.trim();
+    if (proposal.comment.trim()) $('#proposalCommentBox').open = true;
+    const has = proposal.items.length > 0, busy = proposal.busy;
+    $('#proposalCopy').disabled = !has || busy;
+    $('#proposalSave').disabled = !has || busy || !!proposal.editingUid;
+    $('#proposalRecalc').disabled = !has || busy;
+    $('#proposalReset').disabled = (!has && !proposal.comment && !proposal.title) || busy;
+    for (const id of ['proposalCopy', 'proposalSave', 'proposalRecalc']) $('#' + id).classList.toggle('is-busy', busy && document.activeElement?.id === id);
+    $('#proposalSub').textContent = proposal.dirty && has ? 'Черновик не сохранён в историю.' : proposal.basedOn && has ? `Сохранено как ${proposal.basedOn.number}.` : 'Позиции из разных цифровых калькуляторов в одном документе.';
+    renderProposalBanners();
+    if (focused) $(`.proposal-item[data-uid="${CSS.escape(focused)}"] .proposal-item-title`)?.focus();
+  }
+
+  function syncProposalButton(dom) {
+    const button = $(`#${dom}AddToProposal`); if (!button) return;
+    button.disabled = proposal.busy || !window.CalculatorQuote.current(dom);
+  }
+
+  // ── Добавление и правка позиций ──
+  function setProposalBusy(busy, activeId = '') {
+    proposal.busy = busy;
+    renderProposal();
+    if (busy && activeId) $('#' + activeId)?.classList.add('is-busy');
+  }
+
+  async function addCurrentToProposal(dom, quantity = null) {
+    if (proposal.busy) return;
+    const editing = proposal.items.find(i => i.uid === proposal.editingUid && i.module === dom);
+    if (!editing && proposal.items.length >= PROPOSAL_MAX_ITEMS) { flash(`В предложении может быть не больше ${PROPOSAL_MAX_ITEMS} позиций.`, 'error'); return; }
+    if (!window.CalculatorQuote.current(dom)) { flash('Дождитесь актуального расчёта или исправьте поля формы.', 'error'); return; }
+    const params = { ...acceptedParams(dom) };
+    const form = snapshotForm(dom, quantity ? { [`#${dom}Quantity`]: String(quantity) } : {});
+    if (quantity) params.quantity = quantity;
+    setProposalBusy(true);
+    try {
+      const data = await api('proposal.calculate', { method: 'POST', body: { items: [{ module: dom, params, title: editing?.title || '' }] } });
+      const view = data.proposal, row = view.items?.[0];
+      if (!view.ok || !row) { flash(view.errors?.[0]?.message || 'Позицию не удалось рассчитать.', 'error'); return; }
+      const item = { ...row, uid: editing?.uid || newUid(), form, title: editing?.title || row.title };
+      delete item.index; delete item.product;
+      if (editing) {
+        proposal.items[proposal.items.indexOf(editing)] = item;
+        proposal.editingUid = null;
+        flash(`Позиция «${item.title}» обновлена: она заменила исходную.`);
+      } else {
+        proposal.items.push(item);
+        flash(`«${item.title}» добавлено в предложение (${proposal.items.length}).`);
+      }
+      proposal.mode = proposalMode(); proposal.configVersion = view.config_version; proposal.errors = []; proposal.diff = null; proposal.check = null;
+      noteConfigVersion(view.config_version);
+      touchProposal();
+    } catch (e) { flash(e.message, 'error'); }
+    finally { setProposalBusy(false); }
+  }
+
+  // Снимок формы: нужен только чтобы вернуть значения в поля при правке позиции.
+  function formControls(dom) {
+    return $$('input, select, textarea', document.getElementById(`${dom}CalculatorForm`)).filter(el => !['button', 'submit', 'reset', 'file'].includes(el.type));
+  }
+  function controlKey(el) {
+    if (el.id) return `#${el.id}`;
+    const d = el.dataset;
+    return `${el.classList[0] || el.tagName}|${d.service ?? d.panel ?? ''}|${el.type === 'checkbox' || el.type === 'radio' ? el.value : ''}`;
+  }
+  function snapshotForm(dom, overrides = {}) {
+    return formControls(dom).map(el => {
+      const key = controlKey(el);
+      return [key, key in overrides ? overrides[key] : (el.type === 'checkbox' || el.type === 'radio' ? !!el.checked : el.value)];
+    });
+  }
+  const fireControl = el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+
+  // Зависимые списки (бумага от формата и т. п.) перестраиваются по ходу, поэтому проходов несколько.
+  async function restoreForm(dom, snapshot) {
+    for (let pass = 0; pass < 4; pass += 1) {
+      const map = new Map(formControls(dom).map(el => [controlKey(el), el]));
+      let changed = false;
+      for (const [key, value] of snapshot) {
+        const el = map.get(key); if (!el) continue;
+        if (el.type === 'checkbox' || el.type === 'radio') {
+          if (el.checked !== !!value) { el.checked = !!value; fireControl(el); changed = true; }
+        } else {
+          const text = String(value);
+          if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === text)) continue;
+          if (el.value !== text) { el.value = text; fireControl(el); changed = true; }
+        }
+      }
+      if (!changed) break;
+      await sleep(0);
+    }
+  }
+
+  const comparableParams = params => { const p = { ...params }; delete p.main_markup_percentage; delete p.assembly_enabled; return JSON.stringify(p, Object.keys(p).sort()); };
+
+  async function editProposalItem(uid) {
+    const item = proposal.items.find(i => i.uid === uid); if (!item) return;
+    if (!item.form) { flash('У этой позиции нет сохранённой формы. Удалите её и добавьте заново.', 'error'); return; }
+    closeProposalDialog();
+    proposal.editingUid = uid; proposalPersist();
+    await openModuleById(item.module);
+    if (state.admin) state[`${item.module}MarkupOverride`] = item.params.main_markup_percentage ?? null;
+    await restoreForm(item.module, item.form);
+    syncEditBars(); renderProposal();
+    window.setTimeout(() => {
+      try {
+        if (comparableParams(digitalParams(item.module)) !== comparableParams(item.params)) {
+          flash('Не все значения удалось вернуть в форму. Проверьте поля перед сохранением позиции.', 'error');
+        }
+      } catch (_) { /* Форма ещё обновляется. */ }
+    }, 900);
+  }
+
+  function cancelProposalEdit() { proposal.editingUid = null; proposalPersist(); renderProposal(); }
+
+  // ── Запросы ──
+  async function recalcProposal({ check = false } = {}) {
+    if (!proposal.items.length || proposal.busy) return;
+    if (!check) setProposalBusy(true, 'proposalRecalc');
+    try {
+      const data = await api('proposal.calculate', { method: 'POST', body: { items: payloadItems(false), title: proposal.title, expected: expectedPrices() } });
+      const view = data.proposal;
+      if (check) {
+        proposal.check = { changes: view.changes, errors: view.errors };
+        noteConfigVersion(view.config_version);
+        return;
+      }
+      proposal.errors = view.errors || []; proposal.check = null;
+      if (!view.ok) { applyProposalView(view); flash('Часть позиций не рассчитана — смотрите отметки в списке.', 'error'); }
+      else {
+        applyProposalView(view);
+        proposal.diff = view.changes; proposal.pendingConfirm = false;
+        if (view.changes) { proposal.dirty = true; proposal.requestKey = ''; }
+        flash(view.changes ? 'Цены обновлены — проверьте разницу.' : 'Цены актуальны, изменений нет.');
+      }
+      proposalPersist();
+    } catch (e) { if (!check) flash(e.message, 'error'); }
+    finally { if (!check) setProposalBusy(false); else renderProposal(); }
+  }
+
+  async function copyProposal() {
+    if (!proposal.items.length || proposal.busy) return;
+    setProposalBusy(true, 'proposalCopy');
+    try {
+      const data = await api('proposal.calculate', { method: 'POST', body: { items: payloadItems(false), title: proposal.title, expected: expectedPrices() } });
+      const view = data.proposal;
+      proposal.errors = view.errors || [];
+      if (!view.ok) { flash('Копировать нельзя: часть позиций не рассчитана.', 'error'); return; }
+      if (view.changes) {
+        applyProposalView(view); proposal.diff = view.changes; proposal.pendingConfirm = false; proposal.dirty = true; proposal.requestKey = ''; proposalPersist();
+        flash('Цены изменились. Проверьте обновлённые суммы и нажмите «Копировать» ещё раз.', 'error');
+        return;
+      }
+      const ok = await copyTextToClipboard(view.text);
+      flash(ok ? `Предложение скопировано (${view.items.length} ${pluralItems(view.items.length)}, итог ${moneyText(view.total)}).${proposal.dirty ? ' В историю оно попадёт после «Сохранить в историю».' : ''}` : 'Не удалось скопировать. Разрешите доступ к буферу обмена.', ok ? 'success' : 'error');
+    } catch (e) { flash(e.message, 'error'); }
+    finally { setProposalBusy(false); }
+  }
+
+  async function saveProposal(confirmChanges = false) {
+    if (!proposal.items.length || proposal.busy || proposal.editingUid) return;
+    if (!proposal.requestKey) proposal.requestKey = newRequestKey();
+    setProposalBusy(true, 'proposalSave');
+    try {
+      const data = await api('proposal.save', { method: 'POST', body: {
+        items: payloadItems(true), title: proposal.title, comment: proposal.comment, based_on_id: proposal.basedOn?.id || 0,
+        request_key: proposal.requestKey, expected: expectedPrices(), confirm_changes: confirmChanges,
+      } });
+      const saved = data.saved;
+      proposal.basedOn = { id: saved.id, number: saved.number, version_no: saved.version_no || 1 };
+      proposal.dirty = false; proposal.diff = null; proposal.pendingConfirm = false; proposal.errors = []; proposal.requestKey = '';
+      state.historyStale = true;
+      flash(saved.reused ? `Такое предложение уже сохранено: ${saved.number}.` : `Предложение ${saved.number} сохранено в истории. Итог ${moneyText(saved.total)}.`);
+      proposalPersist();
+    } catch (e) {
+      const payload = e.payload || {};
+      if (e.status === 409 && payload.changes) {
+        applyProposalView(payload.preview); proposal.diff = payload.changes; proposal.pendingConfirm = true; proposal.dirty = true; proposal.requestKey = '';
+        proposalPersist();
+        flash('Цены изменились с момента показа. Проверьте разницу и подтвердите сохранение.', 'error');
+      } else if (payload.errors) {
+        proposal.errors = payload.errors;
+        flash('Предложение не сохранено: не все позиции удалось рассчитать.', 'error');
+      } else {
+        flash(e.message, 'error');
+      }
+    } finally { setProposalBusy(false); }
+  }
+
+  function resetProposal(ask = true) {
+    if (ask && proposal.items.length && !confirm(proposal.dirty ? 'Очистить предложение? Несохранённые позиции будут потеряны.' : 'Очистить текущий черновик? Сохранённое предложение в истории останется.')) return;
+    Object.assign(proposal, { items: [], title: '', comment: '', basedOn: null, dirty: false, editingUid: null, requestKey: '', check: null, diff: null, pendingConfirm: false, errors: [], configVersion: 0 });
+    proposalPersist(); renderProposal();
+  }
+
+  // Сохранённое предложение открывается как черновик новой версии: исходное остаётся нетронутым.
+  function loadProposalFromHistory(item) {
+    if (proposal.items.length && proposal.dirty && !confirm('В панели есть несохранённый черновик. Заменить его открытым предложением?')) return false;
+    resetProposal(false);
+    proposal.items = (item.items || []).map(row => ({
+      uid: newUid(), module: row.module, title: row.title, params: row.params, form: row.form || null, quantity: row.quantity,
+      calculation_quantity: row.calculation_quantity, quantity_adjusted: !!row.calculation_quantity && row.calculation_quantity !== row.quantity,
+      selling_price: row.selling_price, unit_price: row.unit_price, production_time: row.production_time,
+      delivery_included: row.delivery_included, description: row.description, config_version: row.config_version,
+    }));
+    proposal.title = item.title === 'Коммерческое предложение' ? '' : item.title;
+    proposal.comment = item.comment || '';
+    proposal.basedOn = { id: item.id, number: item.number, version_no: item.version_no };
+    proposal.mode = item.mode; proposal.configVersion = item.config_version; proposal.dirty = false;
+    proposal.currentVersion = Math.max(proposal.currentVersion, item.config_version);
+    proposalPersist();
+    return true;
+  }
+
+  // ── Диалог ──
+  function openProposalDialog() {
+    const dialog = $('#proposalDialog'); if (!dialog.open) dialog.showModal();
+    $('#proposalToggle').setAttribute('aria-expanded', 'true');
+    renderProposal();
+    recalcProposal({ check: true });
+  }
+  function closeProposalDialog() { const dialog = $('#proposalDialog'); if (dialog?.open) dialog.close(); }
+
+  function bindProposal() {
+    $('#proposalToggle')?.addEventListener('click', openProposalDialog);
+    $('#proposalClose')?.addEventListener('click', closeProposalDialog);
+    $('#proposalDialog')?.addEventListener('close', () => { $('#proposalToggle').setAttribute('aria-expanded', 'false'); $('#proposalToggle').focus(); });
+    $('#proposalDialog')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeProposalDialog(); });
+    $('#proposalCopy')?.addEventListener('click', copyProposal);
+    $('#proposalSave')?.addEventListener('click', () => saveProposal(false));
+    $('#proposalRecalc')?.addEventListener('click', () => recalcProposal());
+    $('#proposalReset')?.addEventListener('click', () => resetProposal());
+    $('#proposalNameInput')?.addEventListener('input', e => { proposal.title = e.target.value.slice(0, 120); touchProposal(); renderProposalHeadOnly(); });
+    $('#proposalComment')?.addEventListener('input', e => { proposal.comment = e.target.value.slice(0, COMMENT_MAX); touchProposal(); $('#proposalCommentCount').textContent = `${formatInt(proposal.comment.length)} / ${formatInt(COMMENT_MAX)}`; $('#proposalCommentFlag').hidden = !proposal.comment.trim(); });
+    $('#proposalItems')?.addEventListener('click', e => {
+      const button = e.target.closest('[data-pa]'); if (!button || button.disabled) return;
+      const uid = button.closest('.proposal-item')?.dataset.uid, index = proposal.items.findIndex(i => i.uid === uid);
+      if (index < 0) return;
+      const action = button.dataset.pa, item = proposal.items[index];
+      if (action === 'edit') editProposalItem(uid);
+      else if (action === 'dup' && proposal.items.length < PROPOSAL_MAX_ITEMS) {
+        const copy = { ...item, uid: newUid(), title: `${item.title} (копия)`.slice(0, 120), form: item.form ? item.form.map(pair => [...pair]) : null };
+        proposal.items.splice(index + 1, 0, copy); touchProposal(); renderProposal();
+      } else if (action === 'del' && confirm(`Удалить позицию «${item.title}» из предложения?`)) {
+        proposal.items.splice(index, 1);
+        if (proposal.editingUid === uid) proposal.editingUid = null;
+        proposal.errors = []; touchProposal(); renderProposal();
+      }
+    });
+    $('#proposalItems')?.addEventListener('change', e => {
+      if (!e.target.matches('.proposal-item-title')) return;
+      const item = proposal.items.find(i => i.uid === e.target.closest('.proposal-item')?.dataset.uid); if (!item) return;
+      const value = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 120);
+      if (!value) { e.target.value = item.title; return; }
+      item.title = value; e.target.value = value; touchProposal(); syncEditBars();
+    });
+    for (const dom of DIGITAL_DOMS) {
+      $(`#${dom}AddToProposal`)?.addEventListener('click', () => addCurrentToProposal(dom));
+      $(`#${dom}EditCancel`)?.addEventListener('click', cancelProposalEdit);
+    }
+    window.addEventListener('beforeunload', e => { if (proposal.dirty && proposal.items.length) { e.preventDefault(); e.returnValue = ''; } });
+  }
+
+  function renderProposalHeadOnly() { $('#proposalSub').textContent = 'Черновик не сохранён в историю.'; }
   function clearAdminOverrides() {
     state.sheetMarkupOverride = null;
     state.notepadMarkupOverride = null;
@@ -4584,6 +5327,9 @@
 
   function bind() {
     bindHistory();
+    bindComments();
+    bindCompare();
+    bindProposal();
     window.addEventListener('beforeunload', e => { if (configDirty()) { e.preventDefault(); e.returnValue = ''; } });
     for (const btn of $$('[data-system-tab]')) btn.addEventListener('click', () => systemTab(btn.dataset.systemTab));
     $('#view-home')?.addEventListener('click', event => {
@@ -4857,7 +5603,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     bind();
-    try { await refreshStatus(); if (new URLSearchParams(location.search).get('installed') === '1') flash('Установка завершена. Импортирована первая версия конфигурации.'); }
+    try { await refreshStatus(); proposalRestore(); renderProposal(); if (new URLSearchParams(location.search).get('installed') === '1') flash('Установка завершена. Импортирована первая версия конфигурации.'); }
     catch (e) { flash(e.message, 'error'); }
   });
 })();
