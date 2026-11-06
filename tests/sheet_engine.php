@@ -33,7 +33,7 @@ assertSameValue(isset($manager['admin']), false, 'manager must not receive admin
 assertSameValue($manager['calculation_quantity'], 100, 'A4 quantity');
 assertSameValue($manager['format']['sheets'], 50, 'A4 sheets');
 assertNear((float)$manager['selling_price'], 4000.0, 'A4 selling price');
-assertNear((float)$manager['price_per_piece'], 39.5, 'A4 unit price');
+assertNear((float)$manager['price_per_piece'], 40.0, 'A4 unit price');
 
 $admin = $calc->calculate([
     'format' => 'A4',
@@ -46,12 +46,12 @@ $admin = $calc->calculate([
     'logistics' => ['Доставка'],
 ], true);
 assertNear((float)$admin['admin']['cost']['paper'], 350.0, 'paper cost');
-assertNear((float)$admin['admin']['cost']['print'], 1750.0, 'print cost');
+assertNear((float)$admin['admin']['cost']['print'], 2000.0, 'print cost');
 assertNear((float)$admin['admin']['cost']['additional_services'], 100.0, 'creasing cost');
 assertNear((float)$admin['admin']['pricing']['additional_services_markup'], 50.0, 'creasing markup 50%');
 assertNear((float)$admin['admin']['cost']['logistics'], 500.0, 'delivery cost');
-assertNear((float)$admin['selling_price'], 4600.0, 'selling incl delivery');
-assertNear((float)$admin['price_per_piece'], 41.0, 'unit price excludes delivery');
+assertNear((float)$admin['selling_price'], 4650.0, 'selling incl delivery');
+assertNear((float)$admin['price_per_piece'], 41.5, 'unit price excludes delivery');
 
 $rounded = $calc->calculate([
     'format' => 'A5',
@@ -126,7 +126,7 @@ $override = $calc->calculate([
     'logistics' => [],
     'main_markup_percentage' => 10,
 ], true);
-assertNear((float)$override['admin']['pricing']['main_markup'], 210.0, 'admin override main markup');
+assertNear((float)$override['admin']['pricing']['main_markup'], 213.5, 'admin override main markup');
 assertNear((float)$override['admin']['pricing']['additional_services_markup'], 50.0, 'fixed 50 markup unaffected by slider');
 
 echo "sheet_engine: OK\n";

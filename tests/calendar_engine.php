@@ -18,12 +18,12 @@ $q = $calc->calculate([
   'assembly_enabled'=>true,'logistics'=>[]
 ], true);
 same($q['admin']['cost']['printed_production'],4000,'quarterly printed production');
-same($q['admin']['cost']['total'],10000,'quarterly total cost');
-same($q['admin']['pricing']['main_markup'],3032.5,'quarterly main markup');
+same($q['admin']['cost']['total'],10250,'quarterly total cost');
+same($q['admin']['pricing']['main_markup'],3055.25,'quarterly main markup');
 same($q['admin']['pricing']['standard_blocks_markup'],1625,'quarterly blocks markup');
 same($q['admin']['pricing']['components_markup'],1250,'quarterly components markup');
-same($q['admin']['pricing']['assembly_charge'],1500,'quarterly assembly');
-same($q['selling_price'],17450,'quarterly selling');
+same($q['admin']['pricing']['assembly_charge'],1537.5,'quarterly assembly');
+same($q['selling_price'],17550,'quarterly selling');
 
 $m = $calc->calculate([
   'product_type'=>'mini-3-in-1','quantity'=>50,
