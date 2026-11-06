@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.27.0",
+  "version": "2.28.0",
   "schema_version": 6,
   "channel": "stable",
   "released_at": "2026-11-06",
-  "build": "2026-11-06-laser-frame-markup"
+  "build": "2026-11-06-system-settings"
 }
