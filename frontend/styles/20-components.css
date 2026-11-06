@@ -59,7 +59,6 @@
   .ds-badge.is-ok { background: var(--c-ok-soft); color: var(--c-ok); }
   .ds-badge.is-warn { background: var(--c-warn-soft); color: var(--c-warn); }
   .ds-badge.is-danger { background: var(--c-danger-soft); color: var(--c-danger); }
-  .ds-badge.is-accent { background: var(--accent-soft); color: var(--accent-text); }
   .ds-badge.has-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
   /* Выпадающее меню (role="menu"). */
@@ -88,9 +87,6 @@
   /* Надзаголовок: раздел или контекст над заголовком. */
   .eyebrow { margin: 0 0 var(--sp-1); color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; letter-spacing: 0; text-transform: none; }
 
-  /* Пустое состояние. */
-  .ds-empty { display: grid; gap: var(--sp-1); justify-items: center; padding: var(--sp-8) var(--sp-5); text-align: center; color: var(--c-muted); }
-  .ds-empty strong { color: var(--c-ink); font-weight: 600; }
 
   /* Уведомление (flash): плавающий тост над всем содержимым, включая модальные окна.
      #flash — фиксированный контейнер (см. index.php), сам ничего не занимает в потоке. */

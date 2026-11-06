@@ -82,8 +82,8 @@
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-6); }
   .page-head > div:first-child { min-width: 0; }
   .page-head > .btn { flex: none; }
-  .page-head h1, .ds-title { margin: 0; color: var(--c-ink); font-size: var(--t-xl); line-height: var(--t-xl-lh); font-weight: 700; letter-spacing: -.01em; }
-  .page-head p, .ds-lead { margin: var(--sp-1) 0 0; color: var(--c-muted); }
+  .page-head h1 { margin: 0; color: var(--c-ink); font-size: var(--t-xl); line-height: var(--t-xl-lh); font-weight: 700; letter-spacing: -.01em; }
+  .page-head p { margin: var(--sp-1) 0 0; color: var(--c-muted); }
 
   /* ── Планшет и телефон: меню выезжает слева ── */
   @media (max-width: 1023px) {
@@ -116,6 +116,6 @@
     .mode-pill-short { display: inline; }
     .content { padding: var(--sp-5) var(--sp-4) var(--sp-10); }
     .page-head { flex-direction: column; align-items: stretch; margin-bottom: var(--sp-5); }
-    .page-head h1, .ds-title { font-size: 22px; line-height: 28px; }
+    .page-head h1 { font-size: 22px; line-height: 28px; }
   }
 }

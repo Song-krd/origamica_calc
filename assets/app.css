@@ -205,7 +205,6 @@ html.dark {
   .ds-badge.is-ok { background: var(--c-ok-soft); color: var(--c-ok); }
   .ds-badge.is-warn { background: var(--c-warn-soft); color: var(--c-warn); }
   .ds-badge.is-danger { background: var(--c-danger-soft); color: var(--c-danger); }
-  .ds-badge.is-accent { background: var(--accent-soft); color: var(--accent-text); }
   .ds-badge.has-dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
   /* Выпадающее меню (role="menu"). */
@@ -234,9 +233,6 @@ html.dark {
   /* Надзаголовок: раздел или контекст над заголовком. */
   .eyebrow { margin: 0 0 var(--sp-1); color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; letter-spacing: 0; text-transform: none; }
 
-  /* Пустое состояние. */
-  .ds-empty { display: grid; gap: var(--sp-1); justify-items: center; padding: var(--sp-8) var(--sp-5); text-align: center; color: var(--c-muted); }
-  .ds-empty strong { color: var(--c-ink); font-weight: 600; }
 
   /* Уведомление (flash): плавающий тост над всем содержимым, включая модальные окна.
      #flash — фиксированный контейнер (см. index.php), сам ничего не занимает в потоке. */
@@ -359,8 +355,8 @@ html.dark {
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-6); }
   .page-head > div:first-child { min-width: 0; }
   .page-head > .btn { flex: none; }
-  .page-head h1, .ds-title { margin: 0; color: var(--c-ink); font-size: var(--t-xl); line-height: var(--t-xl-lh); font-weight: 700; letter-spacing: -.01em; }
-  .page-head p, .ds-lead { margin: var(--sp-1) 0 0; color: var(--c-muted); }
+  .page-head h1 { margin: 0; color: var(--c-ink); font-size: var(--t-xl); line-height: var(--t-xl-lh); font-weight: 700; letter-spacing: -.01em; }
+  .page-head p { margin: var(--sp-1) 0 0; color: var(--c-muted); }
 
   /* ── Планшет и телефон: меню выезжает слева ── */
   @media (max-width: 1023px) {
@@ -393,7 +389,7 @@ html.dark {
     .mode-pill-short { display: inline; }
     .content { padding: var(--sp-5) var(--sp-4) var(--sp-10); }
     .page-head { flex-direction: column; align-items: stretch; margin-bottom: var(--sp-5); }
-    .page-head h1, .ds-title { font-size: 22px; line-height: 28px; }
+    .page-head h1 { font-size: 22px; line-height: 28px; }
   }
 }
 /* ── Главная ──────────────────────────────────────────────────────────────── */
@@ -1070,7 +1066,7 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 /* ───────── Form grid inside cards ─────────
    2+ fields: grid, label above, several per row.
    A lone field: a settings row — label on the left, control of fixed width. */
-.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields,.config-supplier-grid,.config-offer-grid,.config-operation-fields,.config-price-grid) {
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields) {
   display:grid; grid-template-columns:repeat(auto-fill,minmax(176px,1fr)); gap:16px 20px; align-items:start;
 }
 .admin-view .config-format-layout > .config-clean-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }

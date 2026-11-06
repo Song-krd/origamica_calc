@@ -300,7 +300,7 @@ html.dark .admin-view .config-context .settings-nav { background:var(--a-hover);
 /* ───────── Form grid inside cards ─────────
    2+ fields: grid, label above, several per row.
    A lone field: a settings row — label on the left, control of fixed width. */
-.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields,.config-supplier-grid,.config-offer-grid,.config-operation-fields,.config-price-grid) {
+.admin-view :is(.config-clean-grid,.calendar-fields,.wide-fields) {
   display:grid; grid-template-columns:repeat(auto-fill,minmax(176px,1fr)); gap:16px 20px; align-items:start;
 }
 .admin-view .config-format-layout > .config-clean-grid { grid-template-columns:repeat(5,minmax(0,1fr)); }

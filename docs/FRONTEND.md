@@ -97,7 +97,7 @@ php tools/build-assets.php --check  # убедиться, что собранн�
 |---|---|
 | `00-tokens.css` | шрифт Inter (`assets/fonts`), цвета `--c-*`, отступы `--sp-*`, радиусы `--r-*`, размеры, типографика `--t-*`; светлая и тёмная тема |
 | `10-base.css` | страница, видимый фокус с клавиатуры, `.hidden`, `.sr-only`, уменьшение анимации |
-| `20-components.css` | кнопки `.btn` (`.primary`, `.secondary`, `.ghost`, `.danger`, `.small`, `.wide`, `.is-busy`), `.icon-btn`, `.ds-card`, `.ds-badge`, меню `.ds-menu`, `.eyebrow`, `.ds-empty` |
+| `20-components.css` | кнопки `.btn` (`.primary`, `.secondary`, `.ghost`, `.danger`, `.small`, `.wide`, `.is-busy`), `.icon-btn`, `.ds-card`, `.ds-badge`, меню `.ds-menu`, `.eyebrow` |
 | `30-shell.css` | шапка, плашка режима, боковое меню (на ширине < 1024 px выезжает слева), `.content`, `.page-head` |
 | `40-home.css` | главная |
 | `50-calc.css` | калькуляторы: каркас, поля, плашки выбора, поле «−/+», блок цены, карточка администратора, таблицы, нижняя панель на телефоне |
