@@ -282,7 +282,7 @@ final class SystemService
         $recommendations = [];
         if (!$lastBackup) $recommendations[] = ['level'=>'warn','text'=>'Нет ни одной резервной копии проекта.'];
         if ($lastBackup && strtotime((string)$lastBackup['created_at']) < time() - 7 * 86400) $recommendations[] = ['level'=>'warn','text'=>'Последняя резервная копия создана более 7 дней назад.'];
-        if ($lastBackup) $recommendations[] = ['level'=>'info','text'=>'Резервные копии хранятся на этом же сервере. Скачивайте их и держите копию в другом месте.'];
+        if ($lastBackup && !\CalcV2\Backup\OffsiteBackup::isConfigured()) $recommendations[] = ['level'=>'info','text'=>'Резервные копии хранятся на этом же сервере. Настройте выгрузку на WebDAV (ключ offsite в app/config/local.php) или скачивайте копии.'];
         if ($draft) $recommendations[] = ['level'=>'info','text'=>'Есть неопубликованная рабочая редакция конфигурации v' . (int)$draft['version_no'] . '.'];
         if ($uploadMax > 0 && $uploadMax < 20 * 1024 * 1024) $recommendations[] = ['level'=>'warn','text'=>'upload_max_filesize меньше 20 МБ — крупный backup или update ZIP может не загрузиться.'];
         foreach ($storage as $relative => $meta) if (!$meta['writable']) $recommendations[] = ['level'=>'error','text'=>$relative . ' недоступен для записи.'];

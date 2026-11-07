@@ -10,4 +10,6 @@ return [
         'password' => '',
         'prefix' => 'calc_',
     ],
+    // Необязательно: выгрузка резервных копий на WebDAV (Synology). Только https://.
+    // 'offsite' => ['url' => 'https://nas.example.com:5006/backups/', 'user' => '', 'password' => ''],
 ];

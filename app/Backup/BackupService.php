@@ -97,7 +97,14 @@ final class BackupService
         $id = (int)$pdo->lastInsertId();
         AuditLog::write('admin', 'backup_created', ['id' => $id, 'file' => $fileName, 'type' => $type, 'scope' => 'full']);
 
+        $offsite = null;
+        if (OffsiteBackup::isConfigured()) {
+            $offsite = OffsiteBackup::upload($path);
+            AuditLog::write('system', $offsite['ok'] ? 'backup_offsite_ok' : 'backup_offsite_failed', ['id' => $id, 'message' => $offsite['message']]);
+        }
+
         return [
+            'offsite' => $offsite,
             'id' => $id,
             'file_name' => $fileName,
             'size_bytes' => $size,
