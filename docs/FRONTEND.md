@@ -103,6 +103,9 @@ renderCalcResult(CALCULATORS.film, result, {
 
 Статусы: `setQuoteStatus(dom, 'busy' | 'ok' | 'error' | 'idle', текст)`. Кнопки копирования
 активны только для актуального результата (`window.CalculatorQuote.canCopy`).
+В статусе `idle` плашка и `title` заблокированной кнопки копирования показывают «Не заполнено: …» —
+список собирает `missingFieldLabels(dom)` по DOM формы (видимые пустые обязательные поля,
+списки с `Выберите…`, размеры кастомного формата).
 
 ## Стили
 
