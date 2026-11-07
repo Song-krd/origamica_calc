@@ -152,6 +152,7 @@
       "short_name": "Диас",
       "enabled": true,
       "priority": 20,
+      "priority_by_module": {"plenka": 10},
       "default_lead_time_days": 2,
       "margin_percent": 0,
       "comment": "Поставщик Диас"
@@ -161,6 +162,7 @@
       "short_name": "М2",
       "enabled": true,
       "priority": 10,
+      "priority_by_module": {"plenka": 20},
       "default_lead_time_days": 3,
       "margin_percent": 0,
       "comment": "Поставщик М2"
@@ -406,7 +408,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 2,
+                "lead_time_days": 3,
                 "waste_price_m2": 160,
                 "price_m2": {
                   "interior": 420,
@@ -429,7 +431,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 320,
                 "price_m2": {
                   "interior": 590,
@@ -460,7 +462,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 130,
                 "price_m2": {
                   "interior": 470,
@@ -491,7 +493,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 2,
+                "lead_time_days": 3,
                 "waste_price_m2": 250,
                 "price_m2": {
                   "interior": 510,
@@ -515,7 +517,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 320,
                 "price_m2": {
                   "interior": 590,
@@ -543,7 +545,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 2,
+                "lead_time_days": 3,
                 "waste_price_m2": 250,
                 "price_m2": {
                   "interior": 510,
@@ -574,7 +576,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 130,
                 "price_m2": {
                   "interior": 470,
@@ -605,7 +607,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 2,
+                "lead_time_days": 3,
                 "waste_price_m2": 250,
                 "price_m2": {
                   "interior": 550,
@@ -627,7 +629,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 290,
                 "price_m2": {
                   "interior": 570,
@@ -657,7 +659,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 170,
                 "price_m2": {
                   "interior": 550,
@@ -685,7 +687,7 @@
                 ]
               },
               "print": {
-                "lead_time_days": 3,
+                "lead_time_days": 2,
                 "waste_price_m2": 610,
                 "price_m2": {
                   "interior": 1020,

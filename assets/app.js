@@ -2015,9 +2015,11 @@
     const toolbar = wideToolbar('Поставщик','wideSupplierPicker',Object.entries(suppliers).map(([k,v])=>[k,v.name + (v.enabled === false ? ' · выключен' : '')]),id,
       wideButton('add-supplier','Добавить поставщика') + (id ? wideButton('delete-supplier','Удалить',path,true) : ''));
     if (!id) return toolbar;
+    if (!suppliers[id].priority_by_module || Array.isArray(suppliers[id].priority_by_module)) suppliers[id].priority_by_module = {};
     return toolbar + cleanCard('Данные поставщика', `<div class="wide-fields">
       ${cleanField('Название', [...path,'name'])}${cleanField('Короткое название', [...path,'short_name'])}
       ${cleanField('Приоритет', [...path,'priority'],{kind:'number',step:1,help:'Меньшее число выбирается первым.'})}
+      ${cleanField('Приоритет в плёнке', [...path,'priority_by_module','plenka'],{kind:'number',step:1,nullable:true,help:'Только для плёнки. Пусто — общий приоритет. Меньшее число выбирается первым; «Срочно» выбирает самый быстрый срок.'})}
       ${cleanField('Доступен в расчётах', [...path,'enabled'],{kind:'bool'})}
       ${cleanField('Комментарий', [...path,'comment'])}</div>`, 'Сроки задаются на вкладке «Сроки изготовления».');
   }
@@ -4639,12 +4641,24 @@
     }
   }
 
+  // Поставщик выбирается только у админа; пустое значение — автоподбор.
+  function filmCurrentSupplier() {
+    return state.admin ? ($('#filmSupplier')?.value || '') : '';
+  }
+
+  // Материалы показываем все; подсказки о поставщике — только админу.
   function filmMaterialRows() {
-    const meta = state.filmMeta || {};
-    const rows = meta.materials || [];
-    if (!state.admin || $('#filmSupplierMode')?.value !== 'manual') return rows;
-    const sid = $('#filmSupplier')?.value || '';
-    return rows.filter(row => !!row.by_supplier?.[sid]);
+    const rows = state.filmMeta?.materials || [];
+    if (!state.admin) return rows;
+    const names = Object.fromEntries((state.filmMeta?.suppliers || []).map(x => [x.id, x.label]));
+    const sid = filmCurrentSupplier();
+    return rows.map(row => {
+      const ids = Object.keys(row.by_supplier || {});
+      let hint = '';
+      if (sid && !ids.includes(sid)) hint = ` · нет у ${names[sid] || sid}`;
+      else if (!sid && ids.length === 1) hint = ` · только ${names[ids[0]] || ids[0]}`;
+      return hint ? { ...row, label: row.label + hint } : row;
+    });
   }
 
   function filmCurrentMaterial() {
@@ -4655,10 +4669,8 @@
   function filmContextRows(kind) {
     const material = filmCurrentMaterial();
     if (!material) return [];
-    if (state.admin && $('#filmSupplierMode')?.value === 'manual') {
-      const sid = $('#filmSupplier')?.value || '';
-      return material.by_supplier?.[sid]?.[kind] || [];
-    }
+    const sid = filmCurrentSupplier();
+    if (sid && material.by_supplier?.[sid]) return material.by_supplier[sid][kind] || [];
     return material[kind] || [];
   }
 
@@ -4677,20 +4689,15 @@
     renderExtraServices('film', meta, () => scheduleFilmRecalc());
     if (previous?.logistics) setExtraServices('film', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) {
-      fillFilmSelect('#filmSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
-      fillFilmSelect('#filmSupplier', meta.suppliers || [], previous?.supplier_id || '');
-    } else {
-      $('#filmSupplierMode').innerHTML = '<option value="auto_cheapest">Авто</option>';
-      $('#filmSupplier').innerHTML = '';
-    }
+    if (state.admin) fillFilmSelect('#filmSupplier', meta.suppliers || [], previous?.supplier_id || '', 'Авто (по приоритету)');
+    else $('#filmSupplier').innerHTML = '';
+    $('#filmUrgent').checked = previous?.supplier_mode === 'urgent';
     $('#filmWidth').min = limits.min_width_mm ?? 1; $('#filmWidth').max = limits.max_width_mm ?? 100000;
     $('#filmHeight').min = limits.min_height_mm ?? 1; $('#filmHeight').max = limits.max_height_mm ?? 100000;
     $('#filmQuantity').max = limits.max_quantity ?? 10000;
     $('#filmWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
     $('#filmHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
     $('#filmQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
-    updateFilmSupplierVisibility();
     populateFilmMaterials(previous?.material_id || '');
     populateFilmQualities(previous?.quality_id || '');
     populateFilmLaminations(previous?.services?.laminaciya_id || '');
@@ -4699,11 +4706,6 @@
     const ops = new Set((meta.operations || []).map(x => x.id));
     $('#filmRezkaRow')?.classList.toggle('hidden', !ops.has('rezka_pryamaya'));
     updateFilmLakVisibility();
-  }
-
-  function updateFilmSupplierVisibility() {
-    const manual = state.admin && $('#filmSupplierMode')?.value === 'manual';
-    $('#filmSupplierRow')?.classList.toggle('hidden', !manual);
   }
 
   function populateFilmMaterials(selected = '') {
@@ -4728,7 +4730,6 @@
   }
 
   function updateFilmContext() {
-    updateFilmSupplierVisibility();
     const oldMaterial = $('#filmMaterial')?.value || '';
     populateFilmMaterials(oldMaterial);
     populateFilmQualities();
@@ -4750,8 +4751,8 @@
       lak_folga: !!$('#filmLakFolga')?.checked,
     };
     const params = {
-      supplier_mode: state.admin ? ($('#filmSupplierMode')?.value || 'auto_cheapest') : 'auto_cheapest',
-      supplier_id: state.admin && $('#filmSupplierMode')?.value === 'manual' ? ($('#filmSupplier')?.value || '') : '',
+      supplier_mode: filmCurrentSupplier() ? 'manual' : ($('#filmUrgent')?.checked ? 'urgent' : 'auto_cheapest'),
+      supplier_id: filmCurrentSupplier(),
       material_id: $('#filmMaterial')?.value || '',
       quality_id: $('#filmQuality')?.value || '',
       width_mm: Number($('#filmWidth')?.value || 0),
@@ -6312,7 +6313,7 @@
     $('#calendarFlipHasCover')?.addEventListener('change', updateCalendarFlipCover);
     $('#calendarAssemblyEnabled')?.addEventListener('change', scheduleCalendarRecalc);
     $('#filmCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateFilm(true); });
-    $('#filmSupplierMode')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
+    $('#filmUrgent')?.addEventListener('change', scheduleFilmRecalc);
     $('#filmSupplier')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
     $('#filmMaterial')?.addEventListener('change', () => { populateFilmQualities(); populateFilmLaminations(); updateFilmLakVisibility(); scheduleFilmRecalc(); });
     $('#filmQuality')?.addEventListener('change', () => { updateFilmLakVisibility(); scheduleFilmRecalc(); });

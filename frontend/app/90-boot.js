@@ -149,7 +149,7 @@
     $('#calendarFlipHasCover')?.addEventListener('change', updateCalendarFlipCover);
     $('#calendarAssemblyEnabled')?.addEventListener('change', scheduleCalendarRecalc);
     $('#filmCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateFilm(true); });
-    $('#filmSupplierMode')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
+    $('#filmUrgent')?.addEventListener('change', scheduleFilmRecalc);
     $('#filmSupplier')?.addEventListener('change', () => { updateFilmContext(); scheduleFilmRecalc(); });
     $('#filmMaterial')?.addEventListener('change', () => { populateFilmQualities(); populateFilmLaminations(); updateFilmLakVisibility(); scheduleFilmRecalc(); });
     $('#filmQuality')?.addEventListener('change', () => { updateFilmLakVisibility(); scheduleFilmRecalc(); });

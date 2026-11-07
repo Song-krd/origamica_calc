@@ -596,7 +596,7 @@ final class WideformatCore
             'supplier' => [
                 'id' => (string)$supplier['id'], 'name' => (string)($supplier['name'] ?? $supplier['id']),
                 'short_name' => (string)($supplier['short_name'] ?? ($supplier['name'] ?? $supplier['id'])),
-                'priority' => $this->num($supplier['priority'] ?? 9999, 9999),
+                'priority' => $this->num($supplier['priority_by_module'][$moduleId] ?? ($supplier['priority'] ?? 9999), 9999),
                 'lead_time_days' => $this->num($print['lead_time_days'] ?? ($supplier['default_lead_time_days'] ?? 0)),
                 'markup_percent' => $commercial['markup_percent'],
             ],
@@ -626,6 +626,12 @@ final class WideformatCore
     private function sortResults(string $mode, array $results): array
     {
         usort($results, function(array $a, array $b) use ($mode): int {
+            if ($mode === 'urgent') {
+                // Срочно: сначала срок, затем приоритет и цена (резервный подрядчик выигрывает по сроку).
+                $la = $this->num($a['supplier']['lead_time_days'] ?? 0);
+                $lb = $this->num($b['supplier']['lead_time_days'] ?? 0);
+                if ($la !== $lb) return $la <=> $lb;
+            }
             $pa = $this->num($a['supplier']['priority'] ?? 9999, 9999);
             $pb = $this->num($b['supplier']['priority'] ?? 9999, 9999);
             if ($pa !== $pb) return $pa <=> $pb;

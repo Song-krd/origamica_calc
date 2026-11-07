@@ -689,19 +689,16 @@ HTML;
                 <div class="calc-layout">
                     <div class="calc-main">
                         <form id="filmCalculatorForm" class="calc-form" novalidate>
-                            <div id="filmAdminSupplierControls" class="admin-only hidden">
-                                <section class="form-panel">
-                                    <h2 class="form-section-title">Подбор поставщика</h2>
-                                    <div class="form-grid two">
-                                        <label>Режим подбора
-                                            <select id="filmSupplierMode"></select>
-                                        </label>
-                                        <label id="filmSupplierRow" class="hidden">Поставщик
-                                            <select id="filmSupplier"></select>
-                                        </label>
-                                    </div>
+                            <section class="form-panel">
+                                <h2 class="form-section-title">Срок</h2>
+                                <div class="option-list compact">
+                                    <label class="check-label option-row simple"><input id="filmUrgent" type="checkbox"><span>Срочно</span></label>
+                                    <div class="hint">Подбираем самое быстрое производство. Без галочки — обычный срок.</div>
+                                </div>
+                                <label id="filmSupplierRow" class="admin-only hidden">Поставщик
+                                    <select id="filmSupplier"></select>
+                                </label>
                             </section>
-                            </div>
 
                             <section class="form-panel">
                                 <h2 class="form-section-title">Материал и печать</h2>

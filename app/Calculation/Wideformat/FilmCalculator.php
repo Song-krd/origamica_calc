@@ -73,7 +73,6 @@ final class FilmCalculator
                 'width_mm' => (float)($calc['default_width_mm'] ?? 1000),
                 'height_mm' => (float)($calc['default_height_mm'] ?? 1000),
                 'quantity' => (int)($module['defaults']['quantity'] ?? ($calc['default_quantity'] ?? 1)),
-                'supplier_mode' => (string)($module['defaults']['supplier_mode'] ?? 'auto_cheapest'),
             ],
             'limits' => [
                 'min_width_mm' => (float)($calc['min_width_mm'] ?? 1),
@@ -183,8 +182,9 @@ final class FilmCalculator
         // Ограничение legacy-формы: лак/фольга только белая плёнка + УФ.
         if ($lak && !($material === 'plenka_white' && $quality === 'uv')) throw new RuntimeException('Лак / фольга доступны только для белой плёнки при УФ-печати.');
 
-        $supplierMode = $isAdmin ? (string)($input['supplier_mode'] ?? ($input['supplierMode'] ?? 'auto_cheapest')) : 'auto_cheapest';
-        $allowedModes = ['auto_cheapest', 'auto_fastest', 'compare', 'manual'];
+        // Менеджер выбирает только «обычно / срочно»; конкретного поставщика и режимы сравнения задаёт админ.
+        $supplierMode = (string)($input['supplier_mode'] ?? ($input['supplierMode'] ?? 'auto_cheapest'));
+        $allowedModes = $isAdmin ? ['auto_cheapest', 'auto_fastest', 'urgent', 'compare', 'manual'] : ['auto_cheapest', 'urgent'];
         if (!in_array($supplierMode, $allowedModes, true)) $supplierMode = 'auto_cheapest';
         $supplierId = $isAdmin && $supplierMode === 'manual' ? (string)($input['supplier_id'] ?? ($input['supplierId'] ?? '')) : '';
         if ($supplierMode === 'manual' && $this->core->supplier($supplierId) === null) throw new RuntimeException('Не выбран поставщик.');

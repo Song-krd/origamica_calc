@@ -28,6 +28,7 @@ final class WideformatValidator
         foreach ($suppliers as $supplier) {
             self::name($supplier['name'] ?? null, 'поставщика');
             foreach (['priority','margin_percent','default_lead_time_days'] as $key) self::number($supplier[$key] ?? 0, $key);
+            foreach ((array)($supplier['priority_by_module'] ?? []) as $value) if ($value !== null) self::number($value, 'priority_by_module');
         }
         $codes=[];
         foreach ($data['modules'] as $module) {

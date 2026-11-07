@@ -20,7 +20,7 @@ $cases = [
             'widthMm' => 1000, 'heightMm' => 1000, 'quantity' => 1,
             'supplierMode' => 'auto_cheapest', 'services' => [],
         ],
-        'supplier' => 'print_m2', 'roll' => 1050, 'cost' => 610, 'price' => 1200,
+        'supplier' => 'print_dias', 'roll' => 1060, 'cost' => 430, 'price' => 850,
     ],
     [
         'name' => 'Белая + резка',
@@ -29,7 +29,7 @@ $cases = [
             'widthMm' => 700, 'heightMm' => 1500, 'quantity' => 3,
             'supplierMode' => 'auto_cheapest', 'services' => ['rezka_pryamaya' => true],
         ],
-        'supplier' => 'print_m2', 'roll' => 1600, 'cost' => 2060, 'price' => 3850,
+        'supplier' => 'print_dias', 'roll' => 1060, 'cost' => 1715, 'price' => 3250,
     ],
     [
         'name' => 'Китай + ламинация',
@@ -78,6 +78,28 @@ foreach (['supplier_cost', 'print_cost', 'waste_cost', 'markup_amount', 'print_m
     if (str_contains($managerJson, $forbidden)) throw new RuntimeException('Менеджерский ответ содержит внутреннее поле: ' . $forbidden);
 }
 if (str_contains($managerJson, 'print_m2') || str_contains($managerJson, 'print_m2')) throw new RuntimeException('Менеджерский ответ содержит внутренние данные.');
-if ((float)$manager['selling_price'] !== 1200.0) throw new RuntimeException('Менеджерская цена не соответствует прогрессивной шкале.');
+if ((float)$manager['selling_price'] !== 850.0) throw new RuntimeException('Менеджерская цена не соответствует прогрессивной шкале (основной поставщик — Диас).');
+
+// «Срочно»: самый быстрый срок — резервный М2; материал только у одного поставщика остаётся у него.
+$urgent = $core->calculate('plenka', [
+    'materialTypeId' => 'plenka_white', 'qualityId' => 'interior', 'widthMm' => 1000, 'heightMm' => 1000,
+    'quantity' => 1, 'supplierMode' => 'urgent', 'services' => [],
+]);
+if (($urgent['selected']['supplier']['id'] ?? '') !== 'print_m2') throw new RuntimeException('Срочно: ожидался М2.');
+$urgentUv = $core->calculate('plenka', [
+    'materialTypeId' => 'plenka_white', 'qualityId' => 'uv', 'widthMm' => 900, 'heightMm' => 1200,
+    'quantity' => 2, 'supplierMode' => 'urgent', 'services' => ['lak_folga' => true],
+]);
+if (($urgentUv['selected']['supplier']['id'] ?? '') !== 'print_dias') throw new RuntimeException('Срочно: лак/фольга есть только у Диас.');
+$managerUrgent = $film->calculate([
+    'material_id' => 'plenka_white', 'quality_id' => 'interior', 'width_mm' => 1000, 'height_mm' => 1000,
+    'quantity' => 1, 'supplier_mode' => 'urgent', 'services' => [],
+], false);
+if ((float)$managerUrgent['lead_time_days'] !== 2.0) throw new RuntimeException('Менеджер: «Срочно» должен давать срок 2 дня.');
+$managerManual = $film->calculate([
+    'material_id' => 'plenka_white', 'quality_id' => 'interior', 'width_mm' => 1000, 'height_mm' => 1000,
+    'quantity' => 1, 'supplier_mode' => 'manual', 'supplier_id' => 'print_m2', 'services' => [],
+], false);
+if ((float)$managerManual['selling_price'] !== 850.0) throw new RuntimeException('Менеджер не может выбрать поставщика вручную.');
 
 echo "wideformat_film_engine: OK\n";

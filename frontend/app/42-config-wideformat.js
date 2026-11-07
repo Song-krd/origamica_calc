@@ -29,9 +29,11 @@
     const toolbar = wideToolbar('Поставщик','wideSupplierPicker',Object.entries(suppliers).map(([k,v])=>[k,v.name + (v.enabled === false ? ' · выключен' : '')]),id,
       wideButton('add-supplier','Добавить поставщика') + (id ? wideButton('delete-supplier','Удалить',path,true) : ''));
     if (!id) return toolbar;
+    if (!suppliers[id].priority_by_module || Array.isArray(suppliers[id].priority_by_module)) suppliers[id].priority_by_module = {};
     return toolbar + cleanCard('Данные поставщика', `<div class="wide-fields">
       ${cleanField('Название', [...path,'name'])}${cleanField('Короткое название', [...path,'short_name'])}
       ${cleanField('Приоритет', [...path,'priority'],{kind:'number',step:1,help:'Меньшее число выбирается первым.'})}
+      ${cleanField('Приоритет в плёнке', [...path,'priority_by_module','plenka'],{kind:'number',step:1,nullable:true,help:'Только для плёнки. Пусто — общий приоритет. Меньшее число выбирается первым; «Срочно» выбирает самый быстрый срок.'})}
       ${cleanField('Доступен в расчётах', [...path,'enabled'],{kind:'bool'})}
       ${cleanField('Комментарий', [...path,'comment'])}</div>`, 'Сроки задаются на вкладке «Сроки изготовления».');
   }
