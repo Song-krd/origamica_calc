@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.29.1",
+  "version": "2.29.2",
   "schema_version": 6,
   "channel": "stable",
   "released_at": "2026-11-07",
-  "build": "2026-11-07-missing-fields"
+  "build": "2026-11-07-status-wrap"
 }
