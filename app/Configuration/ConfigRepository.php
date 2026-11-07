@@ -61,21 +61,8 @@ final class ConfigRepository
             $data = \CalcV2\Calculation\SystemSettings::normalize($data, $this->legacyDigital($versionId, $data));
         }
         if ($scope === 'copy_templates') {
-            $normalized = $this->normalizeCopyTemplates($data);
-            // Only rewrite active/draft documents, not archived historical snapshots.
-            if ($normalized !== $data) {
-                $versions = Database::table('config_versions');
-                $status = $pdo->prepare("SELECT `status` FROM `{$versions}` WHERE `id`=? LIMIT 1");
-                $status->execute([$versionId]);
-                if (in_array($status->fetchColumn(), ['published', 'draft'], true)) {
-                    $json = json_encode($normalized, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
-                    $checksum = hash('sha256', $json);
-                    $save = $pdo->prepare("UPDATE `{$table}` SET `data_json`=?, `checksum`=?, `updated_at`=NOW() WHERE `version_id`=? AND `scope`='copy_templates' AND `checksum`=?");
-                    $save->execute([$json, $checksum, $versionId, $row['checksum']]);
-                    if ($save->rowCount() > 0) $row['checksum'] = $checksum;
-                }
-            }
-            $data = $normalized;
+            // Чтение не пишет в БД: нормализованная форма сохраняется при следующем сохранении документа.
+            $data = $this->normalizeCopyTemplates($data);
         }
         return self::$documentCache[$versionId . '|' . $scope . '|' . $row['checksum']] = [
             'scope' => $scope,
