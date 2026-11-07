@@ -13,6 +13,13 @@ RewriteRule ^(?:app|database|storage|tools|tests|docs|frontend)(?:/|$) - [F,L,NC
     AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml
 </IfModule>
 
+# Базовые заголовки безопасности для статических файлов (PHP-страницы шлют их сами).
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "same-origin"
+</IfModule>
+
 # Файлы из assets/ подключаются с ?v=<версия>, поэтому их можно кэшировать надолго:
 # после обновления у адреса меняется версия, и браузер скачает новый файл.
 <IfModule mod_headers.c>

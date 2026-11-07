@@ -77,6 +77,19 @@
     return status === 'ok' ? 'В порядке' : (status === 'warn' ? 'Внимание' : 'Ошибка');
   }
 
+  // Служебные файлы не должны отдаваться по HTTP: на Apache их закрывает .htaccess, на nginx нужны свои правила.
+  async function probeExposedPaths() {
+    const paths = ['storage/.htaccess', 'app/.htaccess', 'tests/.htaccess', 'database/seeds/system.json', 'docs/README.md'];
+    const exposed = [];
+    await Promise.all(paths.map(async path => {
+      try {
+        const res = await fetch(path, { cache: 'no-store', credentials: 'omit' });
+        if (res.ok) exposed.push(path);
+      } catch (e) { /* сеть недоступна — не считаем файл открытым */ }
+    }));
+    return exposed.length ? [{ level: 'error', text: `Служебные файлы доступны по HTTP: ${exposed.join(', ')}. Закройте каталоги storage, app, database, tests, docs в настройках веб-сервера.` }] : [];
+  }
+
   async function loadSystemDiagnostics(showFlash = false) {
     const button = $('#runSystemCheckBtn');
     if (button) { button.disabled = true; button.textContent = 'Проверка…'; }
@@ -143,7 +156,8 @@
         summary.className = `admin-status ${errors ? 'is-error' : (warns ? 'is-warn' : 'is-ok')}`;
       }
 
-      const recs = Array.isArray(d.recommendations) ? d.recommendations : [];
+      const recs = Array.isArray(d.recommendations) ? [...d.recommendations] : [];
+      recs.push(...await probeExposedPaths());
       if ($('#systemRecommendations')) $('#systemRecommendations').innerHTML = recs.length ? `<section class="admin-card system-attention" aria-labelledby="systemAttentionTitle"><div class="admin-card-head"><h2 id="systemAttentionTitle">Требует внимания</h2></div><ul class="system-attention-list">${recs.map(r => `<li class="is-${escapeHtml(r.level || 'info')}">${escapeHtml(r.text || '')}</li>`).join('')}</ul></section>` : '';
       if (showFlash) flash(errors ? `Проверка завершена: ${errors} ошибок.` : (warns ? `Проверка завершена: ${warns} предупреждений.` : 'Проверка системы завершена: всё в порядке.'), errors ? 'error' : 'success');
     } catch (e) {

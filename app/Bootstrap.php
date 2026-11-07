@@ -33,10 +33,12 @@ final class Bootstrap
         });
 
         date_default_timezone_set('Europe/Moscow');
+        \CalcV2\Http\SecurityHeaders::send();
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_name('CALCV2SESSID');
             session_start([
                 'cookie_httponly' => true,
+                'cookie_secure' => \CalcV2\Http\SecurityHeaders::isHttps(),
                 'cookie_samesite' => 'Lax',
                 'use_strict_mode' => true,
             ]);

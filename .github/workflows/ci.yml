@@ -1,0 +1,44 @@
+# Проверки на каждый push и pull request. Релиз — отдельный workflow release.yml.
+name: Проверки
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: zip, mbstring, pdo_mysql, json
+          tools: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Синтаксис PHP
+        run: find . -name '*.php' -not -path './.claude/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Базовые проверки и сборки
+        run: |
+          php tools/check.php
+          php tools/build-assets.php --check
+          php tools/build-ui-css.php --check
+          node --check assets/app.js
+
+      - name: PHP-тесты без БД
+        run: |
+          for t in tests/*.php; do
+            case "$t" in
+              tests/history_service.php|tests/restore_safety.php|tests/proposal_service.php) continue ;;
+            esac
+            php -d zend.assertions=1 -d assert.exception=1 "$t" || exit 1
+          done
