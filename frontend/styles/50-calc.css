@@ -130,6 +130,9 @@
   .calc-quote-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
   .calc-quote-head h2 { margin: 0; color: var(--c-muted); font-size: var(--t-sm); line-height: var(--t-sm-lh); font-weight: 500; }
   .calc-status:not(.is-ok):not(.is-danger) { color: var(--c-muted); }
+  /* Длинный список «Не заполнено: …» переносится внутри карточки, а не вылезает за неё. */
+  .calc-status { max-width: 100%; height: auto; min-height: 24px; padding-block: 3px; white-space: normal; align-items: flex-start; }
+  .calc-status::before { flex: none; margin-top: 5px; }
   .calc-quote[data-state="busy"] .calc-status::before { animation: ds-pulse 1s ease-in-out infinite; }
   @keyframes ds-pulse { 50% { opacity: .25; } }
   .calc-quote-price { display: grid; gap: var(--sp-1); }
