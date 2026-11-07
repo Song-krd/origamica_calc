@@ -43,8 +43,8 @@ $bv = (string)$baseVersion['version'];
 if (version_compare($v, $bv, '<=')) {
     fail("Версия {$v} должна быть больше версии base {$bv}. Обновите version.json.");
 }
-if (!is_file("docs/release-{$v}.md")) {
-    fail("Нет заметок к релизу docs/release-{$v}.md.");
+if (!is_file("docs/releases/{$v}.md")) {
+    fail("Нет заметок к релизу docs/releases/{$v}.md.");
 }
 echo "  {$bv} → {$v}, схема БД {$baseVersion['schema_version']} → {$version['schema_version']}, файлов в продукте: " . count($files) . "\n";
 
@@ -97,7 +97,7 @@ foreach ($files as $file) {
     if (!shipsInUpdate($file)) continue;
     if (!isset($base[$file]) || $base[$file] !== file_get_contents($file)) $changed[] = $file;
 }
-foreach (['version.json', 'README.md', "docs/release-{$v}.md"] as $always) {
+foreach (['version.json', 'README.md', "docs/releases/{$v}.md"] as $always) {
     if (!in_array($always, $changed, true)) $changed[] = $always;
 }
 $obsolete = is_file('tools/obsolete-files.txt')
@@ -117,7 +117,7 @@ $manifest = [
         'schema' => '>=' . (int)$baseVersion['schema_version'] . ' <=' . (int)$version['schema_version'],
     ],
     'schema_version' => (int)$version['schema_version'],
-    'notes' => releaseSummary("docs/release-{$v}.md"),
+    'notes' => releaseSummary("docs/releases/{$v}.md"),
     'migrations' => array_map(static fn($f) => 'migrations/' . basename($f), $migrations),
     'delete' => $delete,
 ];

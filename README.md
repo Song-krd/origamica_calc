@@ -227,7 +227,9 @@ Node.js и Composer на сервере **не нужны**.
 │   ├── Calculation/            движки расчёта и история расчётов
 │   │   ├── Digital/                листовая продукция, блокноты, брошюры, календари, сроки
 │   │   ├── Wideformat/             плёнка, баннеры, прочее, стикеры
+│   │   ├── Laser/                  лазерная гравировка
 │   │   ├── CalculationService.php  выбор движка и редакции прайса
+│   │   ├── ProposalService.php     предложения из нескольких позиций
 │   │   └── HistoryService.php      история расчётов
 │   ├── Configuration/          прайс: редакции, импорт/экспорт, проверка
 │   ├── Security/               вход администратора, пароль доступа, CSRF, защита от подбора
@@ -243,19 +245,24 @@ Node.js и Composer на сервере **не нужны**.
 │   ├── ui.css                  собран из frontend/ui-map.php — старые стили, уходят
 │   ├── tailwind.css            собранный Tailwind (только используемые утилиты)
 │   ├── fonts/                  шрифт Inter (OFL), без внешних запросов
+│   ├── forms.css, tailwind.source.css  стили форм и исходник Tailwind
 │   ├── theme.js                тема и акцентный цвет
+│   ├── topbar-clock.js         часы в шапке
 │   └── number-stepper.js       поле с кнопками «−/+» для числовых полей
 ├── frontend/               Исходники интерфейса (закрыты от браузера)
 │   ├── app/                    части app.js: 00-core … 68-calc-stickers, 90-boot
 │   ├── styles/                 части app.css: токены, база, компоненты, оболочка, экраны
 │   └── ui-map.php              карта «селектор → утилиты Tailwind» для ui.css
 ├── database/
-│   ├── migrations/             SQL-миграции (0001_initial … 0006_history_comments_proposals)
+│   ├── migrations/             SQL-миграции (0001_initial … 0007_laser_pricing)
 │   └── seeds/                  стартовые справочники и прайс
 ├── storage/                Рабочие данные: резервные копии, пакеты, временные файлы
 ├── tools/                  Сборка: build-assets, build-ui-css, build-release; check.php
 ├── tests/                  PHP-тесты движков и сервисов, браузерные тесты (Playwright)
-└── docs/                   Документация и заметки к релизам
+├── docs/                   Документация; docs/releases/ — заметки к каждому релизу
+├── .github/workflows/      Автоматический выпуск релизов (release.yml)
+├── AGENTS.md, CLAUDE.md    Правила для Claude Code и Codex
+└── .claude/skills/         Сторонний UI-скилл (.agents/skills — ссылка на него)
 ```
 
 ---
@@ -370,7 +377,7 @@ php tools/build-release.php --base=calculator-v2-full-<прошлая верси
    и что все `.htaccess` на месте.
 
 Порядок выпуска описан в [`docs/RELEASE.md`](docs/RELEASE.md). Изменения каждой версии —
-в `docs/release-<версия>.md`.
+в `docs/releases/<версия>.md`.
 
 ---
 
@@ -385,6 +392,8 @@ php tools/build-release.php --base=calculator-v2-full-<прошлая верси
 | [`docs/TESTING.md`](docs/TESTING.md) | безопасный запуск проверок |
 | [`docs/MARKUP.md`](docs/MARKUP.md) | прогрессивная наценка и налог |
 | [`docs/SYSTEM_SETTINGS.md`](docs/SYSTEM_SETTINGS.md) | общий налог и доп. услуги всех модулей |
+| [`docs/PROPOSALS.md`](docs/PROPOSALS.md) | сравнение тиражей и предложения из нескольких позиций |
+| [`docs/LASER.md`](docs/LASER.md) | лазерная гравировка: модель цены и прайс |
 | [`docs/GITHUB_UPDATES.md`](docs/GITHUB_UPDATES.md) | подключение и обновление через GitHub |
 | [`docs/AUDIT_LOG.md`](docs/AUDIT_LOG.md) | IP, устройство и GeoIP |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | слои, конфигурация, доступ, обновления, резервные копии |
@@ -394,7 +403,7 @@ php tools/build-release.php --base=calculator-v2-full-<прошлая верси
 | [`docs/VERSIONING.md`](docs/VERSIONING.md) | версии приложения, схемы БД и прайса |
 | [`docs/FLOWBITE_UI.md`](docs/FLOWBITE_UI.md) | архив прежнего подхода к UI, не текущие инструкции |
 | [`docs/MIGRATION_AUDIT.md`](docs/MIGRATION_AUDIT.md) | исторический аудит переноса из legacy |
-| `docs/release-*.md` | заметки к каждому релизу |
+| [`docs/releases/`](docs/releases/) | заметки к каждому релизу (`<версия>.md`) |
 
 ---
 

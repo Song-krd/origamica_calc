@@ -17,9 +17,9 @@ $dist = rtrim((string)($opts['dist'] ?? $root . '/dist'), '/');
 $version = json_decode((string)file_get_contents($root . '/version.json'), true, 512, JSON_THROW_ON_ERROR);
 $v = (string)$version['version'];
 $schema = (int)$version['schema_version'];
-$notesFile = "{$root}/docs/release-{$v}.md";
+$notesFile = "{$root}/docs/releases/{$v}.md";
 if (!is_file($notesFile)) {
-    fwrite(STDERR, "Нет docs/release-{$v}.md\n");
+    fwrite(STDERR, "Нет docs/releases/{$v}.md\n");
     exit(1);
 }
 
