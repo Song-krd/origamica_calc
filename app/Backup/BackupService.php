@@ -17,7 +17,10 @@ final class BackupService
     private const BACKUP_FORMAT = 2;
     // Parent tables precede referencing tables for insert; deletion uses the reverse order.
     private const TABLES = ['system_settings', 'config_versions', 'config_documents', 'app_migrations',
-        'app_releases', 'audit_log', 'backups', 'calculations', 'site_access_tokens', 'admin_remember_tokens'];
+        'app_releases', 'audit_log', 'backups', 'calculations', 'site_access_tokens', 'admin_remember_tokens',
+        'users', 'user_remember_tokens'];
+    /** Таблицы, которых нет в копиях до 2.30.0: при восстановлении такой копии текущие строки сохраняются. */
+    private const OPTIONAL_TABLES = ['users', 'user_remember_tokens'];
 
     /** Paths that are environment-specific or volatile and must never be rolled back. */
     private const EXCLUDED_PATHS = [
@@ -418,7 +421,8 @@ final class BackupService
             }
             $tables[$name] = $entry;
         }
-        if (array_diff($ordered, array_keys($tables))) throw new RuntimeException('В архиве отсутствуют обязательные таблицы калькулятора.');
+        $required = array_diff($ordered, array_map([Database::class, 'table'], self::OPTIONAL_TABLES));
+        if (array_diff($required, array_keys($tables))) throw new RuntimeException('В архиве отсутствуют обязательные таблицы калькулятора.');
         $active = array_values(array_filter($tables[Database::table('config_versions')]['rows'], static fn($row) => $row['status'] === 'published'));
         if (count($active) !== 1) throw new RuntimeException('В архиве отсутствует однозначная опубликованная редакция.');
         $scopes = [];
@@ -428,8 +432,15 @@ final class BackupService
             if ((int)$row['version_id'] === (int)$active[0]['id']) $scopes[] = $row['scope'];
         }
         if (array_diff(\CalcV2\Configuration\ConfigTransfer::SCOPES, $scopes)) throw new RuntimeException('Опубликованная конфигурация неполна.');
-        $settings = array_column($tables[Database::table('system_settings')]['rows'], 'value_text', 'key_name');
-        if (empty($settings['admin_password_hash'])) throw new RuntimeException('Нет параметров входа администратора.');
+        $usersTable = Database::table('users');
+        if (isset($tables[$usersTable])) {
+            $admins = array_filter($tables[$usersTable]['rows'], static fn($row) => ($row['role'] ?? '') === 'admin' && (int)($row['is_active'] ?? 0) === 1);
+            if (!$admins) throw new RuntimeException('В архиве нет активного администратора.');
+        } else {
+            // Копия до 2.30.0: пользователи остаются текущими, но вход администратора должен быть.
+            $count = (int)Database::connection()->query("SELECT COUNT(*) FROM `{$usersTable}` WHERE `role`='admin' AND `is_active`=1")->fetchColumn();
+            if ($count < 1) throw new RuntimeException('Нет активного администратора для входа после восстановления.');
+        }
         return $tables;
     }
 
@@ -440,8 +451,9 @@ final class BackupService
         // current schema stay registered, otherwise the next update would re-run them.
         $migrationsTable = Database::table('app_migrations');
         $appliedNow = $pdo->query("SELECT `migration`,`applied_at` FROM `{$migrationsTable}`")->fetchAll(PDO::FETCH_KEY_PAIR);
-        foreach (array_reverse($ordered) as $name) $pdo->exec("DELETE FROM `{$name}`");
-        foreach ($ordered as $name) {
+        $present = array_values(array_filter($ordered, static fn($name) => isset($tables[$name])));
+        foreach (array_reverse($present) as $name) $pdo->exec("DELETE FROM `{$name}`");
+        foreach ($present as $name) {
             $entry = $tables[$name];
             $columns = $entry['columns'];
             $fields = '`' . implode('`,`', $columns) . '`';

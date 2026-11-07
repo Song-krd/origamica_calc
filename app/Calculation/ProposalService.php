@@ -100,8 +100,9 @@ final class ProposalService
         $based = null;
         $basedId = (int)($payload['based_on_id'] ?? 0);
         if ($basedId > 0) {
-            $stmt = $pdo->prepare("SELECT `id`,`version_no` FROM `{$table}` WHERE `id`=? AND `kind`='proposal' LIMIT 1");
-            $stmt->execute([$basedId]);
+            $owner = HistoryService::ownerScope();
+            $stmt = $pdo->prepare("SELECT `id`,`version_no` FROM `{$table}` WHERE `id`=? AND `kind`='proposal'" . ($owner !== null ? ' AND `user_id`=?' : '') . ' LIMIT 1');
+            $stmt->execute($owner !== null ? [$basedId, $owner] : [$basedId]);
             $based = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
             if ($based === null) throw new RuntimeException('Исходное предложение не найдено.');
         }
@@ -121,8 +122,9 @@ final class ProposalService
         $items = $evaluated['items'];
         $mode = $isAdmin ? 'admin' : 'manager';
         $configVersion = (int)$evaluated['config_version'];
+        $userId = \CalcV2\Security\Auth::userId();
         $hash = hash('sha256', implode('|', [
-            self::DEFAULT_TITLE, $mode, $configVersion, $title, hash('sha256', $comment),
+            self::DEFAULT_TITLE, 'u:' . ($userId ?? ''), $mode, $configVersion, $title, hash('sha256', $comment),
             HistoryService::canonicalJson(array_map(static fn(array $i): array => [$i['module'], $i['title'], $i['params']], $items)),
         ]));
         $stmt = $pdo->prepare("SELECT `id`,`created_at`,`selling_price`,`version_no` FROM `{$table}` WHERE `input_hash`=? AND `kind`='proposal' AND `created_at`>=? ORDER BY `id` DESC LIMIT 1");
@@ -148,9 +150,9 @@ final class ProposalService
         $versionNo = $based ? (int)$based['version_no'] + 1 : 1;
         $pdo->beginTransaction();
         try {
-            $stmt = $pdo->prepare("INSERT INTO `{$table}` (`module_id`,`kind`,`title`,`summary`,`selling_price`,`mode`,`input_json`,`result_json`,`copied_text`,`input_hash`,`config_version`,`app_version`,`created_at`,`comment`,`comment_search`,`comment_digits`,`based_on_id`,`version_no`,`request_key`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            $stmt = $pdo->prepare("INSERT INTO `{$table}` (`module_id`,`kind`,`title`,`summary`,`selling_price`,`mode`,`user_id`,`input_json`,`result_json`,`copied_text`,`input_hash`,`config_version`,`app_version`,`created_at`,`comment`,`comment_search`,`comment_digits`,`based_on_id`,`version_no`,`request_key`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
             $stmt->execute([
-                HistoryService::PROPOSAL_MODULE, 'proposal', $title, $summary, $total, $mode,
+                HistoryService::PROPOSAL_MODULE, 'proposal', $title, $summary, $total, $mode, $userId,
                 self::json(['items' => array_map(static fn(array $i): array => ['module' => $i['module'], 'title' => $i['title'], 'params' => $i['params'], 'form' => $i['_form']], $items)]),
                 self::json($proposalResult), '(сохраняется)', $hash, $configVersion, $appVersion, $now,
                 $comment !== '' ? $comment : null, $comment !== '' ? $commentSearch : null, $commentDigits !== '' ? $commentDigits : null,
@@ -159,11 +161,11 @@ final class ProposalService
             $id = (int)$pdo->lastInsertId();
             $text = self::buildText($title, $items, $total, HistoryService::number($id));
             $pdo->prepare("UPDATE `{$table}` SET `copied_text`=? WHERE `id`=?")->execute([$text, $id]);
-            $itemStmt = $pdo->prepare("INSERT INTO `{$table}` (`module_id`,`kind`,`product_id`,`title`,`summary`,`selling_price`,`mode`,`input_json`,`result_json`,`config_version`,`app_version`,`created_at`,`proposal_id`,`position`,`quantity`,`unit_price`,`delivery_included`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            $itemStmt = $pdo->prepare("INSERT INTO `{$table}` (`module_id`,`kind`,`product_id`,`title`,`summary`,`selling_price`,`mode`,`user_id`,`input_json`,`result_json`,`config_version`,`app_version`,`created_at`,`proposal_id`,`position`,`quantity`,`unit_price`,`delivery_included`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
             foreach ($items as $position => $item) {
                 $itemStmt->execute([
                     $item['module'], 'item', isset($item['_result']['product_type']) ? mb_substr((string)$item['_result']['product_type'], 0, 120) : null,
-                    $item['title'], mb_substr($item['description'], 0, 255), $item['selling_price'], $mode,
+                    $item['title'], mb_substr($item['description'], 0, 255), $item['selling_price'], $mode, $userId,
                     self::json($item['params']), self::json($item['_result']), $configVersion, $appVersion, $now,
                     $id, $position + 1, $item['quantity'], $item['unit_price'], $item['delivery_included'] ? 1 : 0,
                 ]);

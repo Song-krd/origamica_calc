@@ -64,6 +64,7 @@
   }
 
   const AUDIT_LABELS = {
+    login:'Вход', logout:'Выход', login_failed:'Неверный логин или пароль', password_changed:'Сменён свой пароль', user_created:'Добавлен пользователь', user_updated:'Изменён пользователь', backup_offsite_ok:'Копия выгружена на WebDAV', backup_offsite_failed:'Ошибка выгрузки копии на WebDAV',
     admin_login:'Вход администратора', admin_login_failed:'Неверный пароль администратора', admin_login_remembered:'Вход администратора по сохранённой сессии', admin_logout:'Выход администратора',
     admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_deleted:'Удалена резервная копия', history_cleared:'Очищена история расчётов', retention_settings_changed:'Изменены сроки автоудаления', retention_cleanup:'Автоматическая очистка старых данных', backup_restored:'Восстановлена резервная копия',
     backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
@@ -72,6 +73,7 @@
     site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_blocked:'Попытка входа во время блокировки', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
   };
   const AUDIT_ACTORS = { admin:'Администратор', manager:'Менеджер', system:'Система' };
+  const auditActor = e => e.user_name ? `${e.user_name}` : (AUDIT_ACTORS[e.actor] || e.actor);
 
   function systemCheckLabel(status) {
     return status === 'ok' ? 'В порядке' : (status === 'warn' ? 'Внимание' : 'Ошибка');
@@ -140,7 +142,7 @@
       ].join('');
 
       if ($('#systemSecurityDetails')) $('#systemSecurityDetails').innerHTML = [
-        systemDetailRow('Доступ по паролю', sec.site_access_enabled ? 'Включён' : 'Выключен'),
+        systemDetailRow('Активных пользователей', sec.active_users ?? '—'),
         systemDetailRow('Сессия администратора', `${sec.admin_session_hours ?? '—'} ч.`),
         systemDetailRow('HTTPS', sec.https ? 'Включён' : 'Не определён'),
         systemDetailRow('Блокировка установщика', sec.install_lock ? 'Включена' : 'Нет — установщик открыт'),
@@ -167,16 +169,67 @@
     }
   }
 
+  // ───────── Пользователи ─────────
+  const USER_ROLES = { manager:'Менеджер', admin:'Администратор' };
+
+  async function loadUsers() {
+    const root = $('#usersList');
+    if (!root) return;
+    try {
+      const { users } = await api('users.list');
+      state.users = users;
+      root.innerHTML = users.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th>Последний вход</th><th>Статус</th><th class="is-actions"></th></tr></thead><tbody>${users.map(u => `<tr>
+          <td><strong>${escapeHtml(u.name)}</strong></td><td>${escapeHtml(u.login)}</td><td>${escapeHtml(USER_ROLES[u.role] || u.role)}</td>
+          <td class="is-num">${u.last_login_at ? escapeHtml(adminDateTime(u.last_login_at)) : '—'}</td>
+          <td>${u.is_active ? '<span class="admin-status is-ok">Активен</span>' : '<span class="admin-status is-archived">Отключён</span>'}</td>
+          <td class="is-actions"><button class="btn small secondary" type="button" data-user-edit="${u.id}">Изменить</button></td>
+        </tr>`).join('')}</tbody></table></div>` : '<div class="admin-empty">Пользователей нет.</div>';
+    } catch (e) { root.innerHTML = `<div class="admin-empty">${escapeHtml(e.message)}</div>`; }
+  }
+
+  function openUserForm(user = null) {
+    const form = $('#userForm');
+    form.reset();
+    form.elements.id.value = user ? user.id : 0;
+    form.elements.login.value = user ? user.login : '';
+    form.elements.login.disabled = !!user;
+    form.elements.name.value = user ? user.name : '';
+    form.elements.role.value = user ? user.role : 'manager';
+    form.elements.is_active.checked = user ? !!user.is_active : true;
+    form.elements.password.required = !user;
+    form.elements.password_confirm.required = !user;
+    form.hidden = false;
+    (user ? form.elements.name : form.elements.login).focus();
+  }
+
+  function bindUsers() {
+    $('#userAddButton')?.addEventListener('click', () => openUserForm());
+    $('#userFormCancel')?.addEventListener('click', () => { $('#userForm').hidden = true; });
+    $('#usersList')?.addEventListener('click', e => {
+      const id = Number(e.target.closest('[data-user-edit]')?.dataset.userEdit || 0);
+      if (id) openUserForm((state.users || []).find(u => u.id === id) || null);
+    });
+    $('#userForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const body = Object.fromEntries(new FormData(form).entries());
+      body.id = Number(form.elements.id.value) || 0;
+      body.is_active = form.elements.is_active.checked;
+      try {
+        await api('users.save', { method:'POST', body });
+        form.hidden = true;
+        flash(body.id ? 'Пользователь сохранён.' : 'Пользователь добавлен.');
+        await loadUsers();
+        if (body.id === state.user?.id) await refreshStatus();
+      } catch (err) { flash(err.message, 'error'); }
+    });
+  }
+
   async function loadSystem() {
     try {
       const status = await api('status');
       const s = status.system;
-      const accessEnabled = !!s.site_access?.enabled;
-      if ($('#siteAccessEnabled')) $('#siteAccessEnabled').checked = accessEnabled;
-      if ($('#siteAccessStatus')) {
-        $('#siteAccessStatus').textContent = accessEnabled ? 'Включён' : 'Выключен';
-        $('#siteAccessStatus').className = `admin-status ${accessEnabled ? 'is-ok' : 'is-archived'}`;
-      }
+      await loadUsers();
       const b = s.branding || {};
       if ($('#brandingTitle')) $('#brandingTitle').value = b.title || '';
       if ($('#brandingSubtitle')) $('#brandingSubtitle').value = b.subtitle || '';
@@ -198,7 +251,7 @@
         const flag = country ? String.fromCodePoint(...[...country].map(c => 127397 + c.charCodeAt(0))) : (client?.network === 'local' ? '🏠' : '🌐');
         const device = client?.device || 'Не записывалось';
         const software = client ? [client.os, client.browser].filter(Boolean).join(' · ') : '';
-        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
+        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(auditActor(e))}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
     } catch (e) { flash(e.message, 'error'); }
   }
@@ -208,6 +261,7 @@
     state.csrf = data.csrf;
     state.admin = !!data.access.is_admin;
     state.adminAuthenticated = !!data.access.admin_authenticated;
+    state.user = data.access.user || null;
     state.system = data.system;
     state.modules = data.modules;
     await loadCopyTemplates(true);

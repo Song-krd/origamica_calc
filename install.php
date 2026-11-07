@@ -98,6 +98,7 @@ function h(string $value): string { return htmlspecialchars($value, ENT_QUOTES, 
 
             <h2>Административный режим</h2>
             <div class="form-grid two">
+                <p class="hint">Логин администратора — <strong>admin</strong>. Остальных сотрудников администратор добавит в «Системе → Пользователи».</p>
                 <label>Пароль администратора
                     <input name="admin_password" type="password" minlength="8" required autocomplete="new-password">
                 </label>

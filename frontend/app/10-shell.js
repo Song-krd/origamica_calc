@@ -2,15 +2,18 @@
     $$('.admin-only').forEach(el => el.classList.toggle('hidden', !state.admin));
     // Плашка режима: гость — «Менеджер · Войти» (открывает вход), после входа — меню режима.
     const btn = $('#accessButton');
-    btn.dataset.mode = state.adminAuthenticated ? (state.admin ? 'admin' : 'manager') : 'guest';
-    $('#accessButtonLabel').innerHTML = state.admin ? '<span class="mode-pill-long">Администратор</span><span class="mode-pill-short">Админ</span>' : 'Менеджер';
-    $('#accessButtonAction').hidden = state.adminAuthenticated;
-    $('#accessButtonChevron').hidden = !state.adminAuthenticated;
-    btn.setAttribute('aria-haspopup', state.adminAuthenticated ? 'menu' : 'false');
-    btn.setAttribute('aria-label', state.adminAuthenticated ? `Режим: ${state.admin ? 'администратор' : 'менеджер'}. Открыть меню режима` : 'Режим: менеджер. Войти как администратор');
+    // С 2.30.0 вход всегда личный: плашка показывает имя и открывает меню пользователя.
+    btn.dataset.mode = state.admin ? 'admin' : 'manager';
+    const userName = state.user?.name || 'Сотрудник';
+    $('#accessButtonLabel').textContent = state.adminAuthenticated && !state.admin ? `${userName} · менеджер` : userName;
+    $('#accessButtonAction').hidden = true;
+    $('#accessButtonChevron').hidden = false;
+    $('#modeMenuUser').textContent = state.user ? `${state.user.name} (${state.user.login})` : '';
+    $('#modeMenuAdmin').hidden = !state.adminAuthenticated;
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-label', `${userName}${state.adminAuthenticated ? `, режим: ${state.admin ? 'администратор' : 'менеджер'}` : ''}. Открыть меню`);
     $('#switchToManager')?.setAttribute('aria-checked', String(!state.admin));
     $('#switchToAdmin')?.setAttribute('aria-checked', String(state.admin));
-    if (!state.adminAuthenticated) closeModeMenu();
     if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
     if (state.admin) checkGitHubUpdates(false, true);
     else {
@@ -188,11 +191,10 @@
 
   // Меню режима у плашки в шапке.
   function openModeMenu() {
-    if (!state.adminAuthenticated) return;
     const menu = $('#modeMenu');
     menu.hidden = false;
     $('#accessButton').setAttribute('aria-expanded', 'true');
-    (menu.querySelector('[aria-checked="true"]') || menu.querySelector('.ds-menu-item'))?.focus();
+    (menu.querySelector('#modeMenuAdmin:not([hidden]) [aria-checked="true"]') || $('#changePasswordButton'))?.focus();
   }
   function closeModeMenu(returnFocus = false) {
     const menu = $('#modeMenu');

@@ -11,8 +11,16 @@ final class AuditLog
             $details['client'] = AuditClient::capture($_SERVER);
             $pdo = Database::connection();
             $table = Database::table('audit_log');
-            $stmt = $pdo->prepare("INSERT INTO `{$table}` (`actor`, `action`, `details_json`, `created_at`) VALUES (?, ?, ?, NOW())");
-            $stmt->execute([$actor, $action, json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)]);
+            $json = json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            $userId = \CalcV2\Security\Auth::userId();
+            try {
+                $stmt = $pdo->prepare("INSERT INTO `{$table}` (`actor`, `user_id`, `action`, `details_json`, `created_at`) VALUES (?, ?, ?, ?, NOW())");
+                $stmt->execute([$actor, $userId, $action, $json]);
+            } catch (\PDOException) {
+                // До миграции 0008 (во время обновления) столбца user_id ещё нет.
+                $stmt = $pdo->prepare("INSERT INTO `{$table}` (`actor`, `action`, `details_json`, `created_at`) VALUES (?, ?, ?, NOW())");
+                $stmt->execute([$actor, $action, $json]);
+            }
         } catch (\Throwable) {
             // Аудит не должен ломать пользовательскую операцию.
         }

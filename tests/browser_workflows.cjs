@@ -1,6 +1,20 @@
 /* Run against a clean disposable install with Playwright available locally. */
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
+
+// С 2.30.0 вход всегда личный: менеджер — CALC_TEST_MANAGER_LOGIN / CALC_TEST_MANAGER_PASSWORD,
+// администратор — логин admin и CALC_TEST_PASSWORD.
+const MANAGER_LOGIN = process.env.CALC_TEST_MANAGER_LOGIN || 'manager';
+const MANAGER_PASSWORD = process.env.CALC_TEST_MANAGER_PASSWORD || '';
+async function loginAs(page, login, pass) {
+  const status = await page.evaluate(async ([login, pass]) => {
+    const reply = await fetch('api.php?action=access.login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ login, password: pass }) });
+    return reply.status;
+  }, [login, pass]);
+  if (status !== 200) throw new Error(`Login ${login} failed: ${status}`);
+  await page.reload();
+}
+
 const { CALC_TEST_URL: url, CALC_TEST_PASSWORD: password, CHROME_PATH: executablePath } = process.env;
 if (!url || !password || process.env.CALC_DISPOSABLE_TEST !== '1') {
   throw new Error('Set CALC_DISPOSABLE_TEST=1, CALC_TEST_URL and CALC_TEST_PASSWORD for a disposable installation.');
@@ -92,17 +106,10 @@ async function openConfig(page) {
     });
     const page = await context.newPage();
     await page.goto(url);
+    await loginAs(page, MANAGER_LOGIN, MANAGER_PASSWORD);
     for (const mode of ['manager', 'admin']) {
       if (mode === 'admin') {
-        await page.evaluate(async password => {
-          const {csrf} = await (await fetch('api.php?action=auth.status')).json();
-          const reply = await fetch('api.php?action=auth.login', {
-            method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
-            body:JSON.stringify({password})
-          });
-          if (!reply.ok) throw new Error('Admin login failed.');
-        }, password);
-        await page.reload();
+        await loginAs(page, 'admin', password);
       }
       for (const id of ['sheet','notepad','brochure','calendar','film','banner','other','stickers']) {
         await page.locator(`[data-open-module="${id}"]`).click();
@@ -134,7 +141,7 @@ async function openConfig(page) {
     await openConfig(page);
     assert.equal(await page.locator('#publishConfigBtn').isVisible(), false);
     const second = await context.newPage();
-    await second.goto(url);
+    await second.goto(url); // тот же контекст — та же сессия администратора
     await openConfig(second);
 
     await changePrice(page, '71');

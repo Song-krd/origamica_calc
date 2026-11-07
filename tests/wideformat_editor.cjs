@@ -1,12 +1,26 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
+
+// С 2.30.0 вход всегда личный: менеджер — CALC_TEST_MANAGER_LOGIN / CALC_TEST_MANAGER_PASSWORD,
+// администратор — логин admin и CALC_TEST_PASSWORD.
+const MANAGER_LOGIN = process.env.CALC_TEST_MANAGER_LOGIN || 'manager';
+const MANAGER_PASSWORD = process.env.CALC_TEST_MANAGER_PASSWORD || '';
+async function loginAs(page, login, pass) {
+  const status = await page.evaluate(async ([login, pass]) => {
+    const reply = await fetch('api.php?action=access.login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ login, password: pass }) });
+    return reply.status;
+  }, [login, pass]);
+  if (status !== 200) throw new Error(`Login ${login} failed: ${status}`);
+  await page.reload();
+}
+
 if (process.env.CALC_DISPOSABLE_TEST !== '1' || !process.env.CALC_TEST_URL || !process.env.CALC_TEST_PASSWORD) throw Error('Requires a disposable installation with CALC_DISPOSABLE_TEST=1, CALC_TEST_URL and CALC_TEST_PASSWORD.');
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
  const page=await browser.newPage({viewport:{width:1440,height:1000}}), errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto(process.env.CALC_TEST_URL);
- await page.evaluate(async password=>{const {csrf}=await(await fetch('api.php?action=auth.status')).json();await fetch('api.php?action=auth.login',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({password})});},process.env.CALC_TEST_PASSWORD);
+ await loginAs(page, 'admin', process.env.CALC_TEST_PASSWORD);
  await page.reload();await page.locator('.nav-item[data-view=config]').click();await page.locator('#configStructuredEditor input').first().waitFor();
  await page.locator('[data-config-scope=wideformat]').click();await page.locator('#wideSupplierPicker').waitFor();
  const field=p=>page.locator('[data-path="'+encodeURIComponent(JSON.stringify(p))+'"]');

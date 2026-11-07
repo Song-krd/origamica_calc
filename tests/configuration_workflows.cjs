@@ -1,5 +1,19 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
+
+// С 2.30.0 вход всегда личный: менеджер — CALC_TEST_MANAGER_LOGIN / CALC_TEST_MANAGER_PASSWORD,
+// администратор — логин admin и CALC_TEST_PASSWORD.
+const MANAGER_LOGIN = process.env.CALC_TEST_MANAGER_LOGIN || 'manager';
+const MANAGER_PASSWORD = process.env.CALC_TEST_MANAGER_PASSWORD || '';
+async function loginAs(page, login, pass) {
+  const status = await page.evaluate(async ([login, pass]) => {
+    const reply = await fetch('api.php?action=access.login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ login, password: pass }) });
+    return reply.status;
+  }, [login, pass]);
+  if (status !== 200) throw new Error(`Login ${login} failed: ${status}`);
+  await page.reload();
+}
+
 const url=process.env.CALC_TEST_URL;
 if(process.env.CALC_DISPOSABLE_TEST!=='1'||!url||!process.env.CALC_TEST_PASSWORD) throw Error('Use a disposable installation with CALC_DISPOSABLE_TEST=1, CALC_TEST_URL and CALC_TEST_PASSWORD.');
 (async()=>{
@@ -7,7 +21,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,args
 const page=await browser.newPage({viewport:{width:1440,height:1000}});
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.goto(url);
-await page.evaluate(async password=>{ const {csrf}=await(await fetch('api.php?action=auth.status')).json();await fetch('api.php?action=auth.login',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({password})}); },process.env.CALC_TEST_PASSWORD);
+await loginAs(page, 'admin', process.env.CALC_TEST_PASSWORD);
 await page.reload();await page.locator('.nav-item[data-view=config]').click();await page.locator('#configStructuredEditor input').first().waitFor();
 for(const scope of ['system','digital','wideformat','laser','copy_templates']){
  await page.locator(`[data-config-scope=${scope}]`).click();await page.waitForTimeout(200);

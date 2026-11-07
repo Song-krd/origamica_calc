@@ -8,8 +8,8 @@ namespace CalcV2\Http;
  * Действие, которого нет в таблице, отклоняется (404). Новое действие в api.php
  * нужно сначала описать здесь — tests/api_policy.php следит за совпадением.
  *
- * Уровни: public — без пароля доступа; app — после пароля доступа к калькулятору
- * (если он включён); admin — только администратор. CSRF обязателен для всех POST,
+ * Уровни: public — без входа; app — любой вошедший сотрудник; admin — только администратор.
+ * CSRF обязателен для всех POST,
  * кроме действий с признаком nocsrf (вход по паролю доступа).
  */
 final class ApiPolicy
@@ -25,9 +25,11 @@ final class ApiPolicy
         'access.logout' => ['POST', self::APP],
         'status' => ['GET', self::APP],
         'auth.status' => ['GET', self::APP],
-        'auth.login' => ['POST', self::APP],
         'auth.switch_mode' => ['POST', self::APP],
         'auth.logout' => ['POST', self::APP],
+        'account.change_password' => ['POST', self::APP],
+        'users.list' => ['GET', self::ADMIN],
+        'users.save' => ['POST', self::ADMIN],
         'module.catalog' => ['GET', self::APP],
         'copy.templates' => ['GET', self::APP],
         'calculator.meta' => ['GET', self::APP],
@@ -56,11 +58,9 @@ final class ApiPolicy
         'system.diagnostics' => ['GET', self::ADMIN],
         'system.retention' => ['GET', self::ADMIN],
         'system.save_retention' => ['POST', self::ADMIN],
-        'system.save_access' => ['POST', self::ADMIN],
         'system.save_branding' => ['POST', self::ADMIN],
         'system.upload_favicon' => ['POST', self::ADMIN],
         'system.remove_favicon' => ['POST', self::ADMIN],
-        'system.change_admin_password' => ['POST', self::ADMIN],
         'backup.list' => ['GET', self::ADMIN],
         'backup.download' => ['GET', self::ADMIN],
         'backup.create' => ['POST', self::ADMIN],

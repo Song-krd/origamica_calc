@@ -102,7 +102,7 @@ final class Installer
 
         $lock = [
             'installed_at' => date(DATE_ATOM),
-            'schema_version' => 6,
+            'schema_version' => (int)(\CalcV2\Config\AppConfig::version()['schema_version'] ?? 7),
         ];
         file_put_contents($root . '/storage/installed.lock', json_encode($lock, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }
@@ -137,15 +137,16 @@ final class Installer
         try {
             $settings = $prefix . 'system_settings';
             $stmt = $pdo->prepare("INSERT INTO `{$settings}` (`key_name`,`value_text`,`updated_at`) VALUES (?,?,NOW())");
-            $stmt->execute(['admin_password_hash', password_hash($adminPassword, PASSWORD_DEFAULT)]);
             $stmt->execute(['admin_session_hours', '8']);
-            $stmt->execute(['site_access_enabled', '0']);
-            $stmt->execute(['site_access_password_hash', '']);
             $stmt->execute(['branding_title', 'Калькулятор V2']);
             $stmt->execute(['branding_subtitle', 'отдельный проект']);
             $stmt->execute(['branding_theme', 'light']);
             $stmt->execute(['branding_accent', 'blue']);
             $stmt->execute(['branding_favicon_data', '']);
+
+            $users = $prefix . 'users';
+            $pdo->prepare("INSERT INTO `{$users}` (`login`,`name`,`password_hash`,`role`,`is_active`,`created_at`,`updated_at`) VALUES ('admin','Администратор',?,'admin',1,NOW(),NOW())")
+                ->execute([password_hash($adminPassword, PASSWORD_DEFAULT)]);
 
             $versions = $prefix . 'config_versions';
             $stmt = $pdo->prepare("INSERT INTO `{$versions}` (`version_no`,`status`,`parent_version_id`,`note`,`created_at`,`published_at`) VALUES (1,'published',NULL,?,NOW(),NOW())");
@@ -171,7 +172,7 @@ final class Installer
 
             $migrations = $prefix . 'app_migrations';
             $stmt = $pdo->prepare("INSERT INTO `{$migrations}` (`migration`,`applied_at`) VALUES (?,NOW())");
-            foreach (['0001_initial', '0002_admin_remember_tokens', '0003_copy_templates', '0004_private_access_branding', '0005_history_login_throttle', '0006_history_comments_proposals', '0007_laser_pricing'] as $migration) {
+            foreach (['0001_initial', '0002_admin_remember_tokens', '0003_copy_templates', '0004_private_access_branding', '0005_history_login_throttle', '0006_history_comments_proposals', '0007_laser_pricing', '0008_users'] as $migration) {
                 $stmt->execute([$migration]);
             }
 

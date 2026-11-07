@@ -13,14 +13,19 @@ $assetVersion = rawurlencode((string)($version['version'] ?? 'dev'));
 $systemService = new SystemService();
 $branding = $systemService->branding();
 $siteAccessError = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['site_access_password'])) {
-    $remember = isset($_POST['site_access_remember']) && $_POST['site_access_remember'] === '1';
+$loginValue = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_password'])) {
+    $remember = isset($_POST['login_remember']) && $_POST['login_remember'] === '1';
+    $loginValue = mb_substr(trim((string)($_POST['login_name'] ?? '')), 0, 64);
     try {
-        if (AppAccess::login((string)$_POST['site_access_password'], $remember)) {
+        if (!\CalcV2\Security\Csrf::validate((string)($_POST['_csrf'] ?? ''))) {
+            $siteAccessError = 'Страница входа устарела. Попробуйте ещё раз.';
+        } elseif (AppAccess::login($loginValue, (string)$_POST['login_password'], $remember)) {
             header('Location: ' . strtok((string)($_SERVER['REQUEST_URI'] ?? 'index.php'), '?'));
             exit;
+        } else {
+            $siteAccessError = 'Неверный логин или пароль.';
         }
-        $siteAccessError = 'Неверный пароль доступа.';
     } catch (\CalcV2\Security\LoginLockedException $e) {
         http_response_code(429);
         $siteAccessError = $e->getMessage();
@@ -142,12 +147,14 @@ HTML;
         <div>
             <div class="eyebrow">Закрытый доступ</div>
             <h1>Вход в калькулятор</h1>
-            <p class="muted">Введите пароль доступа, выданный сотрудникам.</p>
+            <p class="muted">Логин и пароль выдаёт администратор.</p>
         </div>
         <?php if ($siteAccessError !== ''): ?><div class="alert alert-error"><?= htmlspecialchars($siteAccessError, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <form method="post" class="stack-form">
-            <label>Пароль<input name="site_access_password" type="password" required autofocus autocomplete="current-password"></label>
-            <label class="remember-login-row"><input name="site_access_remember" type="checkbox" value="1"><span><strong>Запомнить вход</strong><small>На этом устройстве на 30 дней</small></span></label>
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars(\CalcV2\Security\Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
+            <label>Логин<input name="login_name" type="text" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" value="<?= htmlspecialchars($loginValue, ENT_QUOTES, 'UTF-8') ?>"></label>
+            <label>Пароль<input name="login_password" type="password" required autocomplete="current-password"></label>
+            <label class="remember-login-row"><input name="login_remember" type="checkbox" value="1"><span><strong>Запомнить вход</strong><small>На этом устройстве на 30 дней</small></span></label>
             <button class="btn primary wide" type="submit">Войти</button>
         </form>
     </div>
@@ -180,6 +187,8 @@ HTML;
                     <span id="accessButtonChevron" data-icon="chevronDown" data-icon-size="16" hidden></span>
                 </button>
                 <div id="modeMenu" class="ds-menu mode-menu" role="menu" aria-labelledby="accessButton" hidden>
+                    <div id="modeMenuUser" class="ds-menu-label"></div>
+                    <div id="modeMenuAdmin" hidden>
                     <div class="ds-menu-label">Режим работы</div>
                     <button id="switchToManager" class="ds-menu-item" type="button" role="menuitemradio" aria-checked="false">
                         <span data-icon="user"></span><span><span>Менеджер</span><small>Без себестоимости и настроек</small></span><span class="ds-menu-check" data-icon="check"></span>
@@ -187,8 +196,10 @@ HTML;
                     <button id="switchToAdmin" class="ds-menu-item" type="button" role="menuitemradio" aria-checked="false">
                         <span data-icon="shield"></span><span><span>Администратор</span><small>Детализация и доступ к настройкам</small></span><span class="ds-menu-check" data-icon="check"></span>
                     </button>
+                    </div>
                     <div class="ds-menu-sep" role="separator"></div>
-                    <button id="adminLogoutButton" class="ds-menu-item is-danger" type="button" role="menuitem"><span data-icon="logout"></span>Выйти из админки</button>
+                    <button id="changePasswordButton" class="ds-menu-item" type="button" role="menuitem"><span data-icon="shield"></span>Сменить пароль</button>
+                    <button id="adminLogoutButton" class="ds-menu-item is-danger" type="button" role="menuitem"><span data-icon="logout"></span>Выйти</button>
                 </div>
             </div>
         </div>
@@ -1055,6 +1066,7 @@ HTML;
                     <form class="admin-card-head history-filters" id="historyFilters" role="search">
                         <label class="history-search"><span class="config-visually-hidden">Поиск по истории</span><input id="historySearch" type="search" placeholder="Номер, комментарий, телефон, формат, бумага, текст"></label>
                         <label class="history-module"><span class="config-visually-hidden">Калькулятор</span><select id="historyModule"><option value="">Все калькуляторы</option></select></label>
+                        <label class="history-mine admin-only hidden"><input id="historyMine" type="checkbox" value="1"> Только мои</label>
                     </form>
                     <div id="historyTable"><div class="admin-empty">Загрузка…</div></div>
                     <div class="history-pager" id="historyPager" hidden>
@@ -1278,7 +1290,7 @@ HTML;
                 <nav class="settings-nav admin-tabs" aria-label="Разделы системы">
                     <button type="button" data-system-tab="overview" aria-pressed="true">Обзор</button>
                     <button type="button" data-system-tab="checks" aria-pressed="false">Диагностика</button>
-                    <button type="button" data-system-tab="access" aria-pressed="false">Доступ</button>
+                    <button type="button" data-system-tab="access" aria-pressed="false">Пользователи</button>
                     <button type="button" data-system-tab="branding" aria-pressed="false">Оформление</button>
                     <button type="button" data-system-tab="retention" aria-pressed="false">Хранение данных</button>
                     <button type="button" data-system-tab="events" aria-pressed="false">Журнал</button>
@@ -1309,28 +1321,26 @@ HTML;
                 <div class="system-tab" data-system-panel="access" hidden>
                     <section class="admin-card">
                         <div class="admin-card-head">
-                            <div><h2>Доступ к калькулятору</h2><p>Закрывает интерфейс и API общим паролем для сотрудников.</p></div>
-                            <span id="siteAccessStatus" class="admin-status">Выключен</span>
+                            <div><h2>Пользователи</h2><p>Каждый сотрудник входит под своим логином. Менеджер видит только свои расчёты.</p></div>
+                            <button id="userAddButton" class="btn secondary small" type="button">Добавить</button>
                         </div>
-                        <form id="siteAccessForm" class="admin-card-body admin-form">
-                            <label class="admin-toggle"><input id="siteAccessEnabled" name="enabled" type="checkbox" value="1"><span><strong>Спрашивать пароль при входе</strong><small>Посетитель без пароля увидит только окно входа.</small></span></label>
+                        <div id="usersList" class="admin-card-body"></div>
+                        <form id="userForm" class="admin-card-body admin-form" hidden>
+                            <input type="hidden" name="id" value="0">
                             <div class="admin-form-row">
-                                <label>Новый пароль доступа<input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Не меняется, если оставить пустым"></label>
+                                <label>Логин<input name="login" type="text" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ivanov"></label>
+                                <label>Имя<input name="name" type="text" maxlength="120" required placeholder="Иван Иванов"></label>
+                            </div>
+                            <div class="admin-form-row">
+                                <label>Роль<select name="role"><option value="manager">Менеджер</option><option value="admin">Администратор</option></select></label>
+                                <label class="admin-toggle"><input name="is_active" type="checkbox" value="1" checked><span><strong>Активен</strong><small>Отключённый сотрудник не может войти.</small></span></label>
+                            </div>
+                            <div class="admin-form-row">
+                                <label>Пароль<input name="password" type="password" minlength="8" autocomplete="new-password"></label>
                                 <label>Повтор пароля<input name="password_confirm" type="password" minlength="8" autocomplete="new-password"></label>
                             </div>
-                            <p class="hint">Это не пароль администратора. Вход сотрудника можно запомнить на устройстве на 30 дней.</p>
-                            <div class="admin-form-actions"><button class="btn primary" type="submit">Сохранить доступ</button></div>
-                        </form>
-                    </section>
-                    <section class="admin-card">
-                        <div class="admin-card-head"><div><h2>Пароль администратора</h2><p>Не короче 8 символов.</p></div></div>
-                        <form id="passwordForm" class="admin-card-body admin-form">
-                            <label class="admin-form-narrow">Текущий пароль<input name="current_password" type="password" required autocomplete="current-password"></label>
-                            <div class="admin-form-row">
-                                <label>Новый пароль<input name="new_password" type="password" minlength="8" required autocomplete="new-password"></label>
-                                <label>Повтор нового пароля<input name="new_password_confirm" type="password" minlength="8" required autocomplete="new-password"></label>
-                            </div>
-                            <div class="admin-form-actions"><button class="btn primary" type="submit">Сменить пароль</button></div>
+                            <p id="userFormHint" class="hint">Для нового сотрудника пароль обязателен. У существующего — оставьте пустым, чтобы не менять.</p>
+                            <div class="admin-form-actions"><button id="userFormCancel" class="btn secondary" type="button">Отмена</button><button class="btn primary" type="submit">Сохранить</button></div>
                         </form>
                     </section>
                     <section class="admin-card">
@@ -1400,19 +1410,18 @@ HTML;
     </div>
 </div>
 
-<div id="adminModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+<div id="passwordModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
     <div class="modal-card">
-        <button class="modal-close" id="adminModalClose" type="button" aria-label="Закрыть"><span data-icon="close" data-icon-size="20"></span></button>
-        <div class="eyebrow">Переключение режима</div>
-        <h2 id="adminModalTitle">Администратор</h2>
-        <p class="muted">Введите пароль, заданный при установке.</p>
-        <form id="adminLoginForm" class="stack-form">
-            <label>Пароль<input id="adminPassword" name="password" type="password" required autofocus autocomplete="current-password"></label>
-            <label class="remember-login-row">
-                <input id="adminRemember" name="remember" type="checkbox" value="1">
-                <span><strong>Запомнить вход</strong><small>На этом устройстве на 30 дней</small></span>
-            </label>
-            <button class="btn primary wide" type="submit">Войти</button>
+        <button class="modal-close" id="passwordModalClose" type="button" aria-label="Закрыть"><span data-icon="close" data-icon-size="20"></span></button>
+        <div class="eyebrow">Учётная запись</div>
+        <h2 id="passwordModalTitle">Смена пароля</h2>
+        <p class="muted">Не короче 8 символов. На других устройствах потребуется войти заново.</p>
+        <form id="passwordForm" class="stack-form">
+            <input type="text" name="username" autocomplete="username" hidden>
+            <label>Текущий пароль<input name="current_password" type="password" required autocomplete="current-password"></label>
+            <label>Новый пароль<input name="new_password" type="password" minlength="8" required autocomplete="new-password"></label>
+            <label>Повтор нового пароля<input name="new_password_confirm" type="password" minlength="8" required autocomplete="new-password"></label>
+            <button class="btn primary wide" type="submit">Сменить пароль</button>
         </form>
     </div>
 </div>

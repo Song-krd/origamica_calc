@@ -5,6 +5,8 @@ namespace CalcV2\Calculation;
 
 use CalcV2\Config\AppConfig;
 use CalcV2\Database;
+use CalcV2\Security\AdminAccess;
+use CalcV2\Security\Auth;
 use PDO;
 use RuntimeException;
 
@@ -83,6 +85,9 @@ final class HistoryService
         // A different comment is a different record: it must not be lost to deduplication.
         // Without a comment the hash is the same as before, so older records still deduplicate.
         if ($comment !== '') $parts[] = 'c:' . hash('sha256', $comment);
+        // Одинаковый расчёт двух сотрудников — две записи: каждый видит свою историю.
+        $userId = Auth::userId();
+        if ($userId !== null) $parts[] = 'u:' . $userId;
         $hash = hash('sha256', implode('|', $parts));
 
         $pdo = Database::connection();
@@ -95,13 +100,14 @@ final class HistoryService
 
         $now = date('Y-m-d H:i:s');
         [$commentSearch, $commentDigits] = self::commentIndex($comment);
-        $stmt = $pdo->prepare("INSERT INTO `{$table}` (`module_id`,`product_id`,`summary`,`selling_price`,`mode`,`input_json`,`result_json`,`copied_text`,`input_hash`,`config_version`,`app_version`,`created_at`,`comment`,`comment_search`,`comment_digits`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+        $stmt = $pdo->prepare("INSERT INTO `{$table}` (`module_id`,`product_id`,`summary`,`selling_price`,`mode`,`user_id`,`input_json`,`result_json`,`copied_text`,`input_hash`,`config_version`,`app_version`,`created_at`,`comment`,`comment_search`,`comment_digits`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
         $stmt->execute([
             $module,
             isset($result['product_type']) ? mb_substr((string)$result['product_type'], 0, 120) : null,
             self::summary($copiedText, (string)($result['title'] ?? '')),
             isset($result['selling_price']) && is_numeric($result['selling_price']) ? round((float)$result['selling_price'], 2) : null,
             $mode,
+            $userId,
             json_encode($params, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             $copiedText,
@@ -118,13 +124,18 @@ final class HistoryService
     }
 
     /** @return array{items:list<array<string,mixed>>,total:int,page:int,pages:int} */
-    public function list(string $query = '', string $module = '', int $page = 1): array
+    public function list(string $query = '', string $module = '', int $page = 1, bool $mine = false): array
     {
         $pdo = Database::connection();
         $table = Database::table('calculations');
         // Proposal items are rows without a copied text: they never appear in the list.
         $where = ['c.`copied_text` IS NOT NULL', "c.`kind` IN ('single','proposal')"];
         $args = [];
+        $owner = self::ownerScope() ?? ($mine ? Auth::userId() : null);
+        if ($owner !== null) {
+            $where[] = 'c.`user_id`=?';
+            $args[] = $owner;
+        }
         if ($module !== '') {
             if ($module !== self::PROPOSAL_MODULE) $this->assertModule($module);
             $where[] = 'c.`module_id`=?';
@@ -155,13 +166,14 @@ final class HistoryService
             if ($phone !== '') $args[] = '%' . $phone . '%';
         }
         $sqlWhere = implode(' AND ', $where);
+        $users = Database::table('users');
         $count = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` c WHERE {$sqlWhere}");
         $count->execute($args);
         $total = (int)$count->fetchColumn();
         $pages = max(1, (int)ceil($total / self::PAGE_SIZE));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
-        $stmt = $pdo->prepare("SELECT c.`id`,c.`module_id`,c.`kind`,c.`title`,c.`summary`,c.`selling_price`,c.`mode`,c.`config_version`,c.`created_at`,c.`comment`,c.`version_no`,(SELECT COUNT(*) FROM `{$table}` i WHERE i.`proposal_id`=c.`id`) AS `items_count` FROM `{$table}` c WHERE {$sqlWhere} ORDER BY {$order} LIMIT " . self::PAGE_SIZE . " OFFSET {$offset}");
+        $stmt = $pdo->prepare("SELECT c.`id`,c.`module_id`,c.`kind`,c.`title`,c.`summary`,c.`selling_price`,c.`mode`,c.`config_version`,c.`created_at`,c.`comment`,c.`version_no`,(SELECT COUNT(*) FROM `{$table}` i WHERE i.`proposal_id`=c.`id`) AS `items_count`,u.`name` AS `author` FROM `{$table}` c LEFT JOIN `{$users}` u ON u.`id`=c.`user_id` WHERE {$sqlWhere} ORDER BY {$order} LIMIT " . self::PAGE_SIZE . " OFFSET {$offset}");
         $stmt->execute($args);
         $current = $this->currentVersions();
         $items = array_map(fn(array $row) => $this->present($row, $current), $stmt->fetchAll(PDO::FETCH_ASSOC));
@@ -338,6 +350,19 @@ final class HistoryService
         return (int)$deleted;
     }
 
+    /**
+     * Чьи записи видит текущий пользователь: null — все (администратор), иначе id менеджера.
+     * Без входа (CLI, тесты) — все записи: доступ к API без входа закрыт в api.php.
+     */
+    public static function ownerScope(): ?int
+    {
+        $user = Auth::user();
+        if ($user === null || AdminAccess::isAdminAuthenticated()) {
+            return null;
+        }
+        return (int)$user['id'];
+    }
+
     public static function number(int $id): string
     {
         return "№\u{00A0}" . $id;
@@ -346,8 +371,10 @@ final class HistoryService
     private function row(int $id): array
     {
         $table = Database::table('calculations');
-        $stmt = Database::connection()->prepare("SELECT * FROM `{$table}` WHERE `id`=? AND `copied_text` IS NOT NULL LIMIT 1");
-        $stmt->execute([$id]);
+        $users = Database::table('users');
+        $owner = self::ownerScope();
+        $stmt = Database::connection()->prepare("SELECT c.*, u.`name` AS `author` FROM `{$table}` c LEFT JOIN `{$users}` u ON u.`id`=c.`user_id` WHERE c.`id`=? AND c.`copied_text` IS NOT NULL" . ($owner !== null ? ' AND c.`user_id`=?' : '') . ' LIMIT 1');
+        $stmt->execute($owner !== null ? [$id, $owner] : [$id]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row) {
             throw new RuntimeException('Расчёт не найден.');
@@ -379,6 +406,7 @@ final class HistoryService
             'config_version' => $version,
             'prices_updated_since' => $now !== null && $now !== $version,
             'created_at' => (string)$row['created_at'],
+            'author' => isset($row['author']) ? (string)$row['author'] : null,
         ];
     }
 

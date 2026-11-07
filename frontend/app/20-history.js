@@ -13,14 +13,16 @@
     }
     const q = $('#historySearch')?.value.trim() || '';
     const module = select?.value || '';
+    const mine = state.adminAuthenticated && $('#historyMine')?.checked ? '&mine=1' : '';
+    const showAuthor = state.adminAuthenticated;
     const requestId = state.historyRequestId = (state.historyRequestId || 0) + 1;
     try {
-      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}` });
+      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}${mine}` });
       if (requestId !== state.historyRequestId) return;
       state.historyPage = data.page; state.historyPages = data.pages; state.historyStale = false;
       root.innerHTML = data.items.length ? `<div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>№</th><th>Когда</th><th>Калькулятор</th><th class="is-wide">Что считали</th><th class="is-num">Сумма</th><th>Прайс</th></tr></thead><tbody>${data.items.map(item => `<tr data-history-id="${item.id}" tabindex="0" title="Открыть расчёт ${escapeHtml(item.number)}">
           <td class="is-num"><strong>${item.id}</strong></td>
-          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}</td>
+          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${escapeHtml(item.author || '—')}</small>` : ''}</td>
           <td>${escapeHtml(historyKindLabel(item))}</td>
           <td class="is-wide">${escapeHtml(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${escapeHtml(item.comment_preview)}</small>` : ''}</td>
           <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
@@ -99,6 +101,7 @@
     $('#historyFilters')?.addEventListener('submit', e => { e.preventDefault(); loadHistory(1); });
     $('#historySearch')?.addEventListener('input', () => { window.clearTimeout(historySearchTimer); historySearchTimer = window.setTimeout(() => loadHistory(1), 300); });
     $('#historyModule')?.addEventListener('change', () => loadHistory(1));
+    $('#historyMine')?.addEventListener('change', () => loadHistory(1));
     $('#historyPrev')?.addEventListener('click', () => loadHistory((state.historyPage || 1) - 1));
     $('#historyNext')?.addEventListener('click', () => loadHistory((state.historyPage || 1) + 1));
     $('#historyDialogClose')?.addEventListener('click', () => $('#historyDialog').close());

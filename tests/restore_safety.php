@@ -27,7 +27,8 @@ $marker = static fn() => $db->query("SELECT value_text FROM `{$table}` WHERE key
 foreach (['empty', 'missing', 'duplicate-row'] as $case) {
     $invalid = $payload;
     if ($case === 'empty') $invalid['tables'] = [];
-    if ($case === 'missing') array_pop($invalid['tables']);
+    // Обязательная таблица (users и user_remember_tokens необязательны: их нет в копиях до 2.30.0).
+    if ($case === 'missing') $invalid['tables'] = array_values(array_filter($invalid['tables'], static fn($t) => $t['name'] !== Database::table('calculations')));
     if ($case === 'duplicate-row') $invalid['tables'][0]['rows'][] = $invalid['tables'][0]['rows'][0];
     $badPath = tempnam(sys_get_temp_dir(), 'calc-test');
     $zip->open($badPath, ZipArchive::OVERWRITE);
@@ -46,5 +47,22 @@ foreach (['empty', 'missing', 'duplicate-row'] as $case) {
 $service->restoreFromPath($path);
 if ($marker() === 'marker' || (int)$db->query('SELECT value FROM calc_unrelated_test')->fetchColumn() !== 19) {
     throw new RuntimeException('Valid restore failed or touched unrelated data.');
+}
+// Копия до 2.30.0 без таблиц пользователей: восстанавливается, текущие пользователи остаются.
+$users = Database::table('users');
+$usersBefore = (int)$db->query("SELECT COUNT(*) FROM `{$users}`")->fetchColumn();
+$legacy = $payload;
+$legacy['tables'] = array_values(array_filter($legacy['tables'], static fn($t) => !in_array($t['name'], [$users, Database::table('user_remember_tokens')], true)));
+$legacyPath = tempnam(sys_get_temp_dir(), 'calc-test');
+$zip->open($legacyPath, ZipArchive::OVERWRITE);
+$zip->addFromString('database.json', json_encode($legacy, JSON_THROW_ON_ERROR));
+$zip->close();
+try {
+    $service->restoreFromPath($legacyPath);
+} finally {
+    unlink($legacyPath);
+}
+if ($usersBefore < 1 || (int)$db->query("SELECT COUNT(*) FROM `{$users}`")->fetchColumn() !== $usersBefore) {
+    throw new RuntimeException('Legacy restore lost users.');
 }
 echo "Restore safety OK\n";

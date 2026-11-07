@@ -16,6 +16,8 @@ use CalcV2\Http\JsonResponse;
 use CalcV2\Http\Request;
 use CalcV2\Security\AdminAccess;
 use CalcV2\Security\AppAccess;
+use CalcV2\Security\Auth;
+use CalcV2\Security\UserService;
 use CalcV2\Security\Csrf;
 use CalcV2\SystemService;
 use CalcV2\Update\UpdateService;
@@ -59,17 +61,16 @@ try {
             if ($method !== 'POST') {
                 JsonResponse::error('Метод не поддерживается.', 405);
             }
-            $password = (string)($input['password'] ?? '');
             $remember = filter_var($input['remember'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            if (!AppAccess::login($password, $remember)) {
-                JsonResponse::error('Неверный пароль доступа.', 403);
+            if (!AppAccess::login((string)($input['login'] ?? ''), (string)($input['password'] ?? ''), $remember)) {
+                JsonResponse::error('Неверный логин или пароль.', 403);
             }
-            JsonResponse::ok(['allowed' => true]);
+            JsonResponse::ok(['allowed' => true, 'access' => AdminAccess::status(), 'csrf' => Csrf::token()]);
         }
 
         case 'access.logout':
             AppAccess::logout();
-            JsonResponse::ok(['allowed' => !AppAccess::isProtectionEnabled()]);
+            JsonResponse::ok(['allowed' => false]);
 
         case 'status': {
             $system = (new SystemService())->status();
@@ -85,18 +86,6 @@ try {
         case 'auth.status':
             JsonResponse::ok(['access' => AdminAccess::status(), 'csrf' => Csrf::token()]);
 
-        case 'auth.login': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
-            $password = (string)($input['password'] ?? '');
-            $remember = filter_var($input['remember'] ?? false, FILTER_VALIDATE_BOOLEAN);
-            if (!AdminAccess::login($password, $remember)) {
-                JsonResponse::error('Неверный пароль администратора.', 403);
-            }
-            JsonResponse::ok(['access' => AdminAccess::status()]);
-        }
-
         case 'auth.switch_mode': {
             if ($method !== 'POST') {
                 JsonResponse::error('Метод не поддерживается.', 405);
@@ -108,6 +97,25 @@ try {
         case 'auth.logout':
             AdminAccess::logout();
             JsonResponse::ok(['access' => AdminAccess::status()]);
+
+        case 'account.change_password': {
+            Auth::changeOwnPassword(
+                (string)($input['current_password'] ?? ''),
+                (string)($input['new_password'] ?? ''),
+                (string)($input['new_password_confirm'] ?? '')
+            );
+            JsonResponse::ok();
+        }
+
+        case 'users.list': {
+            AdminAccess::requireAdmin();
+            JsonResponse::ok(['users' => (new UserService())->list()]);
+        }
+
+        case 'users.save': {
+            AdminAccess::requireAdmin();
+            JsonResponse::ok(['user' => (new UserService())->save($input)]);
+        }
 
         case 'module.catalog':
             JsonResponse::ok(['modules' => (new ConfigRepository())->publicModuleCatalog()]);
@@ -291,19 +299,6 @@ try {
             JsonResponse::ok(['diagnostics' => (new SystemService())->diagnostics()]);
         }
 
-        case 'system.save_access': {
-            AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
-            $result = (new SystemService())->saveAccessSettings(
-                filter_var($input['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                (string)($input['password'] ?? ''),
-                (string)($input['password_confirm'] ?? '')
-            );
-            JsonResponse::ok(['settings' => $result]);
-        }
-
         case 'system.save_branding': {
             AdminAccess::requireAdmin();
             if ($method !== 'POST') {
@@ -442,16 +437,6 @@ try {
             JsonResponse::ok(['update' => $result]);
         }
 
-        case 'system.change_admin_password': {
-            AdminAccess::requireAdmin();
-            (new SystemService())->changeAdminPassword(
-                (string)($input['current_password'] ?? ''),
-                (string)($input['new_password'] ?? ''),
-                (string)($input['new_password_confirm'] ?? '')
-            );
-            JsonResponse::ok();
-        }
-
         case 'history.save': {
             if ($method !== 'POST') {
                 JsonResponse::error('Метод не поддерживается.', 405);
@@ -472,7 +457,7 @@ try {
         }
 
         case 'history.list': {
-            JsonResponse::ok((new HistoryService())->list((string)($_GET['q'] ?? ''), (string)($_GET['module'] ?? ''), (int)($_GET['page'] ?? 1)));
+            JsonResponse::ok((new HistoryService())->list((string)($_GET['q'] ?? ''), (string)($_GET['module'] ?? ''), (int)($_GET['page'] ?? 1), ($_GET['mine'] ?? '') === '1'));
         }
 
         case 'history.get': {

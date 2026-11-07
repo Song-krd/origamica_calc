@@ -5,8 +5,6 @@ namespace CalcV2;
 
 use CalcV2\Config\AppConfig;
 use CalcV2\Configuration\ConfigRepository;
-use CalcV2\Security\AdminAccess;
-use CalcV2\Security\AppAccess;
 use RuntimeException;
 
 final class SystemService
@@ -29,9 +27,6 @@ final class SystemService
             'config_published_at' => $active && !empty($active['published_at']) ? (string)$active['published_at'] : null,
             'installed' => AppConfig::isInstalled(),
             'branding' => $this->branding(),
-            'site_access' => [
-                'enabled' => AppAccess::isProtectionEnabled(),
-            ],
         ];
     }
 
@@ -46,39 +41,6 @@ final class SystemService
         ];
     }
 
-    public function accessSettings(): array
-    {
-        return [
-            'enabled' => AppAccess::isProtectionEnabled(),
-            'has_password' => $this->setting('site_access_password_hash', '') !== '',
-        ];
-    }
-
-    public function saveAccessSettings(bool $enabled, string $password = '', string $confirm = ''): array
-    {
-        $hasPassword = $this->setting('site_access_password_hash', '') !== '';
-        if ($enabled && !$hasPassword && $password === '') {
-            throw new RuntimeException('Чтобы включить защиту, задайте пароль доступа.');
-        }
-        if ($password !== '') {
-            if (strlen($password) < 8) {
-                throw new RuntimeException('Пароль доступа должен содержать минимум 8 символов.');
-            }
-            if (!hash_equals($password, $confirm)) {
-                throw new RuntimeException('Пароли доступа не совпадают.');
-            }
-            $this->setSetting('site_access_password_hash', password_hash($password, PASSWORD_DEFAULT));
-            AppAccess::revokeAllRememberTokens();
-        }
-        $this->setSetting('site_access_enabled', $enabled ? '1' : '0');
-        if ($enabled) {
-            AppAccess::grantCurrentSession();
-        }
-        AuditLog::write('admin', 'site_access_settings_changed', ['enabled' => $enabled, 'password_changed' => $password !== '']);
-        return $this->accessSettings();
-    }
-
-    /** Сроки автоматической очистки в днях; 0 — не удалять. */
     public function retentionSettings(): array
     {
         return [
@@ -176,31 +138,6 @@ final class SystemService
         AuditLog::write('admin', 'favicon_removed');
         return $this->branding();
     }
-
-    public function changeAdminPassword(string $current, string $new, string $confirm): void
-    {
-        if (strlen($new) < 8) {
-            throw new RuntimeException('Новый пароль должен содержать минимум 8 символов.');
-        }
-        if (!hash_equals($new, $confirm)) {
-            throw new RuntimeException('Новые пароли не совпадают.');
-        }
-        $pdo = Database::connection();
-        $table = Database::table('system_settings');
-        $stmt = $pdo->prepare("SELECT `value_text` FROM `{$table}` WHERE `key_name`='admin_password_hash' LIMIT 1");
-        $stmt->execute();
-        $hash = (string)($stmt->fetchColumn() ?: '');
-        \CalcV2\Security\LoginThrottle::assertAllowed('admin');
-        if ($hash === '' || !password_verify($current, $hash)) {
-            \CalcV2\Security\LoginThrottle::registerFailure('admin');
-            throw new RuntimeException('Текущий пароль указан неверно.');
-        }
-        $stmt = $pdo->prepare("UPDATE `{$table}` SET `value_text`=?,`updated_at`=NOW() WHERE `key_name`='admin_password_hash'");
-        $stmt->execute([password_hash($new, PASSWORD_DEFAULT)]);
-        AdminAccess::revokeAllRememberTokens();
-        AuditLog::write('admin', 'admin_password_changed');
-    }
-
 
     public function diagnostics(): array
     {
@@ -324,7 +261,7 @@ final class SystemService
                 'backup_total_bytes' => $backupTotalBytes,
             ],
             'security' => [
-                'site_access_enabled' => AppAccess::isProtectionEnabled(),
+                'active_users' => $this->activeUsers(),
                 'admin_session_hours' => (int)$this->setting('admin_session_hours', '8'),
                 'https' => $https,
                 'install_lock' => is_file($root . '/storage/installed.lock'),
@@ -359,11 +296,21 @@ final class SystemService
         };
     }
 
+    private function activeUsers(): ?int
+    {
+        try {
+            return (int)Database::connection()->query('SELECT COUNT(*) FROM `' . Database::table('users') . '` WHERE `is_active`=1')->fetchColumn();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function audit(int $limit = 100): array
     {
         $limit = max(1, min(500, $limit));
         $table = Database::table('audit_log');
-        $events = Database::connection()->query("SELECT `id`,`actor`,`action`,`details_json`,`created_at` FROM `{$table}` ORDER BY `id` DESC LIMIT {$limit}")->fetchAll();
+        $users = Database::table('users');
+        $events = Database::connection()->query("SELECT a.`id`,a.`actor`,a.`action`,a.`details_json`,a.`created_at`,u.`name` AS `user_name` FROM `{$table}` a LEFT JOIN `{$users}` u ON u.`id`=a.`user_id` ORDER BY a.`id` DESC LIMIT {$limit}")->fetchAll();
         $deadline = microtime(true) + 2.0;
         $countries = [];
         foreach ($events as &$event) {

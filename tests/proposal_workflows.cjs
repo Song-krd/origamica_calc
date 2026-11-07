@@ -2,6 +2,20 @@
  * Только для одноразовой установки: сценарий пишет в историю.
  * CALC_DISPOSABLE_TEST=1 CALC_TEST_URL=http://127.0.0.1:8099/index.php CHROME_PATH=/путь/к/chrome node tests/proposal_workflows.cjs */
 const assert = require('node:assert/strict');
+
+// С 2.30.0 вход всегда личный: менеджер — CALC_TEST_MANAGER_LOGIN / CALC_TEST_MANAGER_PASSWORD,
+// администратор — логин admin и CALC_TEST_PASSWORD.
+const MANAGER_LOGIN = process.env.CALC_TEST_MANAGER_LOGIN || 'manager';
+const MANAGER_PASSWORD = process.env.CALC_TEST_MANAGER_PASSWORD || '';
+async function loginAs(page, login, pass) {
+  const status = await page.evaluate(async ([login, pass]) => {
+    const reply = await fetch('api.php?action=access.login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ login, password: pass }) });
+    return reply.status;
+  }, [login, pass]);
+  if (status !== 200) throw new Error(`Login ${login} failed: ${status}`);
+  await page.reload();
+}
+
 let chromium;
 try { ({ chromium } = require('playwright-core')); } catch (_) { ({ chromium } = require('playwright')); }
 const { CALC_TEST_URL: url, CALC_TEST_PASSWORD: password, CHROME_PATH: executablePath } = process.env;
@@ -93,6 +107,7 @@ const noHorizontalScroll = page => page.evaluate(() => document.documentElement.
     const dialogs = [];
     page.on('dialog', d => { dialogs.push(d.type()); d.accept(); });
     await page.goto(url);
+    await loginAs(page, MANAGER_LOGIN, MANAGER_PASSWORD);
     await page.waitForSelector('#sidebarModules [data-open-module]');
 
     // ── Листовая продукция: обычный быстрый расчёт не изменился ──
@@ -259,6 +274,7 @@ const noHorizontalScroll = page => page.evaluate(() => document.documentElement.
     // ── Телефон ──
     const phonePage = await (await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
     await phonePage.goto(url);
+    await loginAs(phonePage, MANAGER_LOGIN, MANAGER_PASSWORD);
     await phonePage.waitForSelector('#navToggle');
     await phonePage.locator('#navToggle').click();
     await openCalc(phonePage, 'sheet');
@@ -286,9 +302,7 @@ const noHorizontalScroll = page => page.evaluate(() => document.documentElement.
         }
       });
       await adminPage.goto(url);
-      const login = await api(adminPage, 'auth.login', { method: 'POST', body: { password } });
-      assert.equal(login.status, 200, 'вход администратора');
-      await adminPage.reload();
+      await loginAs(adminPage, 'admin', password);
       await adminPage.waitForSelector('#sidebarModules [data-open-module]');
       await openCalc(adminPage, 'sheet');
       assert.equal(await adminPage.locator('#sheetAdminPanel').isVisible(), true, 'карточка администратора на месте');

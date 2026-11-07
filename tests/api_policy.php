@@ -43,10 +43,10 @@ foreach (ApiPolicy::actions() as $name) {
 }
 
 assert(ApiPolicy::route('no.such.action') === null);
-foreach (['backup.restore', 'config.publish', 'update.apply', 'history.clear', 'system.save_access', 'config.export', 'audit.list'] as $name) {
+foreach (['backup.restore', 'config.publish', 'update.apply', 'history.clear', 'users.save', 'users.list', 'config.export', 'audit.list'] as $name) {
     assert(ApiPolicy::route($name)['access'] === ApiPolicy::ADMIN, "{$name} должен быть админским");
 }
-foreach (['calculator.calculate', 'calculator.compare', 'proposal.calculate'] as $name) {
+foreach (['calculator.calculate', 'calculator.compare', 'proposal.calculate', 'account.change_password'] as $name) {
     assert(ApiPolicy::route($name)['access'] === ApiPolicy::APP);
 }
 

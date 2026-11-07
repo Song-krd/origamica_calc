@@ -484,15 +484,18 @@
     $$('.admin-only').forEach(el => el.classList.toggle('hidden', !state.admin));
     // Плашка режима: гость — «Менеджер · Войти» (открывает вход), после входа — меню режима.
     const btn = $('#accessButton');
-    btn.dataset.mode = state.adminAuthenticated ? (state.admin ? 'admin' : 'manager') : 'guest';
-    $('#accessButtonLabel').innerHTML = state.admin ? '<span class="mode-pill-long">Администратор</span><span class="mode-pill-short">Админ</span>' : 'Менеджер';
-    $('#accessButtonAction').hidden = state.adminAuthenticated;
-    $('#accessButtonChevron').hidden = !state.adminAuthenticated;
-    btn.setAttribute('aria-haspopup', state.adminAuthenticated ? 'menu' : 'false');
-    btn.setAttribute('aria-label', state.adminAuthenticated ? `Режим: ${state.admin ? 'администратор' : 'менеджер'}. Открыть меню режима` : 'Режим: менеджер. Войти как администратор');
+    // С 2.30.0 вход всегда личный: плашка показывает имя и открывает меню пользователя.
+    btn.dataset.mode = state.admin ? 'admin' : 'manager';
+    const userName = state.user?.name || 'Сотрудник';
+    $('#accessButtonLabel').textContent = state.adminAuthenticated && !state.admin ? `${userName} · менеджер` : userName;
+    $('#accessButtonAction').hidden = true;
+    $('#accessButtonChevron').hidden = false;
+    $('#modeMenuUser').textContent = state.user ? `${state.user.name} (${state.user.login})` : '';
+    $('#modeMenuAdmin').hidden = !state.adminAuthenticated;
+    btn.setAttribute('aria-haspopup', 'menu');
+    btn.setAttribute('aria-label', `${userName}${state.adminAuthenticated ? `, режим: ${state.admin ? 'администратор' : 'менеджер'}` : ''}. Открыть меню`);
     $('#switchToManager')?.setAttribute('aria-checked', String(!state.admin));
     $('#switchToAdmin')?.setAttribute('aria-checked', String(state.admin));
-    if (!state.adminAuthenticated) closeModeMenu();
     if (!state.admin && ['config','versions','backups','updates','system'].includes(state.currentView)) showView('home');
     if (state.admin) checkGitHubUpdates(false, true);
     else {
@@ -670,11 +673,10 @@
 
   // Меню режима у плашки в шапке.
   function openModeMenu() {
-    if (!state.adminAuthenticated) return;
     const menu = $('#modeMenu');
     menu.hidden = false;
     $('#accessButton').setAttribute('aria-expanded', 'true');
-    (menu.querySelector('[aria-checked="true"]') || menu.querySelector('.ds-menu-item'))?.focus();
+    (menu.querySelector('#modeMenuAdmin:not([hidden]) [aria-checked="true"]') || $('#changePasswordButton'))?.focus();
   }
   function closeModeMenu(returnFocus = false) {
     const menu = $('#modeMenu');
@@ -721,14 +723,16 @@
     }
     const q = $('#historySearch')?.value.trim() || '';
     const module = select?.value || '';
+    const mine = state.adminAuthenticated && $('#historyMine')?.checked ? '&mine=1' : '';
+    const showAuthor = state.adminAuthenticated;
     const requestId = state.historyRequestId = (state.historyRequestId || 0) + 1;
     try {
-      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}` });
+      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}${mine}` });
       if (requestId !== state.historyRequestId) return;
       state.historyPage = data.page; state.historyPages = data.pages; state.historyStale = false;
       root.innerHTML = data.items.length ? `<div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>№</th><th>Когда</th><th>Калькулятор</th><th class="is-wide">Что считали</th><th class="is-num">Сумма</th><th>Прайс</th></tr></thead><tbody>${data.items.map(item => `<tr data-history-id="${item.id}" tabindex="0" title="Открыть расчёт ${escapeHtml(item.number)}">
           <td class="is-num"><strong>${item.id}</strong></td>
-          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}</td>
+          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${escapeHtml(item.author || '—')}</small>` : ''}</td>
           <td>${escapeHtml(historyKindLabel(item))}</td>
           <td class="is-wide">${escapeHtml(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${escapeHtml(item.comment_preview)}</small>` : ''}</td>
           <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
@@ -807,6 +811,7 @@
     $('#historyFilters')?.addEventListener('submit', e => { e.preventDefault(); loadHistory(1); });
     $('#historySearch')?.addEventListener('input', () => { window.clearTimeout(historySearchTimer); historySearchTimer = window.setTimeout(() => loadHistory(1), 300); });
     $('#historyModule')?.addEventListener('change', () => loadHistory(1));
+    $('#historyMine')?.addEventListener('change', () => loadHistory(1));
     $('#historyPrev')?.addEventListener('click', () => loadHistory((state.historyPage || 1) - 1));
     $('#historyNext')?.addEventListener('click', () => loadHistory((state.historyPage || 1) + 1));
     $('#historyDialogClose')?.addEventListener('click', () => $('#historyDialog').close());
@@ -2918,6 +2923,7 @@
   }
 
   const AUDIT_LABELS = {
+    login:'Вход', logout:'Выход', login_failed:'Неверный логин или пароль', password_changed:'Сменён свой пароль', user_created:'Добавлен пользователь', user_updated:'Изменён пользователь', backup_offsite_ok:'Копия выгружена на WebDAV', backup_offsite_failed:'Ошибка выгрузки копии на WebDAV',
     admin_login:'Вход администратора', admin_login_failed:'Неверный пароль администратора', admin_login_remembered:'Вход администратора по сохранённой сессии', admin_logout:'Выход администратора',
     admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_deleted:'Удалена резервная копия', history_cleared:'Очищена история расчётов', retention_settings_changed:'Изменены сроки автоудаления', retention_cleanup:'Автоматическая очистка старых данных', backup_restored:'Восстановлена резервная копия',
     backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
@@ -2926,6 +2932,7 @@
     site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_blocked:'Попытка входа во время блокировки', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
   };
   const AUDIT_ACTORS = { admin:'Администратор', manager:'Менеджер', system:'Система' };
+  const auditActor = e => e.user_name ? `${e.user_name}` : (AUDIT_ACTORS[e.actor] || e.actor);
 
   function systemCheckLabel(status) {
     return status === 'ok' ? 'В порядке' : (status === 'warn' ? 'Внимание' : 'Ошибка');
@@ -2994,7 +3001,7 @@
       ].join('');
 
       if ($('#systemSecurityDetails')) $('#systemSecurityDetails').innerHTML = [
-        systemDetailRow('Доступ по паролю', sec.site_access_enabled ? 'Включён' : 'Выключен'),
+        systemDetailRow('Активных пользователей', sec.active_users ?? '—'),
         systemDetailRow('Сессия администратора', `${sec.admin_session_hours ?? '—'} ч.`),
         systemDetailRow('HTTPS', sec.https ? 'Включён' : 'Не определён'),
         systemDetailRow('Блокировка установщика', sec.install_lock ? 'Включена' : 'Нет — установщик открыт'),
@@ -3021,16 +3028,67 @@
     }
   }
 
+  // ───────── Пользователи ─────────
+  const USER_ROLES = { manager:'Менеджер', admin:'Администратор' };
+
+  async function loadUsers() {
+    const root = $('#usersList');
+    if (!root) return;
+    try {
+      const { users } = await api('users.list');
+      state.users = users;
+      root.innerHTML = users.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Имя</th><th>Логин</th><th>Роль</th><th>Последний вход</th><th>Статус</th><th class="is-actions"></th></tr></thead><tbody>${users.map(u => `<tr>
+          <td><strong>${escapeHtml(u.name)}</strong></td><td>${escapeHtml(u.login)}</td><td>${escapeHtml(USER_ROLES[u.role] || u.role)}</td>
+          <td class="is-num">${u.last_login_at ? escapeHtml(adminDateTime(u.last_login_at)) : '—'}</td>
+          <td>${u.is_active ? '<span class="admin-status is-ok">Активен</span>' : '<span class="admin-status is-archived">Отключён</span>'}</td>
+          <td class="is-actions"><button class="btn small secondary" type="button" data-user-edit="${u.id}">Изменить</button></td>
+        </tr>`).join('')}</tbody></table></div>` : '<div class="admin-empty">Пользователей нет.</div>';
+    } catch (e) { root.innerHTML = `<div class="admin-empty">${escapeHtml(e.message)}</div>`; }
+  }
+
+  function openUserForm(user = null) {
+    const form = $('#userForm');
+    form.reset();
+    form.elements.id.value = user ? user.id : 0;
+    form.elements.login.value = user ? user.login : '';
+    form.elements.login.disabled = !!user;
+    form.elements.name.value = user ? user.name : '';
+    form.elements.role.value = user ? user.role : 'manager';
+    form.elements.is_active.checked = user ? !!user.is_active : true;
+    form.elements.password.required = !user;
+    form.elements.password_confirm.required = !user;
+    form.hidden = false;
+    (user ? form.elements.name : form.elements.login).focus();
+  }
+
+  function bindUsers() {
+    $('#userAddButton')?.addEventListener('click', () => openUserForm());
+    $('#userFormCancel')?.addEventListener('click', () => { $('#userForm').hidden = true; });
+    $('#usersList')?.addEventListener('click', e => {
+      const id = Number(e.target.closest('[data-user-edit]')?.dataset.userEdit || 0);
+      if (id) openUserForm((state.users || []).find(u => u.id === id) || null);
+    });
+    $('#userForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const body = Object.fromEntries(new FormData(form).entries());
+      body.id = Number(form.elements.id.value) || 0;
+      body.is_active = form.elements.is_active.checked;
+      try {
+        await api('users.save', { method:'POST', body });
+        form.hidden = true;
+        flash(body.id ? 'Пользователь сохранён.' : 'Пользователь добавлен.');
+        await loadUsers();
+        if (body.id === state.user?.id) await refreshStatus();
+      } catch (err) { flash(err.message, 'error'); }
+    });
+  }
+
   async function loadSystem() {
     try {
       const status = await api('status');
       const s = status.system;
-      const accessEnabled = !!s.site_access?.enabled;
-      if ($('#siteAccessEnabled')) $('#siteAccessEnabled').checked = accessEnabled;
-      if ($('#siteAccessStatus')) {
-        $('#siteAccessStatus').textContent = accessEnabled ? 'Включён' : 'Выключен';
-        $('#siteAccessStatus').className = `admin-status ${accessEnabled ? 'is-ok' : 'is-archived'}`;
-      }
+      await loadUsers();
       const b = s.branding || {};
       if ($('#brandingTitle')) $('#brandingTitle').value = b.title || '';
       if ($('#brandingSubtitle')) $('#brandingSubtitle').value = b.subtitle || '';
@@ -3052,7 +3110,7 @@
         const flag = country ? String.fromCodePoint(...[...country].map(c => 127397 + c.charCodeAt(0))) : (client?.network === 'local' ? '🏠' : '🌐');
         const device = client?.device || 'Не записывалось';
         const software = client ? [client.os, client.browser].filter(Boolean).join(' · ') : '';
-        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(AUDIT_ACTORS[e.actor] || e.actor)}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
+        return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(auditActor(e))}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
     } catch (e) { flash(e.message, 'error'); }
   }
@@ -3062,6 +3120,7 @@
     state.csrf = data.csrf;
     state.admin = !!data.access.is_admin;
     state.adminAuthenticated = !!data.access.admin_authenticated;
+    state.user = data.access.user || null;
     state.system = data.system;
     state.modules = data.modules;
     await loadCopyTemplates(true);
@@ -6254,16 +6313,10 @@
     });
     $$('.nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
     renderIcons();
-    // Плашка режима: до входа открывает окно входа, после — меню режима.
-    $('#accessButton').addEventListener('click', () => {
-      if (state.adminAuthenticated) {
-        if ($('#modeMenu').hidden) openModeMenu(); else closeModeMenu();
-      } else {
-        $('#adminModal').classList.remove('hidden'); $('#adminPassword').focus();
-      }
-    });
+    // Плашка пользователя: меню с режимом (для администратора), сменой пароля и выходом.
+    $('#accessButton').addEventListener('click', () => { if ($('#modeMenu').hidden) openModeMenu(); else closeModeMenu(); });
     $('#modeMenu').addEventListener('keydown', e => {
-      const items = $$('#modeMenu .ds-menu-item');
+      const items = $$('#modeMenu .ds-menu-item').filter(item => !item.closest('[hidden]'));
       const i = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -6276,13 +6329,9 @@
     $('#switchToAdmin')?.addEventListener('click', () => { if (state.admin) return closeModeMenu(true); switchAccessMode('admin'); });
     $('#adminLogoutButton')?.addEventListener('click', async () => {
       try {
-        const data = await api('auth.logout', { method:'POST', body:{} });
-        state.admin = !!data.access?.is_admin;
-        state.adminAuthenticated = !!data.access?.admin_authenticated;
+        await api('auth.logout', { method:'POST', body:{} });
         clearAdminOverrides();
-        closeModeMenu(true);
-        applyAccess();
-        flash('Вы вышли из административного режима.');
+        location.reload();
       } catch (e) { flash(e.message, 'error'); }
     });
     // Мобильное меню.
@@ -6292,15 +6341,17 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#appSidebar').classList.contains('is-open')) closeSidebar(true); });
     $('#sidebarModules').addEventListener('click', e => { if (e.target.closest('[data-open-module]')) closeSidebar(); });
     window.matchMedia('(min-width: 1024px)').addEventListener('change', e => { if (e.matches) closeSidebar(); });
-    $('#adminModalClose').addEventListener('click', () => $('#adminModal').classList.add('hidden'));
-    $('#adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') e.currentTarget.classList.add('hidden'); });
-    $('#adminLoginForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      try {
-        await api('auth.login', { method:'POST', body:{ password:$('#adminPassword').value, remember: !!$('#adminRemember')?.checked } });
-        state.admin = true; state.adminAuthenticated = true; $('#adminPassword').value=''; $('#adminRemember').checked=false; $('#adminModal').classList.add('hidden'); applyAccess(); flash('Режим администратора включён.');
-      } catch (err) { flash(err.message, 'error'); }
+    const closePasswordModal = () => { $('#passwordModal').classList.add('hidden'); $('#passwordForm').reset(); };
+    $('#changePasswordButton')?.addEventListener('click', () => {
+      closeModeMenu();
+      $('#passwordForm').elements.username.value = state.user?.login || '';
+      $('#passwordModal').classList.remove('hidden');
+      $('#passwordForm').elements.current_password.focus();
     });
+    $('#passwordModalClose').addEventListener('click', closePasswordModal);
+    $('#passwordModal').addEventListener('click', e => { if (e.target.id === 'passwordModal') closePasswordModal(); });
+    $('#passwordModal').addEventListener('keydown', e => { if (e.key === 'Escape') closePasswordModal(); });
+    bindUsers();
     $('#sheetCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateSheet(true); });
     $('#sheetFormat')?.addEventListener('change', updateSheetFormat);
     bindSheetWorkspace();
@@ -6477,20 +6528,6 @@
       try { const d = await api('update.apply', { method:'POST', body:fd }); flash(`Обновление до ${d.update.version} установлено.`); setTimeout(() => location.reload(), 900); }
       catch (err) { flash(err.message, 'error'); }
     });
-    $('#siteAccessForm')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      const form = e.currentTarget;
-      const fd = new FormData(form);
-      const body = Object.fromEntries(fd.entries());
-      body.enabled = !!$('#siteAccessEnabled')?.checked;
-      try {
-        await api('system.save_access', { method:'POST', body });
-        form.querySelector('input[name=password]').value='';
-        form.querySelector('input[name=password_confirm]').value='';
-        flash(body.enabled ? 'Защита калькулятора включена.' : 'Защита калькулятора выключена.');
-        await loadSystem();
-      } catch (err) { flash(err.message, 'error'); }
-    });
     $('#brandingTheme')?.addEventListener('change', e => {
       document.documentElement.dataset.theme = e.currentTarget.value || 'light';
       window.CalculatorV2Theme?.apply();
@@ -6534,7 +6571,8 @@
     });
     $('#passwordForm').addEventListener('submit', async e => {
       e.preventDefault(); const body = Object.fromEntries(new FormData(e.currentTarget).entries());
-      try { await api('system.change_admin_password', { method:'POST', body }); e.currentTarget.reset(); flash('Пароль администратора изменён.'); }
+      delete body.username;
+      try { await api('account.change_password', { method:'POST', body }); closePasswordModal(); flash('Пароль изменён.'); }
       catch (err) { flash(err.message, 'error'); }
     });
   }

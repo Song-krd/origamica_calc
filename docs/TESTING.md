@@ -67,9 +67,16 @@ proposal_service.php публикует новую редакцию прайса
 
 ```bash
 CALC_DISPOSABLE_TEST=1 CALC_TEST_URL=http://127.0.0.1:8080/index.php \
-CALC_TEST_PASSWORD='<тестовый пароль администратора>' CHROME_PATH=/путь/к/chrome \
-node tests/browser_workflows.cjs
+CALC_TEST_PASSWORD='<пароль пользователя admin>' \
+CALC_TEST_MANAGER_LOGIN=manager CALC_TEST_MANAGER_PASSWORD='<пароль менеджера>' \
+CHROME_PATH=/путь/к/chrome node tests/browser_workflows.cjs
 ```
+
+С 2.30.0 вход всегда личный: сценарии входят через `access.login` как `admin`
+(`CALC_TEST_PASSWORD`) и как менеджер (`CALC_TEST_MANAGER_LOGIN`, по умолчанию `manager`,
+и `CALC_TEST_MANAGER_PASSWORD`). Менеджера в одноразовой установке заранее создаёт
+администратор («Система → Пользователи»). `restore_safety.php` проверяет и восстановление
+копии без таблиц пользователей (копии до 2.30.0).
 
 Аналогичные сценарии: configuration_workflows.cjs, wideformat_editor.cjs, proposal_workflows.cjs
 (сравнение, предложения и комментарии на компьютере и телефоне; `CALC_TEST_PASSWORD` включает режим администратора).

@@ -44,16 +44,10 @@
     });
     $$('.nav-item').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
     renderIcons();
-    // Плашка режима: до входа открывает окно входа, после — меню режима.
-    $('#accessButton').addEventListener('click', () => {
-      if (state.adminAuthenticated) {
-        if ($('#modeMenu').hidden) openModeMenu(); else closeModeMenu();
-      } else {
-        $('#adminModal').classList.remove('hidden'); $('#adminPassword').focus();
-      }
-    });
+    // Плашка пользователя: меню с режимом (для администратора), сменой пароля и выходом.
+    $('#accessButton').addEventListener('click', () => { if ($('#modeMenu').hidden) openModeMenu(); else closeModeMenu(); });
     $('#modeMenu').addEventListener('keydown', e => {
-      const items = $$('#modeMenu .ds-menu-item');
+      const items = $$('#modeMenu .ds-menu-item').filter(item => !item.closest('[hidden]'));
       const i = items.indexOf(document.activeElement);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -66,13 +60,9 @@
     $('#switchToAdmin')?.addEventListener('click', () => { if (state.admin) return closeModeMenu(true); switchAccessMode('admin'); });
     $('#adminLogoutButton')?.addEventListener('click', async () => {
       try {
-        const data = await api('auth.logout', { method:'POST', body:{} });
-        state.admin = !!data.access?.is_admin;
-        state.adminAuthenticated = !!data.access?.admin_authenticated;
+        await api('auth.logout', { method:'POST', body:{} });
         clearAdminOverrides();
-        closeModeMenu(true);
-        applyAccess();
-        flash('Вы вышли из административного режима.');
+        location.reload();
       } catch (e) { flash(e.message, 'error'); }
     });
     // Мобильное меню.
@@ -82,15 +72,17 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#appSidebar').classList.contains('is-open')) closeSidebar(true); });
     $('#sidebarModules').addEventListener('click', e => { if (e.target.closest('[data-open-module]')) closeSidebar(); });
     window.matchMedia('(min-width: 1024px)').addEventListener('change', e => { if (e.matches) closeSidebar(); });
-    $('#adminModalClose').addEventListener('click', () => $('#adminModal').classList.add('hidden'));
-    $('#adminModal').addEventListener('click', e => { if (e.target.id === 'adminModal') e.currentTarget.classList.add('hidden'); });
-    $('#adminLoginForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      try {
-        await api('auth.login', { method:'POST', body:{ password:$('#adminPassword').value, remember: !!$('#adminRemember')?.checked } });
-        state.admin = true; state.adminAuthenticated = true; $('#adminPassword').value=''; $('#adminRemember').checked=false; $('#adminModal').classList.add('hidden'); applyAccess(); flash('Режим администратора включён.');
-      } catch (err) { flash(err.message, 'error'); }
+    const closePasswordModal = () => { $('#passwordModal').classList.add('hidden'); $('#passwordForm').reset(); };
+    $('#changePasswordButton')?.addEventListener('click', () => {
+      closeModeMenu();
+      $('#passwordForm').elements.username.value = state.user?.login || '';
+      $('#passwordModal').classList.remove('hidden');
+      $('#passwordForm').elements.current_password.focus();
     });
+    $('#passwordModalClose').addEventListener('click', closePasswordModal);
+    $('#passwordModal').addEventListener('click', e => { if (e.target.id === 'passwordModal') closePasswordModal(); });
+    $('#passwordModal').addEventListener('keydown', e => { if (e.key === 'Escape') closePasswordModal(); });
+    bindUsers();
     $('#sheetCalculatorForm')?.addEventListener('submit', e => { e.preventDefault(); calculateSheet(true); });
     $('#sheetFormat')?.addEventListener('change', updateSheetFormat);
     bindSheetWorkspace();
@@ -267,20 +259,6 @@
       try { const d = await api('update.apply', { method:'POST', body:fd }); flash(`Обновление до ${d.update.version} установлено.`); setTimeout(() => location.reload(), 900); }
       catch (err) { flash(err.message, 'error'); }
     });
-    $('#siteAccessForm')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      const form = e.currentTarget;
-      const fd = new FormData(form);
-      const body = Object.fromEntries(fd.entries());
-      body.enabled = !!$('#siteAccessEnabled')?.checked;
-      try {
-        await api('system.save_access', { method:'POST', body });
-        form.querySelector('input[name=password]').value='';
-        form.querySelector('input[name=password_confirm]').value='';
-        flash(body.enabled ? 'Защита калькулятора включена.' : 'Защита калькулятора выключена.');
-        await loadSystem();
-      } catch (err) { flash(err.message, 'error'); }
-    });
     $('#brandingTheme')?.addEventListener('change', e => {
       document.documentElement.dataset.theme = e.currentTarget.value || 'light';
       window.CalculatorV2Theme?.apply();
@@ -324,7 +302,8 @@
     });
     $('#passwordForm').addEventListener('submit', async e => {
       e.preventDefault(); const body = Object.fromEntries(new FormData(e.currentTarget).entries());
-      try { await api('system.change_admin_password', { method:'POST', body }); e.currentTarget.reset(); flash('Пароль администратора изменён.'); }
+      delete body.username;
+      try { await api('account.change_password', { method:'POST', body }); closePasswordModal(); flash('Пароль изменён.'); }
       catch (err) { flash(err.message, 'error'); }
     });
   }
