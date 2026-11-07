@@ -95,6 +95,9 @@ GitHub-токен внутри storage не попадает в штатный b
 - `PDOException` в `api.php` не показывается клиенту (500 и запись в лог).
 - `ConfigRepository::document()` кэширует нормализованный документ в пределах запроса
   (ключ включает checksum, поэтому любая запись в прайс сбрасывает кэш).
+- `print.php` — печатная форма сохранённого предложения (A4, PDF — печатью браузера). Требует
+  входа; данные берёт `HistoryService::get` с теми же правами, что история (менеджер — только свои),
+  реквизиты — из `system_settings` (`print_company`, `print_details`, `print_footer`, `print_logo_data`).
 - `health.php` — публичная проверка для мониторинга: `{ok, db, storage, backup}`, 503 при сбое
   базы или недоступном storage. Сессию не открывает.
 - `tools/offsite-backup.php` (cron) и `app/Backup/OffsiteBackup.php` — выгрузка копий на WebDAV,

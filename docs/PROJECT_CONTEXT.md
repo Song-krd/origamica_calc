@@ -24,7 +24,8 @@
 | Расчёты | `app/Calculation/CalculationService.php`, `Digital/`, `Wideformat/`, `Laser/` |
 | Прогрессивная наценка | `app/Calculation/MarkupPolicy.php`, [MARKUP](MARKUP.md) |
 | Прайс | `app/Configuration/`: ConfigRepository, ConfigVersionService, ConfigTransfer, WideformatValidator |
-| История (комментарии, поиск, предложения в списке) | `app/Calculation/HistoryService.php` |
+| История (комментарии, поиск по словам и периоду, предложения в списке) | `app/Calculation/HistoryService.php` |
+| Печатная форма предложения (печать / PDF) | `print.php`, настройки — `SystemService::printSettings` |
 | Сравнение тиражей и предложения | `app/Calculation/ComparisonService.php`, `ProposalService.php`, `ProposalException.php`; [PROPOSALS](PROPOSALS.md) |
 | Система и аудит | `app/SystemService.php`, `app/AuditLog.php`, `app/AuditClient.php`, `app/AuditGeoIp.php` |
 | Backup и установка пакета | `app/Backup/BackupService.php`, `app/Update/UpdateService.php` |

@@ -123,8 +123,17 @@ final class HistoryService
         return ['id' => $id, 'number' => self::number($id), 'created_at' => $now, 'reused' => false];
     }
 
-    /** @return array{items:list<array<string,mixed>>,total:int,page:int,pages:int} */
-    public function list(string $query = '', string $module = '', int $page = 1, bool $mine = false): array
+    /**
+     * Поиск по истории. Запрос делится на слова, и запись должна содержать каждое из них
+     * (в любом поле: краткое описание, полный текст, название, комментарий, телефон, автор).
+     * Фраза в кавычках ищется целиком. Русские слова ищутся по основе, поэтому «Иванову»
+     * находит «Иванов», а «брошюры» — «брошюра». Запрос только из номера или телефона
+     * обрабатывается как раньше: номер записи или цифры телефона из комментария.
+     * Период $from/$to — даты Y-m-d включительно; пустая дата не ограничивает.
+     *
+     * @return array{items:list<array<string,mixed>>,total:int,page:int,pages:int,terms:list<string>}
+     */
+    public function list(string $query = '', string $module = '', int $page = 1, bool $mine = false, string $from = '', string $to = ''): array
     {
         $pdo = Database::connection();
         $table = Database::table('calculations');
@@ -141,43 +150,171 @@ final class HistoryService
             $where[] = 'c.`module_id`=?';
             $args[] = $module;
         }
-        $query = trim($query);
+        $fromDate = self::date($from);
+        $toDate = self::date($to);
+        if ($fromDate !== null && $toDate !== null && $fromDate > $toDate) {
+            [$fromDate, $toDate] = [$toDate, $fromDate];
+        }
+        if ($fromDate !== null) {
+            $where[] = 'c.`created_at`>=?';
+            $args[] = $fromDate . ' 00:00:00';
+        }
+        if ($toDate !== null) {
+            $where[] = 'c.`created_at`<?';
+            $args[] = date('Y-m-d', strtotime($toDate . ' +1 day')) . ' 00:00:00';
+        }
         $order = 'c.`id` DESC';
-        if ($query !== '') {
-            $like = '%' . self::likeEscape($query) . '%';
-            $likeLower = '%' . self::likeEscape(mb_strtolower($query)) . '%';
-            // A phone typed with spaces, brackets or dashes is compared by its digits.
-            $phone = '';
-            if (preg_match('/^[\s+()\-–—.\d]+$/u', $query)) {
-                $phone = preg_replace('/\D+/', '', $query) ?? '';
-                if (strlen($phone) < 4) $phone = '';
+        $terms = self::searchTerms($query);
+        foreach ($terms as $term) {
+            $or = [];
+            if ($term['id'] !== null) {
+                $or[] = 'c.`id`=?';
+                $args[] = $term['id'];
+                // Номер записи, набранный целиком, — первым в списке.
+                if (count($terms) === 1) $order = 'CASE WHEN c.`id`=' . $term['id'] . ' THEN 0 ELSE 1 END, c.`id` DESC';
             }
-            $phoneSql = $phone !== '' ? ' OR c.`comment_digits` LIKE ? ESCAPE \'!\'' : '';
-            $textSql = "c.`summary` LIKE ? ESCAPE '!' OR c.`copied_text` LIKE ? ESCAPE '!' OR c.`comment_search` LIKE ? ESCAPE '!' OR c.`title` LIKE ? ESCAPE '!'";
-            $digits = ltrim(preg_replace('/\D+/', '', $query) ?? '', '0');
-            if ($digits !== '' && preg_match('/^\s*(№|n|#)?\s*\d+\s*$/iu', $query)) {
-                $where[] = "(c.`id`=? OR {$textSql}{$phoneSql})";
-                $args[] = (int)$digits;
-                $order = 'CASE WHEN c.`id`=' . (int)$digits . ' THEN 0 ELSE 1 END, c.`id` DESC';
-            } else {
-                $where[] = "({$textSql}{$phoneSql})";
+            if (!$term['id_only']) {
+                $like = '%' . self::likeEscape($term['like']) . '%';
+                foreach (['c.`summary`', 'c.`copied_text`', 'c.`comment_search`', 'c.`title`', 'u.`name`'] as $column) {
+                    $or[] = "{$column} LIKE ? ESCAPE '!'";
+                    $args[] = $like;
+                }
             }
-            array_push($args, $like, $like, $likeLower, $like);
-            if ($phone !== '') $args[] = '%' . $phone . '%';
+            if ($term['phone'] !== '') {
+                $or[] = "c.`comment_digits` LIKE ? ESCAPE '!'";
+                $args[] = '%' . $term['phone'] . '%';
+            }
+            $where[] = '(' . implode(' OR ', $or) . ')';
         }
         $sqlWhere = implode(' AND ', $where);
         $users = Database::table('users');
-        $count = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` c WHERE {$sqlWhere}");
+        $join = "LEFT JOIN `{$users}` u ON u.`id`=c.`user_id`";
+        $count = $pdo->prepare("SELECT COUNT(*) FROM `{$table}` c {$join} WHERE {$sqlWhere}");
         $count->execute($args);
         $total = (int)$count->fetchColumn();
         $pages = max(1, (int)ceil($total / self::PAGE_SIZE));
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
-        $stmt = $pdo->prepare("SELECT c.`id`,c.`module_id`,c.`kind`,c.`title`,c.`summary`,c.`selling_price`,c.`mode`,c.`config_version`,c.`created_at`,c.`comment`,c.`version_no`,(SELECT COUNT(*) FROM `{$table}` i WHERE i.`proposal_id`=c.`id`) AS `items_count`,u.`name` AS `author` FROM `{$table}` c LEFT JOIN `{$users}` u ON u.`id`=c.`user_id` WHERE {$sqlWhere} ORDER BY {$order} LIMIT " . self::PAGE_SIZE . " OFFSET {$offset}");
+        $textColumn = $terms ? ',c.`copied_text`' : '';
+        $stmt = $pdo->prepare("SELECT c.`id`,c.`module_id`,c.`kind`,c.`title`,c.`summary`,c.`selling_price`,c.`mode`,c.`config_version`,c.`created_at`,c.`comment`,c.`version_no`{$textColumn},(SELECT COUNT(*) FROM `{$table}` i WHERE i.`proposal_id`=c.`id`) AS `items_count`,u.`name` AS `author` FROM `{$table}` c {$join} WHERE {$sqlWhere} ORDER BY {$order} LIMIT " . self::PAGE_SIZE . " OFFSET {$offset}");
         $stmt->execute($args);
         $current = $this->currentVersions();
-        $items = array_map(fn(array $row) => $this->present($row, $current), $stmt->fetchAll(PDO::FETCH_ASSOC));
-        return ['items' => $items, 'total' => $total, 'page' => $page, 'pages' => $pages];
+        $words = array_values(array_filter(array_map(static fn(array $t): string => $t['like'], array_filter($terms, static fn(array $t): bool => !$t['id_only']))));
+        $items = array_map(function (array $row) use ($current, $words): array {
+            $item = $this->present($row, $current);
+            if ($words) $item['match'] = self::matchSnippet($row, $item, $words);
+            return $item;
+        }, $stmt->fetchAll(PDO::FETCH_ASSOC));
+        return ['items' => $items, 'total' => $total, 'page' => $page, 'pages' => $pages, 'terms' => $words];
+    }
+
+    /** Не больше стольких слов из запроса участвуют в поиске. */
+    private const MAX_TERMS = 8;
+    /** Окончания русских слов, которые отбрасываются при поиске (длинные — первыми). */
+    private const ENDINGS = ['иями', 'ями', 'ами', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ией', 'иям', 'иях', 'ов', 'ев', 'ей', 'ой', 'ий', 'ый', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ом', 'ем', 'ам', 'ям', 'ах', 'ях', 'ую', 'юю', 'ия', 'ию', 'ии', 'у', 'ю', 'а', 'я', 'о', 'е', 'ы', 'и', 'ь', 'й'];
+
+    /**
+     * Слова запроса. Каждое: like — что искать подстрокой (основа слова в нижнем регистре),
+     * id — номер записи, если слово похоже на номер, id_only — «№ 15» ищет только номер,
+     * phone — цифры телефона для поиска в комментарии.
+     *
+     * @return list<array{like:string,id:?int,id_only:bool,phone:string}>
+     */
+    public static function searchTerms(string $query): array
+    {
+        $query = trim(preg_replace('/[\p{C}]+/u', ' ', $query) ?? '');
+        if ($query === '') return [];
+        $query = mb_substr($query, 0, 200);
+        // Запрос целиком — телефон: «+7 (999) 123-45-67» не делится на слова.
+        if (preg_match('/^[\s+()\-–—.\d]+$/u', $query)) {
+            $digits = preg_replace('/\D+/', '', $query) ?? '';
+            $number = ltrim($digits, '0');
+            $isNumber = preg_match('/^\d+$/', $query) === 1 && $number !== '' && strlen($number) <= 18;
+            return [[
+                'like' => mb_strtolower($query),
+                'id' => $isNumber ? (int)$number : null,
+                'id_only' => false,
+                'phone' => strlen($digits) >= 4 ? $digits : '',
+            ]];
+        }
+        preg_match_all('/"([^"]+)"|«([^»]+)»|(\S+)/u', $query, $m, PREG_SET_ORDER);
+        $terms = [];
+        foreach ($m as $match) {
+            $phrase = ($match[1] ?? '') !== '' || ($match[2] ?? '') !== '';
+            $raw = trim($phrase ? ($match[1] !== '' ? $match[1] : $match[2]) : $match[3]);
+            if ($raw === '') continue;
+            // «№15», «#15», «№ 15» — номер записи.
+            if (!$phrase && preg_match('/^(№|#)\s*0*(\d{1,18})$/u', $raw, $id)) {
+                $terms[] = ['like' => '', 'id' => (int)$id[2], 'id_only' => true, 'phone' => ''];
+                continue;
+            }
+            if (!$phrase && preg_match('/^(№|#)$/u', $raw)) continue;
+            $word = mb_strtolower($phrase ? $raw : trim($raw, " \t,;:!?()[]{}\"'«»"));
+            if ($word === '') continue;
+            $digits = preg_match('/^\d+$/', $word) ? ltrim($word, '0') : '';
+            $terms[] = [
+                'like' => $phrase ? $word : self::stem($word),
+                'id' => $digits !== '' && strlen($digits) <= 18 ? (int)$digits : null,
+                'id_only' => false,
+                'phone' => '',
+            ];
+            if (count($terms) >= self::MAX_TERMS) break;
+        }
+        // Одинаковые слова не нужны дважды.
+        $unique = [];
+        foreach ($terms as $term) $unique[json_encode($term, JSON_UNESCAPED_UNICODE)] = $term;
+        return array_values($unique);
+    }
+
+    /**
+     * Основа русского слова: без падежного окончания, чтобы находить другие формы.
+     * Короткие слова, числа и латиница не меняются; основа не короче четырёх букв.
+     */
+    public static function stem(string $word): string
+    {
+        if (mb_strlen($word) < 5 || !preg_match('/^[а-яё\-]+$/u', $word)) return $word;
+        foreach (self::ENDINGS as $ending) {
+            $length = mb_strlen($ending);
+            if (mb_substr($word, -$length) === $ending && mb_strlen($word) - $length >= 4) {
+                return mb_substr($word, 0, -$length);
+            }
+        }
+        return $word;
+    }
+
+    /**
+     * Где нашлось совпадение, если его не видно в строке списка: фрагмент полного текста
+     * или комментария вокруг первого найденного слова. Пустая строка — совпадение видно и так.
+     */
+    private static function matchSnippet(array $row, array $item, array $words): string
+    {
+        $visible = self::fold($item['summary'] . ' ' . $item['title'] . ' ' . $item['comment_preview'] . ' ' . ($item['author'] ?? ''));
+        $missing = array_values(array_filter($words, static fn(string $w): bool => !str_contains($visible, self::fold($w))));
+        if (!$missing) return '';
+        foreach ([(string)($row['comment'] ?? ''), (string)($row['copied_text'] ?? '')] as $source) {
+            $text = trim(preg_replace('/\s+/u', ' ', $source) ?? '');
+            if ($text === '') continue;
+            $position = mb_strpos(self::fold($text), self::fold($missing[0]));
+            if ($position === false) continue;
+            $start = max(0, $position - 40);
+            $snippet = mb_substr($text, $start, 120);
+            return ($start > 0 ? '…' : '') . $snippet . ($start + 120 < mb_strlen($text) ? '…' : '');
+        }
+        return '';
+    }
+
+    /** Нижний регистр и «ё» как «е» — так же сравнивает база (utf8mb4_unicode_ci). */
+    private static function fold(string $text): string
+    {
+        return str_replace('ё', 'е', mb_strtolower($text));
+    }
+
+    private static function date(string $value): ?string
+    {
+        $value = trim($value);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) return null;
+        [$y, $m, $d] = array_map('intval', explode('-', $value));
+        return checkdate($m, $d, $y) ? $value : null;
     }
 
     /** @return array<string,mixed> */

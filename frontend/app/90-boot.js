@@ -300,6 +300,23 @@
       try { await api('system.remove_favicon',{method:'POST',body:{}}); flash('Favicon удалён.'); window.setTimeout(()=>location.reload(),650); }
       catch(err){ flash(err.message,'error'); }
     });
+    $('#printSettingsForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+      try { renderPrintSettings((await api('system.save_print_settings', { method:'POST', body })).print); flash('Печатная форма сохранена.'); }
+      catch (err) { flash(err.message, 'error'); }
+    });
+    $('#printLogoInput')?.addEventListener('change', async e => {
+      const input = e.currentTarget, file = input.files?.[0]; if (!file) return;
+      const fd = new FormData(); fd.append('logo', file);
+      try { renderPrintSettings((await api('system.upload_print_logo', { method:'POST', body:fd })).print); flash('Логотип загружен.'); }
+      catch (err) { flash(err.message, 'error'); }
+      finally { input.value = ''; }
+    });
+    $('#removePrintLogoBtn')?.addEventListener('click', async () => {
+      try { renderPrintSettings((await api('system.remove_print_logo', { method:'POST', body:{} })).print); flash('Логотип удалён.'); }
+      catch (err) { flash(err.message, 'error'); }
+    });
     $('#passwordForm').addEventListener('submit', async e => {
       e.preventDefault(); const body = Object.fromEntries(new FormData(e.currentTarget).entries());
       delete body.username;

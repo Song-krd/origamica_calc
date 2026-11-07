@@ -467,6 +467,7 @@
     shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/>',
     logout: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
     proposal: '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
+    print: '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
     compare: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     login: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/>',
   };
@@ -714,6 +715,17 @@
   const historyMoney = value => value === null || value === undefined ? '—' : `${formatMoney(value)} ₽`;
   let historySearchTimer = null;
 
+  // Подсветка найденных слов: сервер присылает основы (terms), «е» и «ё» не различаются.
+  function historyHighlight(text, terms) {
+    const value = String(text ?? '');
+    const words = (terms || []).filter(Boolean).sort((a, b) => b.length - a.length);
+    if (!words.length || !value) return escapeHtml(value);
+    const pattern = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[её]/giu, '[её]')).join('|');
+    let re;
+    try { re = new RegExp(`(${pattern})`, 'giu'); } catch (_) { return escapeHtml(value); }
+    return value.split(re).map((part, i) => (i % 2 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part))).join('');
+  }
+
   async function loadHistory(page = 1) {
     const root = $('#historyTable');
     if (!root) return;
@@ -724,21 +736,25 @@
     const q = $('#historySearch')?.value.trim() || '';
     const module = select?.value || '';
     const mine = state.adminAuthenticated && $('#historyMine')?.checked ? '&mine=1' : '';
+    const dateFrom = $('#historyFrom')?.value || '', dateTo = $('#historyTo')?.value || '';
+    $('#historyPeriodReset').hidden = !dateFrom && !dateTo;
     const showAuthor = state.adminAuthenticated;
     const requestId = state.historyRequestId = (state.historyRequestId || 0) + 1;
     try {
-      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}${mine}` });
+      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}${mine}&from=${encodeURIComponent(dateFrom)}&to=${encodeURIComponent(dateTo)}` });
+      const terms = data.terms || [];
+      const hl = text => historyHighlight(text, terms);
       if (requestId !== state.historyRequestId) return;
       state.historyPage = data.page; state.historyPages = data.pages; state.historyStale = false;
       root.innerHTML = data.items.length ? `<div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>№</th><th>Когда</th><th>Калькулятор</th><th class="is-wide">Что считали</th><th class="is-num">Сумма</th><th>Прайс</th></tr></thead><tbody>${data.items.map(item => `<tr data-history-id="${item.id}" tabindex="0" title="Открыть расчёт ${escapeHtml(item.number)}">
           <td class="is-num"><strong>${item.id}</strong></td>
-          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${escapeHtml(item.author || '—')}</small>` : ''}</td>
+          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${hl(item.author || '—')}</small>` : ''}</td>
           <td>${escapeHtml(historyKindLabel(item))}</td>
-          <td class="is-wide">${escapeHtml(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${escapeHtml(item.comment_preview)}</small>` : ''}</td>
+          <td class="is-wide">${hl(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${hl(item.comment_preview)}</small>` : ''}${item.match ? `<small class="history-match" title="Где найдено">${hl(item.match)}</small>` : ''}</td>
           <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
           <td>${item.prices_updated_since ? `<span class="admin-status is-warn" title="После этого расчёта публиковались новые редакции прайса">Обновлялся</span>` : '<span class="admin-status is-ok">Тот же</span>'}</td>
         </tr>`).join('')}</tbody></table></div>`
-        : `<div class="admin-empty">${q || module ? '<strong>Ничего не найдено</strong><span>Измените запрос или выберите другой калькулятор.</span>' : '<strong>Расчётов пока нет</strong><span>Посчитайте заказ в любом калькуляторе и скопируйте текст для клиента — расчёт появится здесь с номером.</span>'}</div>`;
+        : `<div class="admin-empty">${q || module || dateFrom || dateTo ? '<strong>Ничего не найдено</strong><span>Уберите лишние слова, измените период или выберите другой калькулятор.</span>' : '<strong>Расчётов пока нет</strong><span>Посчитайте заказ в любом калькуляторе и скопируйте текст для клиента — расчёт появится здесь с номером.</span>'}</div>`;
       const from = data.total ? (data.page - 1) * 50 + 1 : 0, to = Math.min(data.total, data.page * 50);
       $('#historyPager').hidden = data.pages <= 1;
       $('#historyPagerText').textContent = `${from}–${to} из ${data.total}`;
@@ -779,6 +795,7 @@
         itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
       }
       $('#historyReopen').hidden = !isProposal;
+      $('#historyPrint').hidden = !isProposal;
       $('#historyCompare').hidden = true;
       $('#historyRecalc').disabled = false;
       $('#historyDelete').classList.toggle('hidden', !state.admin);
@@ -812,10 +829,14 @@
     $('#historySearch')?.addEventListener('input', () => { window.clearTimeout(historySearchTimer); historySearchTimer = window.setTimeout(() => loadHistory(1), 300); });
     $('#historyModule')?.addEventListener('change', () => loadHistory(1));
     $('#historyMine')?.addEventListener('change', () => loadHistory(1));
+    $('#historyFrom')?.addEventListener('change', () => loadHistory(1));
+    $('#historyTo')?.addEventListener('change', () => loadHistory(1));
+    $('#historyPeriodReset')?.addEventListener('click', () => { $('#historyFrom').value = ''; $('#historyTo').value = ''; loadHistory(1); });
     $('#historyPrev')?.addEventListener('click', () => loadHistory((state.historyPage || 1) - 1));
     $('#historyNext')?.addEventListener('click', () => loadHistory((state.historyPage || 1) + 1));
     $('#historyDialogClose')?.addEventListener('click', () => $('#historyDialog').close());
     $('#historyRecalc')?.addEventListener('click', compareHistoryItem);
+    $('#historyPrint')?.addEventListener('click', () => { const item = state.historyItem; if (item?.kind === 'proposal') openProposalPrint(item.id); });
     $('#historyReopen')?.addEventListener('click', () => {
       const item = state.historyItem; if (!item || item.kind !== 'proposal') return;
       if (!loadProposalFromHistory(item)) return;
@@ -2928,7 +2949,7 @@
     admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_deleted:'Удалена резервная копия', history_cleared:'Очищена история расчётов', retention_settings_changed:'Изменены сроки автоудаления', retention_cleanup:'Автоматическая очистка старых данных', backup_restored:'Восстановлена резервная копия',
     backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
     config_draft_discarded:'Удалён черновик прайса', config_imported:'Импортирована конфигурация', config_published:'Опубликована редакция прайса', config_rollback:'Возврат к прежней редакции прайса',
-    favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
+    favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', print_settings_changed:'Изменена печатная форма предложения', print_logo_changed:'Загружен логотип печатной формы', print_logo_removed:'Удалён логотип печатной формы', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
     site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_blocked:'Попытка входа во время блокировки', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
   };
   const AUDIT_ACTORS = { admin:'Администратор', manager:'Менеджер', system:'Система' };
@@ -3098,6 +3119,7 @@
       document.documentElement.dataset.accent = b.accent || 'blue';
       window.CalculatorV2Theme?.apply();
       if ($('#faviconPreview')) $('#faviconPreview').innerHTML = b.favicon ? `<img src="${escapeHtml(b.favicon)}" alt="Favicon">` : 'C2';
+      await loadPrintSettings();
       await loadSystemDiagnostics(false);
       await loadRetention();
       const audit = await api('audit.list', { query:'limit=50' });
@@ -3113,6 +3135,21 @@
         return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(auditActor(e))}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
     } catch (e) { flash(e.message, 'error'); }
+  }
+
+  // Печатная форма предложения: реквизиты, примечание и логотип (только администратор).
+  function renderPrintSettings(p = {}) {
+    if (!$('#printSettingsForm')) return;
+    $('#printCompany').value = p.company || '';
+    $('#printDetails').value = p.details || '';
+    $('#printFooter').value = p.footer || '';
+    $('#printLogoPreview').innerHTML = p.logo ? `<img src="${escapeHtml(p.logo)}" alt="Логотип">` : 'Лого';
+    $('#removePrintLogoBtn').disabled = !p.logo;
+  }
+  async function loadPrintSettings() {
+    if (!$('#printSettingsForm') || !state.admin) return;
+    try { renderPrintSettings((await api('system.print_settings')).print); }
+    catch (e) { flash(e.message, 'error'); }
   }
 
   async function refreshStatus() {
@@ -5872,9 +5909,10 @@
     const has = proposal.items.length > 0, busy = proposal.busy;
     $('#proposalCopy').disabled = !has || busy;
     $('#proposalSave').disabled = !has || busy || !!proposal.editingUid;
+    $('#proposalPrint').disabled = !has || busy || !!proposal.editingUid;
     $('#proposalRecalc').disabled = !has || busy;
     $('#proposalReset').disabled = (!has && !proposal.comment && !proposal.title) || busy;
-    for (const id of ['proposalCopy', 'proposalSave', 'proposalRecalc']) $('#' + id).classList.toggle('is-busy', busy && document.activeElement?.id === id);
+    for (const id of ['proposalCopy', 'proposalSave', 'proposalRecalc', 'proposalPrint']) $('#' + id).classList.toggle('is-busy', busy && document.activeElement?.id === id);
     $('#proposalSub').textContent = proposal.dirty && has ? 'Черновик не сохранён в историю.' : proposal.basedOn && has ? `Сохранено как ${proposal.basedOn.number}.` : 'Позиции из разных цифровых калькуляторов в одном документе.';
     renderProposalBanners();
     if (focused) $(`.proposal-item[data-uid="${CSS.escape(focused)}"] .proposal-item-title`)?.focus();
@@ -6033,10 +6071,10 @@
     finally { setProposalBusy(false); }
   }
 
-  async function saveProposal(confirmChanges = false) {
-    if (!proposal.items.length || proposal.busy || proposal.editingUid) return;
+  async function saveProposal(confirmChanges = false, busyId = 'proposalSave') {
+    if (!proposal.items.length || proposal.busy || proposal.editingUid) return false;
     if (!proposal.requestKey) proposal.requestKey = newRequestKey();
-    setProposalBusy(true, 'proposalSave');
+    setProposalBusy(true, busyId);
     try {
       const data = await api('proposal.save', { method: 'POST', body: {
         items: payloadItems(true), title: proposal.title, comment: proposal.comment, based_on_id: proposal.basedOn?.id || 0,
@@ -6048,6 +6086,7 @@
       state.historyStale = true;
       flash(saved.reused ? `Такое предложение уже сохранено: ${saved.number}.` : `Предложение ${saved.number} сохранено в истории. Итог ${moneyText(saved.total)}.`);
       proposalPersist();
+      return true;
     } catch (e) {
       const payload = e.payload || {};
       if (e.status === 409 && payload.changes) {
@@ -6060,7 +6099,26 @@
       } else {
         flash(e.message, 'error');
       }
+      return false;
     } finally { setProposalBusy(false); }
+  }
+
+  // Печатная форма открывается только у сохранённого предложения: у документа должен быть номер,
+  // а цены в нём — те, что записаны в историю. Черновик с изменениями сначала сохраняется.
+  // Вкладка открывается сразу по нажатию (иначе её заблокирует браузер), адрес — после сохранения.
+  function openProposalPrint(id, tab = null) {
+    const url = `print.php?id=${encodeURIComponent(id)}&print=1`;
+    if (tab && !tab.closed) { tab.location.href = url; return; }
+    if (!window.open(url, '_blank')) flash('Браузер заблокировал новую вкладку. Разрешите всплывающие окна для этого сайта.', 'error');
+  }
+  async function printProposal() {
+    if (!proposal.items.length || proposal.busy || proposal.editingUid) return;
+    if (proposal.basedOn?.id && !proposal.dirty) { openProposalPrint(proposal.basedOn.id); return; }
+    const tab = window.open('', '_blank');
+    try { tab?.document.write('<!doctype html><meta charset="utf-8"><title>Готовим документ…</title><p style="font:15px system-ui,sans-serif;padding:24px;color:#4b5563">Сохраняем предложение и готовим документ…</p>'); } catch (_) { /* пустая вкладка */ }
+    const ok = await saveProposal(false, 'proposalPrint');
+    if (ok && proposal.basedOn?.id) openProposalPrint(proposal.basedOn.id, tab);
+    else { tab?.close(); if (proposal.diff) flash('Цены изменились: проверьте разницу, подтвердите сохранение и нажмите «PDF / печать» ещё раз.', 'error'); }
   }
 
   function resetProposal(ask = true) {
@@ -6104,6 +6162,7 @@
     $('#proposalDialog')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeProposalDialog(); });
     $('#proposalCopy')?.addEventListener('click', copyProposal);
     $('#proposalSave')?.addEventListener('click', () => saveProposal(false));
+    $('#proposalPrint')?.addEventListener('click', printProposal);
     $('#proposalRecalc')?.addEventListener('click', () => recalcProposal());
     $('#proposalReset')?.addEventListener('click', () => resetProposal());
     $('#proposalNameInput')?.addEventListener('input', e => { proposal.title = e.target.value.slice(0, 120); touchProposal(); renderProposalHeadOnly(); });
@@ -6568,6 +6627,23 @@
     $('#removeFaviconBtn')?.addEventListener('click', async () => {
       try { await api('system.remove_favicon',{method:'POST',body:{}}); flash('Favicon удалён.'); window.setTimeout(()=>location.reload(),650); }
       catch(err){ flash(err.message,'error'); }
+    });
+    $('#printSettingsForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = Object.fromEntries(new FormData(e.currentTarget).entries());
+      try { renderPrintSettings((await api('system.save_print_settings', { method:'POST', body })).print); flash('Печатная форма сохранена.'); }
+      catch (err) { flash(err.message, 'error'); }
+    });
+    $('#printLogoInput')?.addEventListener('change', async e => {
+      const input = e.currentTarget, file = input.files?.[0]; if (!file) return;
+      const fd = new FormData(); fd.append('logo', file);
+      try { renderPrintSettings((await api('system.upload_print_logo', { method:'POST', body:fd })).print); flash('Логотип загружен.'); }
+      catch (err) { flash(err.message, 'error'); }
+      finally { input.value = ''; }
+    });
+    $('#removePrintLogoBtn')?.addEventListener('click', async () => {
+      try { renderPrintSettings((await api('system.remove_print_logo', { method:'POST', body:{} })).print); flash('Логотип удалён.'); }
+      catch (err) { flash(err.message, 'error'); }
     });
     $('#passwordForm').addEventListener('submit', async e => {
       e.preventDefault(); const body = Object.fromEntries(new FormData(e.currentTarget).entries());

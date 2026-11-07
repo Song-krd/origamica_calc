@@ -69,7 +69,7 @@
     admin_password_changed:'Сменён пароль администратора', backup_archive_uploaded:'Загружен архив резервной копии', backup_created:'Создана резервная копия', backup_deleted:'Удалена резервная копия', history_cleared:'Очищена история расчётов', retention_settings_changed:'Изменены сроки автоудаления', retention_cleanup:'Автоматическая очистка старых данных', backup_restored:'Восстановлена резервная копия',
     backup_uploaded_restored:'Восстановлено из загруженного архива', branding_changed:'Изменено оформление', config_document_saved:'Сохранены настройки прайса', config_draft_created:'Создан черновик прайса',
     config_draft_discarded:'Удалён черновик прайса', config_imported:'Импортирована конфигурация', config_published:'Опубликована редакция прайса', config_rollback:'Возврат к прежней редакции прайса',
-    favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
+    favicon_changed:'Загружен значок сайта', favicon_removed:'Удалён значок сайта', print_settings_changed:'Изменена печатная форма предложения', print_logo_changed:'Загружен логотип печатной формы', print_logo_removed:'Удалён логотип печатной формы', mode_switched:'Переключён режим', site_access_login:'Вход сотрудника по паролю доступа',
     site_access_login_failed:'Неверный пароль доступа', site_access_settings_changed:'Изменены настройки доступа', update_applied:'Установлено обновление', login_blocked:'Попытка входа во время блокировки', login_locked:'Вход временно закрыт после неверных паролей', calculation_saved:'Расчёт сохранён в истории'
   };
   const AUDIT_ACTORS = { admin:'Администратор', manager:'Менеджер', system:'Система' };
@@ -239,6 +239,7 @@
       document.documentElement.dataset.accent = b.accent || 'blue';
       window.CalculatorV2Theme?.apply();
       if ($('#faviconPreview')) $('#faviconPreview').innerHTML = b.favicon ? `<img src="${escapeHtml(b.favicon)}" alt="Favicon">` : 'C2';
+      await loadPrintSettings();
       await loadSystemDiagnostics(false);
       await loadRetention();
       const audit = await api('audit.list', { query:'limit=50' });
@@ -254,6 +255,21 @@
         return `<tr><td class="is-num">${escapeHtml(adminDateTime(e.created_at))}</td><td>${escapeHtml(auditActor(e))}</td><td>${escapeHtml(AUDIT_LABELS[e.action] || e.action)}</td><td><span title="${escapeHtml(countryName || network)}">${flag}</span> ${escapeHtml(client?.ip || '—')}<small class="audit-client-note">${escapeHtml(client ? (countryName || network) : 'Не записывалось')}</small></td><td class="audit-client-device" title="${escapeHtml(client?.user_agent || '')}">${escapeHtml(device)}${software ? `<small class="audit-client-note">${escapeHtml(software)}</small>` : ''}</td></tr>`;
       }).join('')}</tbody></table></div>` : '<div class="admin-empty">Событий пока нет.</div>';
     } catch (e) { flash(e.message, 'error'); }
+  }
+
+  // Печатная форма предложения: реквизиты, примечание и логотип (только администратор).
+  function renderPrintSettings(p = {}) {
+    if (!$('#printSettingsForm')) return;
+    $('#printCompany').value = p.company || '';
+    $('#printDetails').value = p.details || '';
+    $('#printFooter').value = p.footer || '';
+    $('#printLogoPreview').innerHTML = p.logo ? `<img src="${escapeHtml(p.logo)}" alt="Логотип">` : 'Лого';
+    $('#removePrintLogoBtn').disabled = !p.logo;
+  }
+  async function loadPrintSettings() {
+    if (!$('#printSettingsForm') || !state.admin) return;
+    try { renderPrintSettings((await api('system.print_settings')).print); }
+    catch (e) { flash(e.message, 'error'); }
   }
 
   async function refreshStatus() {

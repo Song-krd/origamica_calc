@@ -139,6 +139,85 @@ final class SystemService
         return $this->branding();
     }
 
+    /**
+     * Шапка и подвал печатной формы предложения: организация, реквизиты и контакты,
+     * примечание (срок действия, условия) и логотип. Это оформление документа для клиента,
+     * на цены не влияет.
+     *
+     * @return array{company:string,details:string,footer:string,logo:string}
+     */
+    public function printSettings(): array
+    {
+        return [
+            'company' => $this->setting('print_company', ''),
+            'details' => $this->setting('print_details', ''),
+            'footer' => $this->setting('print_footer', ''),
+            'logo' => $this->setting('print_logo_data', ''),
+        ];
+    }
+
+    public function savePrintSettings(string $company, string $details, string $footer): array
+    {
+        $company = self::plainText($company, false);
+        $details = self::plainText($details, true);
+        $footer = self::plainText($footer, true);
+        if (mb_strlen($company) > 160) {
+            throw new RuntimeException('Название организации — не длиннее 160 символов.');
+        }
+        if (mb_strlen($details) > 1000 || mb_strlen($footer) > 1000) {
+            throw new RuntimeException('Реквизиты и примечание — не длиннее 1000 символов каждое.');
+        }
+        $this->setSetting('print_company', $company);
+        $this->setSetting('print_details', $details);
+        $this->setSetting('print_footer', $footer);
+        AuditLog::write('admin', 'print_settings_changed');
+        return $this->printSettings();
+    }
+
+    public function savePrintLogo(array $file): array
+    {
+        $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+        if ($error !== UPLOAD_ERR_OK) {
+            throw new RuntimeException('Не удалось загрузить логотип.');
+        }
+        $size = (int)($file['size'] ?? 0);
+        if ($size < 1 || $size > 512 * 1024) {
+            throw new RuntimeException('Логотип должен быть меньше 512 КБ.');
+        }
+        $tmp = (string)($file['tmp_name'] ?? '');
+        $bytes = is_file($tmp) ? file_get_contents($tmp) : false;
+        if ($bytes === false) {
+            throw new RuntimeException('Не удалось прочитать логотип.');
+        }
+        // SVG не принимается: картинка вставляется в документ как есть.
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes) ?: '';
+        if (!in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) {
+            throw new RuntimeException('Логотип: поддерживаются PNG, JPG и WebP.');
+        }
+        $this->setSetting('print_logo_data', 'data:' . $mime . ';base64,' . base64_encode($bytes));
+        AuditLog::write('admin', 'print_logo_changed', ['mime' => $mime, 'size' => $size]);
+        return $this->printSettings();
+    }
+
+    public function removePrintLogo(): array
+    {
+        $this->setSetting('print_logo_data', '');
+        AuditLog::write('admin', 'print_logo_removed');
+        return $this->printSettings();
+    }
+
+    /** Текст без управляющих символов; переводы строк сохраняются только в многострочных полях. */
+    private static function plainText(string $value, bool $multiline): string
+    {
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
+        $value = (string)preg_replace($multiline ? '/[^\P{C}\n]+/u' : '/[\p{C}]+/u', ' ', $value);
+        if ($multiline) {
+            $lines = array_map(static fn(string $l): string => trim((string)preg_replace('/[ \t]+/u', ' ', $l)), explode("\n", $value));
+            return trim((string)preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)));
+        }
+        return trim((string)preg_replace('/\s+/u', ' ', $value));
+    }
+
     public function diagnostics(): array
     {
         $checks = [];

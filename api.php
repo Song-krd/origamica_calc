@@ -333,6 +333,34 @@ try {
             JsonResponse::ok(['branding' => (new SystemService())->removeFavicon()]);
         }
 
+        case 'system.print_settings': {
+            AdminAccess::requireAdmin();
+            JsonResponse::ok(['print' => (new SystemService())->printSettings()]);
+        }
+
+        case 'system.save_print_settings': {
+            AdminAccess::requireAdmin();
+            JsonResponse::ok(['print' => (new SystemService())->savePrintSettings(
+                (string)($input['company'] ?? ''),
+                (string)($input['details'] ?? ''),
+                (string)($input['footer'] ?? '')
+            )]);
+        }
+
+        case 'system.upload_print_logo': {
+            AdminAccess::requireAdmin();
+            $file = $_FILES['logo'] ?? null;
+            if (!is_array($file)) {
+                JsonResponse::error('Файл логотипа не передан.', 422);
+            }
+            JsonResponse::ok(['print' => (new SystemService())->savePrintLogo($file)]);
+        }
+
+        case 'system.remove_print_logo': {
+            AdminAccess::requireAdmin();
+            JsonResponse::ok(['print' => (new SystemService())->removePrintLogo()]);
+        }
+
         case 'backup.list': {
             AdminAccess::requireAdmin();
             JsonResponse::ok(['backups' => (new BackupService())->list()]);
@@ -457,7 +485,7 @@ try {
         }
 
         case 'history.list': {
-            JsonResponse::ok((new HistoryService())->list((string)($_GET['q'] ?? ''), (string)($_GET['module'] ?? ''), (int)($_GET['page'] ?? 1), ($_GET['mine'] ?? '') === '1'));
+            JsonResponse::ok((new HistoryService())->list((string)($_GET['q'] ?? ''), (string)($_GET['module'] ?? ''), (int)($_GET['page'] ?? 1), ($_GET['mine'] ?? '') === '1', (string)($_GET['from'] ?? ''), (string)($_GET['to'] ?? '')));
         }
 
         case 'history.get': {

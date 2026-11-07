@@ -1047,6 +1047,7 @@ HTML;
                 <div class="proposal-actions">
                     <button id="proposalCopy" class="btn primary" type="button" disabled><span data-icon="copy"></span>Копировать предложение</button>
                     <button id="proposalSave" class="btn secondary" type="button" disabled>Сохранить в историю</button>
+                    <button id="proposalPrint" class="btn secondary" type="button" disabled title="Документ для клиента: печать или PDF. Перед печатью предложение сохраняется в историю, чтобы у документа был номер."><span data-icon="print"></span>PDF / печать</button>
                     <button id="proposalRecalc" class="btn ghost" type="button" disabled><span data-icon="updates"></span>Пересчитать</button>
                     <button id="proposalReset" class="btn ghost is-danger-text" type="button" disabled>Очистить</button>
                 </div>
@@ -1064,9 +1065,15 @@ HTML;
                 </header>
                 <section class="admin-card">
                     <form class="admin-card-head history-filters" id="historyFilters" role="search">
-                        <label class="history-search"><span class="config-visually-hidden">Поиск по истории</span><input id="historySearch" type="search" placeholder="Номер, комментарий, телефон, формат, бумага, текст"></label>
+                        <label class="history-search"><span class="config-visually-hidden">Поиск по истории</span><input id="historySearch" type="search" placeholder="Слова, номер, телефон, клиент, бумага…" aria-describedby="historySearchHint"></label>
                         <label class="history-module"><span class="config-visually-hidden">Калькулятор</span><select id="historyModule"><option value="">Все калькуляторы</option></select></label>
+                        <span class="history-period" role="group" aria-label="Период">
+                            <label><span>с</span><input id="historyFrom" type="date" aria-label="Период: с даты"></label>
+                            <label><span>по</span><input id="historyTo" type="date" aria-label="Период: по дату"></label>
+                            <button class="btn ghost small" type="button" id="historyPeriodReset" hidden>Сбросить</button>
+                        </span>
                         <label class="history-mine admin-only hidden"><input id="historyMine" type="checkbox" value="1"> Только мои</label>
+                        <p class="history-search-hint" id="historySearchHint">Ищутся все слова в любом месте: тексте расчёта, комментарии, названии, авторе. Формы слов учитываются («Иванову» найдёт «Иванов»), фраза в кавычках — целиком, «№ 15» — номер.</p>
                     </form>
                     <div id="historyTable"><div class="admin-empty">Загрузка…</div></div>
                     <div class="history-pager" id="historyPager" hidden>
@@ -1089,6 +1096,7 @@ HTML;
                         <span class="admin-dialog-spacer"></span>
                         <button type="button" class="btn secondary" id="historyReopen" hidden>Открыть как новую версию</button>
                         <button type="button" class="btn secondary" id="historyRecalc">Сравнить с текущим прайсом</button>
+                        <button type="button" class="btn secondary" id="historyPrint" hidden><span data-icon="print"></span>PDF / печать</button>
                         <button type="button" class="btn primary" id="historyCopy" autofocus>Скопировать текст</button>
                     </div>
                 </dialog>
@@ -1371,6 +1379,27 @@ HTML;
                             <div class="favicon-actions">
                                 <label class="btn secondary file-button">Загрузить значок<input id="faviconInput" type="file" accept=".png,.jpg,.jpeg,.ico,image/png,image/jpeg,image/x-icon,image/vnd.microsoft.icon"></label>
                                 <button id="removeFaviconBtn" class="btn secondary" type="button">Удалить</button>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="admin-card">
+                        <div class="admin-card-head"><div><h2>Печатная форма предложения</h2><p>Шапка и подвал документа, который менеджер печатает или сохраняет в PDF из предложения. На цены не влияет.</p></div></div>
+                        <form id="printSettingsForm" class="admin-card-body admin-form">
+                            <label>Название организации<input id="printCompany" name="company" type="text" maxlength="160" placeholder="ООО «Типография»"></label>
+                            <label>Реквизиты и контакты<textarea id="printDetails" name="details" rows="4" maxlength="1000" placeholder="Адрес, телефон, e-mail, сайт&#10;ИНН / КПП, ОГРН"></textarea></label>
+                            <label>Примечание внизу документа<textarea id="printFooter" name="footer" rows="3" maxlength="1000" placeholder="Предложение действительно 14 дней. Цены указаны с учётом налогов."></textarea></label>
+                            <div class="admin-form-actions">
+                                <button class="btn primary" type="submit">Сохранить печатную форму</button>
+                            </div>
+                        </form>
+                        <div class="admin-card-body favicon-settings print-logo-settings">
+                            <div class="favicon-preview print-logo-preview" id="printLogoPreview">Лого</div>
+                            <div>
+                                <p class="hint">Логотип в шапке документа: PNG, JPG или WebP, до 512 КБ.</p>
+                                <div class="favicon-actions">
+                                    <label class="btn secondary file-button">Загрузить логотип<input id="printLogoInput" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"></label>
+                                    <button id="removePrintLogoBtn" class="btn secondary" type="button">Удалить</button>
+                                </div>
                             </div>
                         </div>
                     </section>

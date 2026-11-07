@@ -4,6 +4,17 @@
   const historyMoney = value => value === null || value === undefined ? '—' : `${formatMoney(value)} ₽`;
   let historySearchTimer = null;
 
+  // Подсветка найденных слов: сервер присылает основы (terms), «е» и «ё» не различаются.
+  function historyHighlight(text, terms) {
+    const value = String(text ?? '');
+    const words = (terms || []).filter(Boolean).sort((a, b) => b.length - a.length);
+    if (!words.length || !value) return escapeHtml(value);
+    const pattern = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[её]/giu, '[её]')).join('|');
+    let re;
+    try { re = new RegExp(`(${pattern})`, 'giu'); } catch (_) { return escapeHtml(value); }
+    return value.split(re).map((part, i) => (i % 2 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part))).join('');
+  }
+
   async function loadHistory(page = 1) {
     const root = $('#historyTable');
     if (!root) return;
@@ -14,21 +25,25 @@
     const q = $('#historySearch')?.value.trim() || '';
     const module = select?.value || '';
     const mine = state.adminAuthenticated && $('#historyMine')?.checked ? '&mine=1' : '';
+    const dateFrom = $('#historyFrom')?.value || '', dateTo = $('#historyTo')?.value || '';
+    $('#historyPeriodReset').hidden = !dateFrom && !dateTo;
     const showAuthor = state.adminAuthenticated;
     const requestId = state.historyRequestId = (state.historyRequestId || 0) + 1;
     try {
-      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}${mine}` });
+      const data = await api('history.list', { query:`page=${page}&q=${encodeURIComponent(q)}&module=${encodeURIComponent(module)}${mine}&from=${encodeURIComponent(dateFrom)}&to=${encodeURIComponent(dateTo)}` });
+      const terms = data.terms || [];
+      const hl = text => historyHighlight(text, terms);
       if (requestId !== state.historyRequestId) return;
       state.historyPage = data.page; state.historyPages = data.pages; state.historyStale = false;
       root.innerHTML = data.items.length ? `<div class="admin-table-wrap"><table class="admin-table history-table"><thead><tr><th>№</th><th>Когда</th><th>Калькулятор</th><th class="is-wide">Что считали</th><th class="is-num">Сумма</th><th>Прайс</th></tr></thead><tbody>${data.items.map(item => `<tr data-history-id="${item.id}" tabindex="0" title="Открыть расчёт ${escapeHtml(item.number)}">
           <td class="is-num"><strong>${item.id}</strong></td>
-          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${escapeHtml(item.author || '—')}</small>` : ''}</td>
+          <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${hl(item.author || '—')}</small>` : ''}</td>
           <td>${escapeHtml(historyKindLabel(item))}</td>
-          <td class="is-wide">${escapeHtml(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${escapeHtml(item.comment_preview)}</small>` : ''}</td>
+          <td class="is-wide">${hl(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${hl(item.comment_preview)}</small>` : ''}${item.match ? `<small class="history-match" title="Где найдено">${hl(item.match)}</small>` : ''}</td>
           <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
           <td>${item.prices_updated_since ? `<span class="admin-status is-warn" title="После этого расчёта публиковались новые редакции прайса">Обновлялся</span>` : '<span class="admin-status is-ok">Тот же</span>'}</td>
         </tr>`).join('')}</tbody></table></div>`
-        : `<div class="admin-empty">${q || module ? '<strong>Ничего не найдено</strong><span>Измените запрос или выберите другой калькулятор.</span>' : '<strong>Расчётов пока нет</strong><span>Посчитайте заказ в любом калькуляторе и скопируйте текст для клиента — расчёт появится здесь с номером.</span>'}</div>`;
+        : `<div class="admin-empty">${q || module || dateFrom || dateTo ? '<strong>Ничего не найдено</strong><span>Уберите лишние слова, измените период или выберите другой калькулятор.</span>' : '<strong>Расчётов пока нет</strong><span>Посчитайте заказ в любом калькуляторе и скопируйте текст для клиента — расчёт появится здесь с номером.</span>'}</div>`;
       const from = data.total ? (data.page - 1) * 50 + 1 : 0, to = Math.min(data.total, data.page * 50);
       $('#historyPager').hidden = data.pages <= 1;
       $('#historyPagerText').textContent = `${from}–${to} из ${data.total}`;
@@ -69,6 +84,7 @@
         itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
       }
       $('#historyReopen').hidden = !isProposal;
+      $('#historyPrint').hidden = !isProposal;
       $('#historyCompare').hidden = true;
       $('#historyRecalc').disabled = false;
       $('#historyDelete').classList.toggle('hidden', !state.admin);
@@ -102,10 +118,14 @@
     $('#historySearch')?.addEventListener('input', () => { window.clearTimeout(historySearchTimer); historySearchTimer = window.setTimeout(() => loadHistory(1), 300); });
     $('#historyModule')?.addEventListener('change', () => loadHistory(1));
     $('#historyMine')?.addEventListener('change', () => loadHistory(1));
+    $('#historyFrom')?.addEventListener('change', () => loadHistory(1));
+    $('#historyTo')?.addEventListener('change', () => loadHistory(1));
+    $('#historyPeriodReset')?.addEventListener('click', () => { $('#historyFrom').value = ''; $('#historyTo').value = ''; loadHistory(1); });
     $('#historyPrev')?.addEventListener('click', () => loadHistory((state.historyPage || 1) - 1));
     $('#historyNext')?.addEventListener('click', () => loadHistory((state.historyPage || 1) + 1));
     $('#historyDialogClose')?.addEventListener('click', () => $('#historyDialog').close());
     $('#historyRecalc')?.addEventListener('click', compareHistoryItem);
+    $('#historyPrint')?.addEventListener('click', () => { const item = state.historyItem; if (item?.kind === 'proposal') openProposalPrint(item.id); });
     $('#historyReopen')?.addEventListener('click', () => {
       const item = state.historyItem; if (!item || item.kind !== 'proposal') return;
       if (!loadProposalFromHistory(item)) return;

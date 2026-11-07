@@ -269,6 +269,15 @@ const noHorizontalScroll = page => page.evaluate(() => document.documentElement.
     const versions = await api(page, 'history.list', { query: `&q=${encodeURIComponent(tag)}&module=proposal` });
     assert.equal(versions.data.items.length, 2, 'новая версия — отдельная запись');
     assert.equal((await api(page, 'history.get', { query: `&id=${proposalId}` })).data.item.items.length, 3, 'исходное предложение не изменилось');
+    // Печатная форма (PDF через печать браузера): документ сохранённого предложения, те же позиции и итог.
+    const printUrl = id => new URL(`print.php?id=${id}`, page.url()).href;
+    const printPage = await context.newPage();
+    assert.equal((await printPage.goto(printUrl(proposalId))).status(), 200, 'печатная форма открывается');
+    assert.equal(await printPage.locator('tbody tr').count(), 3, 'в документе все позиции');
+    const savedTotal = (await api(page, 'history.get', { query: `&id=${proposalId}` })).data.item.selling_price;
+    assert.equal(money(await printPage.locator('tfoot .num').innerText()), savedTotal, 'итог документа — сохранённый итог');
+    assert.ok(!(await printPage.content()).includes(`КП ${tag}`), 'внутренний комментарий не печатается');
+    await printPage.close();
     await page.locator('#proposalClose').click();
 
     // ── Телефон ──
@@ -313,6 +322,10 @@ const noHorizontalScroll = page => page.evaluate(() => document.documentElement.
       await adminPage.locator('#proposalToggle').click();
       await adminPage.locator('#proposalSave').click();
       await adminPage.waitForFunction(() => /сохранено в истории|уже сохранено/.test(document.querySelector('.alert .flash-message')?.textContent || ''));
+      const adminProposal = (await api(adminPage, 'history.list', { query: '&module=proposal&mine=1' })).data.items[0];
+      const foreign = await context.newPage();
+      assert.equal((await foreign.goto(new URL(`print.php?id=${adminProposal.id}`, page.url()).href)).status(), 404, 'менеджер не печатает чужое предложение');
+      await foreign.close();
     }
 
     assert.deepEqual(leaked, [], 'менеджер не получил закрытых финансовых данных: ' + leaked.join(', '));

@@ -45,6 +45,30 @@ check($history->list((string)$first['id'])['items'][0]['id'] === $first['id'], '
 check($history->list('', 'film')['total'] === count(array_filter($history->list('', 'film')['items'], fn($i) => $i['module'] === 'film')), 'фильтр по калькулятору');
 check($history->list('100%_')['total'] === 0, 'символы % и _ ищутся буквально');
 
+// Поиск по словам: все слова, в любом порядке и любых полях, формы слов, комментарий, период.
+$letters = ['б', 'в', 'г', 'д', 'к', 'л', 'м', 'н', 'п', 'р', 'с', 'т'];
+$client = 'Ромашкин' . implode('', array_map(static fn() => $letters[random_int(0, count($letters) - 1)], range(1, 4)));
+$commented = $history->save('sheet', ['quantity' => 300] + $params, "Листовка {$marker}\nБумага: мелованная глянцевая\nТираж: 300 шт.\nЛаминация: матовая", false, "Клиент {$client}, тел. +7 (999) 123-45-67");
+check($history->list("{$marker} 300")['total'] === 1, 'два слова: оба должны найтись');
+check($history->list("300 {$marker}")['total'] === 1, 'порядок слов не важен');
+check($history->list("{$marker} отсутствующееслово")['total'] === 0, 'одно слово не нашлось — записи нет');
+check($history->list(mb_strtolower($client) . 'у глянцевую')['total'] === 1, 'формы слов: комментарий и текст');
+check($history->list("\"бумага: мелованная\" {$marker}")['total'] === 1, 'фраза в кавычках');
+check($history->list("\"мелованная бумага\" {$marker}")['total'] === 0, 'фраза ищется целиком');
+check($history->list('+7 999 123 45 67')['items'][0]['id'] === $commented['id'], 'телефон целиком — по цифрам комментария');
+$found = $history->list("{$marker} матовую");
+check($found['terms'] === [$marker, 'матов'], 'сервер возвращает основы для подсветки');
+check(str_contains($found['items'][0]['match'], 'Ламинация: матовая'), 'фрагмент текста, где нашлось слово');
+check($history->list($marker)['items'][0]['match'] === '', 'совпадение в строке списка — фрагмент не нужен');
+check($history->list('№' . $commented['id'])['items'][0]['id'] === $commented['id'], '№ — поиск по номеру');
+$today = date('Y-m-d');
+check($history->list($marker, '', 1, false, $today, $today)['total'] === 3, 'период: сегодня');
+check($history->list($marker, '', 1, false, date('Y-m-d', strtotime('+1 day')), '')['total'] === 0, 'период: с завтрашнего дня');
+check($history->list($marker, '', 1, false, '', date('Y-m-d', strtotime('-1 day')))['total'] === 0, 'период: по вчерашний день');
+check($history->list($marker, '', 1, false, $today, date('Y-m-d', strtotime('-3 days')))['total'] === 3, 'период: даты в обратном порядке меняются местами');
+check($history->list($marker, '', 1, false, '2026-02-31', 'мусор')['total'] === 3, 'неверная дата не ограничивает');
+$history->delete($commented['id']);
+
 $cmp = $history->recalculate($first['id'], false);
 check($cmp['selling_price_then'] === $item['selling_price'] && $cmp['selling_price_now'] !== null, 'пересчёт по текущему прайсу');
 

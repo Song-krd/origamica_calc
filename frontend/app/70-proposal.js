@@ -170,9 +170,10 @@
     const has = proposal.items.length > 0, busy = proposal.busy;
     $('#proposalCopy').disabled = !has || busy;
     $('#proposalSave').disabled = !has || busy || !!proposal.editingUid;
+    $('#proposalPrint').disabled = !has || busy || !!proposal.editingUid;
     $('#proposalRecalc').disabled = !has || busy;
     $('#proposalReset').disabled = (!has && !proposal.comment && !proposal.title) || busy;
-    for (const id of ['proposalCopy', 'proposalSave', 'proposalRecalc']) $('#' + id).classList.toggle('is-busy', busy && document.activeElement?.id === id);
+    for (const id of ['proposalCopy', 'proposalSave', 'proposalRecalc', 'proposalPrint']) $('#' + id).classList.toggle('is-busy', busy && document.activeElement?.id === id);
     $('#proposalSub').textContent = proposal.dirty && has ? 'Черновик не сохранён в историю.' : proposal.basedOn && has ? `Сохранено как ${proposal.basedOn.number}.` : 'Позиции из разных цифровых калькуляторов в одном документе.';
     renderProposalBanners();
     if (focused) $(`.proposal-item[data-uid="${CSS.escape(focused)}"] .proposal-item-title`)?.focus();
@@ -331,10 +332,10 @@
     finally { setProposalBusy(false); }
   }
 
-  async function saveProposal(confirmChanges = false) {
-    if (!proposal.items.length || proposal.busy || proposal.editingUid) return;
+  async function saveProposal(confirmChanges = false, busyId = 'proposalSave') {
+    if (!proposal.items.length || proposal.busy || proposal.editingUid) return false;
     if (!proposal.requestKey) proposal.requestKey = newRequestKey();
-    setProposalBusy(true, 'proposalSave');
+    setProposalBusy(true, busyId);
     try {
       const data = await api('proposal.save', { method: 'POST', body: {
         items: payloadItems(true), title: proposal.title, comment: proposal.comment, based_on_id: proposal.basedOn?.id || 0,
@@ -346,6 +347,7 @@
       state.historyStale = true;
       flash(saved.reused ? `Такое предложение уже сохранено: ${saved.number}.` : `Предложение ${saved.number} сохранено в истории. Итог ${moneyText(saved.total)}.`);
       proposalPersist();
+      return true;
     } catch (e) {
       const payload = e.payload || {};
       if (e.status === 409 && payload.changes) {
@@ -358,7 +360,26 @@
       } else {
         flash(e.message, 'error');
       }
+      return false;
     } finally { setProposalBusy(false); }
+  }
+
+  // Печатная форма открывается только у сохранённого предложения: у документа должен быть номер,
+  // а цены в нём — те, что записаны в историю. Черновик с изменениями сначала сохраняется.
+  // Вкладка открывается сразу по нажатию (иначе её заблокирует браузер), адрес — после сохранения.
+  function openProposalPrint(id, tab = null) {
+    const url = `print.php?id=${encodeURIComponent(id)}&print=1`;
+    if (tab && !tab.closed) { tab.location.href = url; return; }
+    if (!window.open(url, '_blank')) flash('Браузер заблокировал новую вкладку. Разрешите всплывающие окна для этого сайта.', 'error');
+  }
+  async function printProposal() {
+    if (!proposal.items.length || proposal.busy || proposal.editingUid) return;
+    if (proposal.basedOn?.id && !proposal.dirty) { openProposalPrint(proposal.basedOn.id); return; }
+    const tab = window.open('', '_blank');
+    try { tab?.document.write('<!doctype html><meta charset="utf-8"><title>Готовим документ…</title><p style="font:15px system-ui,sans-serif;padding:24px;color:#4b5563">Сохраняем предложение и готовим документ…</p>'); } catch (_) { /* пустая вкладка */ }
+    const ok = await saveProposal(false, 'proposalPrint');
+    if (ok && proposal.basedOn?.id) openProposalPrint(proposal.basedOn.id, tab);
+    else { tab?.close(); if (proposal.diff) flash('Цены изменились: проверьте разницу, подтвердите сохранение и нажмите «PDF / печать» ещё раз.', 'error'); }
   }
 
   function resetProposal(ask = true) {
@@ -402,6 +423,7 @@
     $('#proposalDialog')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeProposalDialog(); });
     $('#proposalCopy')?.addEventListener('click', copyProposal);
     $('#proposalSave')?.addEventListener('click', () => saveProposal(false));
+    $('#proposalPrint')?.addEventListener('click', printProposal);
     $('#proposalRecalc')?.addEventListener('click', () => recalcProposal());
     $('#proposalReset')?.addEventListener('click', () => resetProposal());
     $('#proposalNameInput')?.addEventListener('input', e => { proposal.title = e.target.value.slice(0, 120); touchProposal(); renderProposalHeadOnly(); });
