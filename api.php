@@ -11,6 +11,7 @@ use CalcV2\Calculation\ProposalService;
 use CalcV2\Bootstrap;
 use CalcV2\Configuration\ConfigRepository;
 use CalcV2\Configuration\ConfigVersionService;
+use CalcV2\Http\ApiPolicy;
 use CalcV2\Http\JsonResponse;
 use CalcV2\Http\Request;
 use CalcV2\Security\AdminAccess;
@@ -28,15 +29,22 @@ $input = Request::input();
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 try {
-    if (!in_array($action, ['access.status', 'access.login'], true) && !AppAccess::isAllowed()) {
+    $route = ApiPolicy::route($action);
+    // Пароль доступа проверяется раньше всего, чтобы аноним не узнавал, какие действия существуют.
+    if (($route['access'] ?? null) !== ApiPolicy::PUBLIC && !AppAccess::isAllowed()) {
         JsonResponse::error('Требуется пароль доступа к калькулятору.', 401);
     }
-    $stateChanging = !in_array($action, [
-        'access.status', 'access.login', 'status', 'auth.status', 'module.catalog', 'copy.templates', 'calculator.meta', 'config.export', 'config.versions', 'config.document', 'config.diff',
-        'backup.list', 'backup.download', 'audit.list', 'system.diagnostics', 'system.retention', 'history.list', 'history.get', 'history.recalculate'
-    ], true);
-    if ($stateChanging && !Csrf::validate(Csrf::fromRequest($input))) {
+    if ($route === null) {
+        JsonResponse::error('Неизвестное действие API.', 404);
+    }
+    if ($method !== $route['method']) {
+        JsonResponse::error('Метод не поддерживается.', 405);
+    }
+    if ($route['csrf'] && !Csrf::validate(Csrf::fromRequest($input))) {
         JsonResponse::error('Недействительный CSRF-токен.', 419);
+    }
+    if ($route['access'] === ApiPolicy::ADMIN) {
+        AdminAccess::requireAdmin();
     }
 
     if (in_array($action, ['history.list', 'history.save', 'backup.list', 'backup.create'], true)) {
@@ -516,6 +524,10 @@ try {
 } catch (\CalcV2\Security\LoginLockedException $e) {
     header('Retry-After: ' . max(1, $e->secondsLeft));
     JsonResponse::error($e->getMessage(), 429, ['retry_after' => $e->secondsLeft]);
+} catch (PDOException $e) {
+    // PDOException наследует RuntimeException; текст SQL-ошибки клиенту показывать нельзя.
+    error_log('[Calculator V2] ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+    JsonResponse::error('Внутренняя ошибка сервера.', 500);
 } catch (RuntimeException $e) {
     JsonResponse::error($e->getMessage(), 422);
 } catch (Throwable $e) {

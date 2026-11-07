@@ -32,6 +32,9 @@ final class ConfigRepository
         return $pdo->query("SELECT `id`,`version_no`,`status`,`parent_version_id`,`note`,`created_at`,`published_at` FROM `{$table}` ORDER BY `version_no` DESC")->fetchAll();
     }
 
+    /** @var array<string,array<string,mixed>> Нормализованные документы текущего запроса; ключ включает checksum. */
+    private static array $documentCache = [];
+
     public function document(int $versionId, string $scope): array
     {
         if (!preg_match('/^[a-z0-9_]+$/i', $scope)) {
@@ -44,6 +47,10 @@ final class ConfigRepository
         $row = $stmt->fetch();
         if (!$row) {
             throw new RuntimeException('Документ конфигурации не найден.');
+        }
+        $cacheKey = $versionId . '|' . $scope . '|' . $row['checksum'];
+        if (isset(self::$documentCache[$cacheKey])) {
+            return self::$documentCache[$cacheKey];
         }
         $data = json_decode((string)$row['data_json'], true, 512, JSON_THROW_ON_ERROR);
         if ($scope === 'digital') {
@@ -70,7 +77,7 @@ final class ConfigRepository
             }
             $data = $normalized;
         }
-        return [
+        return self::$documentCache[$versionId . '|' . $scope . '|' . $row['checksum']] = [
             'scope' => $scope,
             'data' => $data,
             'checksum' => $row['checksum'],

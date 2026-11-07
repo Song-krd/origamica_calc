@@ -84,3 +84,18 @@ GitHub-токен внутри storage не попадает в штатный b
 и последовательные обновления. Код из main сам по себе на сайт не устанавливается.
 См. [GITHUB_UPDATES](GITHUB_UPDATES.md), [UPDATE_PACKAGE](UPDATE_PACKAGE.md),
 [RELEASE](RELEASE.md).
+
+## Политики API и проверка живости
+
+- `app/Http/ApiPolicy.php` — единая таблица действий API: HTTP-метод, уровень доступа
+  (`public` / `app` / `admin`) и CSRF (обязателен для всех POST, кроме входа по паролю доступа).
+  `api.php` проверяет её до обработчиков; действие вне таблицы получает 404. Новое действие
+  сначала описывается в таблице; `tests/api_policy.php` сверяет её с `api.php`.
+  Проверки `requireAdmin()` внутри обработчиков сохранены как вторая линия защиты.
+- `PDOException` в `api.php` не показывается клиенту (500 и запись в лог).
+- `ConfigRepository::document()` кэширует нормализованный документ в пределах запроса
+  (ключ включает checksum, поэтому любая запись в прайс сбрасывает кэш).
+- `health.php` — публичная проверка для мониторинга: `{ok, db, storage, backup}`, 503 при сбое
+  базы или недоступном storage. Сессию не открывает.
+- `tools/offsite-backup.php` (cron) и `app/Backup/OffsiteBackup.php` — выгрузка копий на WebDAV,
+  настройка ключом `offsite` в `app/config/local.php`.

@@ -40,6 +40,7 @@ Assertions обязательны: часть проверок реализов�
 | Общий налог и доп. услуги | system_settings |
 | Сравнение тиражей и предложения (без БД) | compare_proposal |
 | Аудит | audit_client, audit_geoip |
+| Таблица политик API (метод, доступ, CSRF; совпадение с api.php) | api_policy |
 | Обновления | update_manifest, update_lock, github_updates |
 | Выгрузка копий на WebDAV (локальный сервер PUT) | offsite_backup |
 

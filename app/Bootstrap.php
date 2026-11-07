@@ -14,7 +14,7 @@ final class Bootstrap
         return dirname(__DIR__);
     }
 
-    public static function boot(bool $requireInstalled = true): void
+    public static function boot(bool $requireInstalled = true, bool $withSession = true): void
     {
         if (self::$booted) {
             return;
@@ -34,7 +34,7 @@ final class Bootstrap
 
         date_default_timezone_set('Europe/Moscow');
         \CalcV2\Http\SecurityHeaders::send();
-        if (session_status() !== PHP_SESSION_ACTIVE) {
+        if ($withSession && session_status() !== PHP_SESSION_ACTIVE) {
             session_name('CALCV2SESSID');
             session_start([
                 'cookie_httponly' => true,
