@@ -3261,12 +3261,38 @@
 
   function quoteEl(dom, part) { return document.getElementById(dom + part); }
 
+  // Названия незаполненных обязательных полей формы: видимые, доступные, пустые поля с
+  // required, списки с пустым пунктом «Выберите…» и размеры кастомного формата.
+  function missingFieldLabels(dom) {
+    const form = document.getElementById(`${dom}CalculatorForm`);
+    if (!form) return [];
+    const names = [];
+    for (const el of form.querySelectorAll('select, input:not([type=checkbox]):not([type=radio]):not([type=hidden])')) {
+      if (el.disabled || el.value !== '' || el.closest('.hidden, [hidden]') || el.offsetParent === null) continue;
+      const placeholder = el.tagName === 'SELECT' && el.options[0]?.value === '' && el.options[0].textContent.trim() === EMPTY_CHOICE;
+      const custom = !!el.closest('[id$="CustomSize"]');
+      if (!el.required && !placeholder && !custom) continue;
+      const label = el.closest('label');
+      const text = label ? [...label.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim() : '';
+      const name = (text || el.getAttribute('aria-label') || '').replace(/[,:]\s*$/, '');
+      if (name && !names.includes(name)) names.push(name);
+    }
+    return names;
+  }
+
+  function missingHint(dom) {
+    const names = missingFieldLabels(dom);
+    return names.length ? `Не заполнено: ${names.join(', ')}` : '';
+  }
+
   function setQuoteStatus(dom, tone, text = QUOTE_STATUS[tone] || '') {
+    const hint = tone === 'idle' && text === QUOTE_STATUS.idle ? missingHint(dom) : '';
     const quote = quoteEl(dom, 'Quote');
     if (quote) quote.dataset.state = tone;
     const status = quoteEl(dom, 'SummaryStatus');
     if (status) {
-      status.textContent = text;
+      status.textContent = hint || text;
+      status.title = hint;
       status.className = `ds-badge has-dot calc-status ${tone === 'ok' ? 'is-ok' : tone === 'error' ? 'is-danger' : ''}`;
     }
     const retry = quoteEl(dom, 'SummaryRetry');
@@ -3286,7 +3312,13 @@
     const module = QUOTE_MODULES[dom];
     const canClient = window.CalculatorQuote.canCopy(module, 'client');
     const canSupplier = window.CalculatorQuote.canCopy(module, 'supplier');
-    for (const id of ['SummaryCopy', 'MobileCopy']) { const b = quoteEl(dom, id); if (b) b.disabled = !canClient; }
+    const idleHint = quoteEl(dom, 'Quote')?.dataset.state === 'idle' ? missingHint(dom) : '';
+    for (const id of ['SummaryCopy', 'MobileCopy']) {
+      const b = quoteEl(dom, id);
+      if (!b) continue;
+      b.disabled = !canClient;
+      if (canClient || !idleHint) b.removeAttribute('title'); else b.title = idleHint;
+    }
     if (DIGITAL_DOMS.includes(dom)) syncProposalButton(dom);
     const purchase = quoteEl(dom, 'SummaryPurchase');
     if (purchase) {
