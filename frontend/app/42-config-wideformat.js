@@ -9,6 +9,10 @@
     }
     visit(data);
     for (const [key,profile] of Object.entries(data.price_profiles || {})) if (Array.isArray(profile) && !profile.length) data.price_profiles[key]={};
+    // Done here (before the "original" snapshot), not during render, so opening a tab is not seen as an edit.
+    for (const supplier of Object.values(data.suppliers || {})) {
+      if (supplier && typeof supplier === 'object' && (!supplier.priority_by_module || Array.isArray(supplier.priority_by_module))) supplier.priority_by_module = {};
+    }
     return data;
   }
 
@@ -29,7 +33,6 @@
     const toolbar = wideToolbar('Поставщик','wideSupplierPicker',Object.entries(suppliers).map(([k,v])=>[k,v.name + (v.enabled === false ? ' · выключен' : '')]),id,
       wideButton('add-supplier','Добавить поставщика') + (id ? wideButton('delete-supplier','Удалить',path,true) : ''));
     if (!id) return toolbar;
-    if (!suppliers[id].priority_by_module || Array.isArray(suppliers[id].priority_by_module)) suppliers[id].priority_by_module = {};
     return toolbar + cleanCard('Данные поставщика', `<div class="wide-fields">
       ${cleanField('Название', [...path,'name'])}${cleanField('Короткое название', [...path,'short_name'])}
       ${cleanField('Приоритет', [...path,'priority'],{kind:'number',step:1,help:'Меньшее число выбирается первым.'})}
