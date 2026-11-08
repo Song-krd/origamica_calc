@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.31.1",
+  "version": "2.31.2",
   "schema_version": 7,
   "channel": "stable",
   "released_at": "2026-11-08",
-  "build": "2026-11-08-code-cleanup"
+  "build": "2026-11-08-config-ui-fixes"
 }
