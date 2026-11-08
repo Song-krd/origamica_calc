@@ -281,7 +281,7 @@ final class ConfigRepository
         }
     }
 
-    /** Человекочитаемые названия полей для комментария редакции (ищутся с конца пути). */
+    /** Названия полей для комментария редакции (ищутся с конца пути). */
     private const CHANGE_FIELD_LABELS = [
         'lead_time_days' => 'срок изготовления, дн.',
         'default_lead_time_days' => 'срок по умолчанию, дн.',
@@ -290,58 +290,117 @@ final class ConfigRepository
         'waste_price_m2_by_quality' => 'цена отхода за м²',
         'price_by_supplier' => 'тариф поставщика',
         'price' => 'цена',
+        'cost' => 'себестоимость',
         'markup' => 'наценка',
+        'assemblyMarkup' => 'наценка за сборку',
+        'TAX_RATE' => 'налог',
+        'tax_rate' => 'налог',
         'margin_percent' => 'маржа, %',
+        'engrave_markup_percent' => 'наценка гравировки, %',
+        'waste_percent' => 'отходы, %',
         'priority' => 'приоритет',
         'priority_by_module' => 'приоритет в модуле',
         'enabled' => 'доступность в расчётах',
         'name' => 'название',
         'short_name' => 'короткое название',
+        'title' => 'название',
         'comment' => 'комментарий',
         'side_margin_mm' => 'поля, мм',
         'roll_widths' => 'ширины рулонов',
-        'modules' => 'модули',
         'min_quantity' => 'минимальный тираж',
         'minQuantity' => 'минимальный тираж',
+        'purchaseStep' => 'кратность закупки',
+        'quantityPerCalendar' => 'количество на календарь',
+        'piecesPerSheet' => 'изделий на SRA3',
+        'pieces' => 'изделий в наборе',
         'sortOrder' => 'порядок',
+        'max' => 'порог суммы',
+        'round_step' => 'шаг округления',
+        'cost_round_step' => 'округление себестоимости',
+        'selling_round_step' => 'округление цены',
+        'hourly_rate' => 'ставка в час',
+        'base_fee' => 'базовая плата',
+        'min_order' => 'минимальный заказ',
+        'sheet_price' => 'цена листа',
+        'rate' => 'курс',
+        'width' => 'ширина',
+        'height' => 'высота',
+        'bleed' => 'вылеты',
+        'allowedPaperTypes' => 'доступная бумага',
+        'defaultPaperType' => 'бумага по умолчанию',
     ];
 
-    /** Короткое описание изменений: «раздел: что менялось было → стало (N поз.)», одинаковые правки сгруппированы. */
+    /** Значения-доли (0.15), которые в комментарии показываются в процентах. */
+    private const CHANGE_RATIO_FIELDS = ['markup', 'assemblyMarkup', 'TAX_RATE', 'tax_rate'];
+
+    /** Разделы и группы, которые стоит указывать в начале правки («Календари — …»). */
+    private const CHANGE_CONTEXT_LABELS = [
+        'CALENDAR' => 'Календари', 'PAPER_TYPES' => 'Бумага', 'PRODUCT_FORMATS' => 'Форматы', 'POST_PROCESSING' => 'Постпечатная обработка',
+        'LOGISTICS' => 'Доп. услуги', 'SERVICES' => 'Услуги', 'PRINT_PRICES' => 'Цветная печать', 'PRINT_COEFFICIENTS' => 'Коэффициенты печати',
+        'MARKUP_THRESHOLDS' => 'Градации наценки', 'markup_thresholds' => 'Градации наценки', 'suppliers' => 'Поставщики', 'operations' => 'Операции',
+        'price_profiles' => 'Профили цен', 'calculation' => 'Общие расчёты', 'standardBlocks' => 'Готовые блоки', 'individualBlocks' => 'Индивидуальные блоки',
+        'components' => 'Комплектующие', 'cursor' => 'Курсор', 'spring' => 'Пружина', 'eyelet' => 'Люверс', 'rigel' => 'Ригель',
+    ];
+
+    /** Группы, где следующий сегмент пути — название позиции (бумага, формат, услуга). */
+    private const CHANGE_NAMED_CONTAINERS = ['PAPER_TYPES', 'PRODUCT_FORMATS', 'POST_PROCESSING', 'LOGISTICS', 'SERVICES'];
+
+    /** Короткое описание изменений: «раздел: что менялось было → стало», одинаковые правки сгруппированы. */
     public static function describeChanges(array $changes, string $empty = '', int $maxLength = 500): string
     {
         if (!$changes) return $empty;
-        $format = static function (mixed $value): string {
-            if ($value === null) return '—';
-            if (is_bool($value)) return $value ? 'да' : 'нет';
-            $text = is_scalar($value) ? (string)$value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-            $text = trim((string)preg_replace('/\s+/u', ' ', (string)$text));
-            return mb_strlen($text) > 30 ? mb_substr($text, 0, 29) . '…' : $text;
-        };
-        $fieldLabel = static function (string $path): string {
-            $segments = array_reverse(explode('.', preg_replace('/\[\d+\]/', '', $path) ?? $path));
-            foreach ($segments as $segment) {
-                if (isset(self::CHANGE_FIELD_LABELS[$segment])) return self::CHANGE_FIELD_LABELS[$segment];
-            }
-            return $segments[0] !== '' ? $segments[0] : 'настройки';
-        };
         $groups = [];
         foreach ($changes as $change) {
             $scope = self::SCOPE_LABELS[$change['scope'] ?? ''] ?? (string)($change['scope'] ?? '');
             $type = (string)($change['type'] ?? 'changed');
-            $label = $fieldLabel((string)($change['path'] ?? ''));
-            $key = $scope . "\0" . $type . "\0" . $label;
-            $groups[$key] ??= ['scope' => $scope, 'type' => $type, 'label' => $label, 'count' => 0, 'pairs' => []];
+            $segments = array_values(array_filter(
+                explode('.', preg_replace('/\[\d+\]/', '', (string)($change['path'] ?? '')) ?? ''),
+                static fn(string $x): bool => $x !== '' && $x !== 'root'
+            ));
+            $fieldAt = null;
+            for ($i = count($segments) - 1; $i >= 0; $i--) {
+                if (isset(self::CHANGE_FIELD_LABELS[$segments[$i]])) { $fieldAt = $i; break; }
+            }
+            $field = $fieldAt !== null ? self::CHANGE_FIELD_LABELS[$segments[$fieldAt]] : ($segments ? end($segments) : 'настройки');
+            $fieldKey = $fieldAt !== null ? $segments[$fieldAt] : '';
+            $before = $fieldAt ?? count($segments);
+            $context = '';
+            $item = '';
+            for ($i = $before - 1; $i >= 0; $i--) {
+                if (isset(self::CHANGE_CONTEXT_LABELS[$segments[$i]])) {
+                    $context = self::CHANGE_CONTEXT_LABELS[$segments[$i]];
+                    if (in_array($segments[$i], self::CHANGE_NAMED_CONTAINERS, true) && isset($segments[$i + 1]) && $i + 1 < $before) {
+                        $item = $segments[$i + 1];
+                    }
+                    break;
+                }
+            }
+            $ratio = in_array($fieldKey, self::CHANGE_RATIO_FIELDS, true);
+            $format = static function (mixed $value) use ($ratio): string {
+                if ($value === null) return '—';
+                if (is_bool($value)) return $value ? 'да' : 'нет';
+                if ($ratio && is_numeric($value)) return rtrim(rtrim(number_format((float)$value * 100, 2, '.', ''), '0'), '.') . '%';
+                $text = is_scalar($value) ? (string)$value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $text = trim((string)preg_replace('/\s+/u', ' ', (string)$text));
+                return mb_strlen($text) > 30 ? mb_substr($text, 0, 29) . '…' : $text;
+            };
+            $key = $scope . "\0" . $type . "\0" . $context . "\0" . $field;
+            $groups[$key] ??= ['scope' => $scope, 'type' => $type, 'context' => $context, 'field' => $field, 'count' => 0, 'pairs' => [], 'items' => []];
             $groups[$key]['count']++;
             $groups[$key]['pairs'][$format($change['before'] ?? null) . ' → ' . $format($change['after'] ?? null)] = true;
+            if ($item !== '') $groups[$key]['items'][$item] = true;
         }
         $parts = [];
         foreach ($groups as $g) {
+            $what = ($g['context'] !== '' ? $g['context'] . ' — ' : '') . $g['field'];
             $text = $g['scope'] . ': ';
-            if ($g['type'] === 'added') $text .= 'добавлено — ' . $g['label'];
-            elseif ($g['type'] === 'removed') $text .= 'удалено — ' . $g['label'];
-            elseif (count($g['pairs']) === 1) $text .= $g['label'] . ' ' . array_key_first($g['pairs']);
-            else $text .= $g['label'];
-            if ($g['count'] > 1) $text .= ' (' . $g['count'] . ' поз.)';
+            if ($g['type'] === 'added') $text .= 'добавлено — ' . $what;
+            elseif ($g['type'] === 'removed') $text .= 'удалено — ' . $what;
+            elseif (count($g['pairs']) === 1) $text .= $what . ' ' . array_key_first($g['pairs']);
+            else $text .= $what;
+            $names = array_keys($g['items']);
+            if ($names && count($names) <= 3 && count($names) === $g['count']) $text .= ' («' . implode('», «', $names) . '»)';
+            elseif ($g['count'] > 1) $text .= ' (' . $g['count'] . ' поз.)';
             $parts[] = $text;
         }
         $total = count($parts);
