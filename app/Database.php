@@ -34,6 +34,29 @@ final class Database
         return self::$pdo;
     }
 
+    /**
+     * Выполняет $work в транзакции: commit при успехе, rollBack и повтор исключения при ошибке.
+     *
+     * @template T
+     * @param callable(PDO):T $work
+     * @return T
+     */
+    public static function transaction(callable $work): mixed
+    {
+        $pdo = self::connection();
+        $pdo->beginTransaction();
+        try {
+            $result = $work($pdo);
+            $pdo->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public static function table(string $name): string
     {
         if (!preg_match('/^[a-z0-9_]+$/i', $name)) {

@@ -2,17 +2,9 @@
 declare(strict_types=1);
 
 // «Настройки системы»: единый налог и общие доп. услуги для всех модулей (без БД).
-require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
-require_once dirname(__DIR__) . '/app/Calculation/Digital/SheetCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Digital/NotepadCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Digital/BrochureCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Digital/CalendarCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Wideformat/WideformatCore.php';
-require_once dirname(__DIR__) . '/app/Calculation/Wideformat/FilmCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Wideformat/BannerCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Wideformat/OtherCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Wideformat/StickerCalculator.php';
-require_once dirname(__DIR__) . '/app/Calculation/Laser/LaserCalculator.php';
+
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
 use CalcV2\Calculation\Digital\NotepadCalculator;
 use CalcV2\Calculation\Digital\SheetCalculator;

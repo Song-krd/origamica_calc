@@ -20,3 +20,6 @@ assets/unified-workspaces.js
 assets/sheet-workspace.js
 assets/calendar-workspace.js
 assets/admin.css
+app/Calculation/Digital/DigitalConfig.php
+app/Calculation/Wideformat/WideformatConfig.php
+app/Calculation/Laser/LaserConfig.php

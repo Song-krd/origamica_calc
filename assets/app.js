@@ -10,6 +10,11 @@
   state.configEditorChecksum = '';
   state.copyTemplates = null;
 
+  // Модули калькулятора в порядке меню; первые четыре — цифровая печать (сравнение тиражей и
+  // предложения). Тот же список на сервере — CalcV2\Calculation\Modules.
+  const DIGITAL_MODULES = ['sheet', 'notepad', 'brochure', 'calendar'];
+  const MODULE_IDS = [...DIGITAL_MODULES, 'film', 'banner', 'other', 'stickers', 'laser'];
+
   const CONFIG_SCOPE_LABELS = {
     digital: 'Цифровая печать',
     wideformat: 'Широкоформатная печать',
@@ -508,7 +513,7 @@
     }
     clearSheetAccess();
     // При смене режима цифры администратора не должны оставаться на экране ни на миг.
-    for (const dom of Object.keys(QUOTE_MODULES)) {
+    for (const dom of MODULE_IDS) {
       if (dom === 'sheet') continue; // листовую продукцию сбрасывает clearSheetAccess
       if (!state.admin) {
         const panel = quoteEl(dom, 'AdminPanel');
@@ -538,33 +543,16 @@
       window.clearTimeout(state.calendarRecalcTimer);
       state.calendarRecalcTimer = window.setTimeout(() => calculateCalendar(false), 30);
     }
-    if (state.currentView === 'film') {
-      state.filmMeta = null;
-      loadFilmMeta(true);
-    }
-    if (state.currentView === 'banner') {
-      state.bannerMeta = null;
-      loadBannerMeta(true);
-    }
-    if (state.currentView === 'other') {
-      state.otherMeta = null;
-      loadOtherMeta(true);
-    }
-    if (state.currentView === 'stickers') {
-      state.stickerMeta = null;
-      loadStickerMeta(true);
-    }
-    if (state.currentView === 'laser') {
-      state.laserMeta = null;
-      loadLaserMeta(true);
-    }
+    // Широкий формат и гравировка: у администратора другие варианты (поставщики, ручной выбор),
+    // поэтому открытая форма перезагружается с сохранением введённых значений.
+    const wide = ['film', 'banner', 'other', 'stickers', 'laser'];
+    if (wide.includes(state.currentView)) loadCalcMeta(CALCULATORS[state.currentView], true);
     renderHomeDashboard();
     renderProposal();
   }
 
   // Recent navigation only. No prices, parameters or client details are persisted.
   const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
-  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser'];
   const HOME_DESCRIPTIONS = {
     sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
     brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
@@ -574,7 +562,7 @@
   };
   function homeCatalog() {
     const groups = state.modules?.groups || [];
-    const supported = new Set(HOME_MODULES);
+    const supported = new Set(MODULE_IDS);
     return groups.flatMap(group => (group.modules || [])
       .filter(m => supported.has(m.id))
       .map(m => ({id:m.id,title:m.title,group:group.title})));
@@ -586,7 +574,7 @@
     } catch (_) { return []; }
   }
   function homeRecentSave(id) {
-    if (!HOME_MODULES.includes(id)) return;
+    if (!MODULE_IDS.includes(id)) return;
     try { window.localStorage.setItem(HOME_RECENT_KEY,JSON.stringify([id,...homeRecentRead().filter(x=>x!==id)].slice(0,4))); } catch (_) { /* Private browsing or storage blocked. */ }
   }
   function priceDateLabel(raw) {
@@ -616,21 +604,14 @@
     homeRecentSave(id);
     renderHomeDashboard();
     if (id === 'sheet') return openSheetCalculator();
-    if (id === 'notepad') return openNotepadCalculator();
-    if (id === 'brochure') return openBrochureCalculator();
-    if (id === 'calendar') return openCalendarCalculator();
-    if (id === 'film') return openFilmCalculator();
-    if (id === 'banner') return openBannerCalculator();
-    if (id === 'other') return openOtherCalculator();
-    if (id === 'stickers') return openStickerCalculator();
-    if (id === 'laser') return openLaserCalculator();
+    if (CALCULATORS[id]) return openCalculator(CALCULATORS[id]);
   }
 
   function renderModules(catalog) {
     const root = $('#sidebarModules');
     if (!root) return;
     const groups = catalog?.groups || [];
-    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser']);
+    const supported = new Set(MODULE_IDS);
     root.innerHTML = groups.map(group => {
       const modules = (group.modules || []).filter(m => supported.has(m.id));
       if (!modules.length) return '';
@@ -1045,33 +1026,6 @@
     return '';
   }
 
-  function configNumericMin(path, key) {
-    const k = String(key).toLowerCase();
-    if (k === 'priority') return null;
-    if (configIsRatio(path, key)) return 0;
-    if (/(price|cost|width|height|quantity|pages|sheets|blocks|step|reserve|offset|tax|markup|max)/.test(k)) return 0;
-    return null;
-  }
-
-  function configPrimitiveArray(arr) {
-    return arr.every(v => v === null || ['string','number','boolean'].includes(typeof v));
-  }
-
-  function configScalarObject(obj) {
-    const values = Object.values(obj);
-    return values.length > 0 && values.every(v => v === null || ['string','number','boolean'].includes(typeof v));
-  }
-
-  function configSearchMatches(value, path, query) {
-    if (!query) return true;
-    const q = query.toLowerCase();
-    const key = path.length ? String(path[path.length - 1]) : '';
-    if (`${configFieldLabel(key)} ${configPathString(path)} ${key}`.toLowerCase().includes(q)) return true;
-    if (value === null || typeof value !== 'object') return String(value ?? '').toLowerCase().includes(q);
-    if (Array.isArray(value)) return value.some((v, i) => configSearchMatches(v, [...path, i], q));
-    return Object.entries(value).some(([k, v]) => configSearchMatches(v, [...path, k], q));
-  }
-
   function configDefaultFrom(value) {
     if (Array.isArray(value)) return [];
     if (value && typeof value === 'object') {
@@ -1083,86 +1037,6 @@
     if (typeof value === 'boolean') return false;
     if (typeof value === 'string') return '';
     return null;
-  }
-
-  function renderConfigScalar(value, path, key, editable) {
-    const fullPath = [...path, key];
-    const encoded = configEncodePath(fullPath);
-    const label = configFieldLabel(key);
-    const pathText = configPathString(fullPath);
-    const unit = configUnit(path, key);
-    const disabled = editable ? '' : ' disabled';
-    let control = '';
-
-    if (typeof value === 'boolean') {
-      control = `<label class="config-bool"><input type="checkbox" data-config-input="bool" data-path="${encoded}" ${value ? 'checked' : ''}${disabled}><span>${value ? 'Да' : 'Нет'}</span></label>`;
-    } else if (typeof value === 'number' || value === null && String(key) === 'max') {
-      const ratio = configIsRatio(path, key);
-      const display = value === null ? '' : (ratio ? Number(value) * 100 : value);
-      const min = configNumericMin(path, key);
-      control = `<div class="config-number-wrap"><input type="number" step="${ratio ? '0.1' : 'any'}" ${min !== null ? `min="${min}"` : ''} value="${escapeHtml(display)}" data-config-input="number" data-nullable="${value === null ? '1' : '0'}" data-ratio="${ratio ? '1' : '0'}" data-path="${encoded}"${disabled}>${unit ? `<span class="config-unit">${escapeHtml(unit)}</span>` : ''}</div>`;
-    } else {
-      control = `<input type="text" value="${escapeHtml(value ?? '')}" data-config-input="string" data-path="${encoded}"${disabled}>`;
-    }
-
-    return `<div class="config-field-row" data-config-searchable><div class="config-field-label"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(pathText)}</span></div><div class="config-field-input">${control}</div></div>`;
-  }
-
-  function renderConfigScalarMap(obj, path, editable, query) {
-    const rows = Object.entries(obj).filter(([k,v]) => configSearchMatches(v, [...path,k], query)).map(([k, v]) => {
-      const encodedParent = configEncodePath(path);
-      const valPath = configEncodePath([...path, k]);
-      const unit = configUnit(path, k);
-      const ratio = configIsRatio(path, k);
-      const disabled = editable ? '' : ' disabled';
-      let control;
-      if (typeof v === 'boolean') {
-        control = `<label class="config-bool"><input type="checkbox" data-config-input="bool" data-path="${valPath}" ${v ? 'checked' : ''}${disabled}><span>${v ? 'Да' : 'Нет'}</span></label>`;
-      } else if (typeof v === 'number' || v === null) {
-        const display = v === null ? '' : (ratio ? Number(v) * 100 : v);
-        control = `<div class="config-number-wrap"><input type="number" step="${ratio ? '0.1':'any'}" value="${escapeHtml(display)}" data-config-input="number" data-nullable="${v === null ? '1':'0'}" data-ratio="${ratio ? '1':'0'}" data-path="${valPath}"${disabled}>${unit ? `<span class="config-unit">${escapeHtml(unit)}</span>`:''}</div>`;
-      } else {
-        control = `<input type="text" value="${escapeHtml(v ?? '')}" data-config-input="string" data-path="${valPath}"${disabled}>`;
-      }
-      return `<div class="config-object-entry" data-config-searchable><div class="config-object-entry-key">${escapeHtml(k)}</div><div class="config-field-input">${control}${editable ? `<button class="btn danger small" type="button" data-config-remove-key="${escapeHtml(k)}" data-parent-path="${encodedParent}" style="margin-top:6px">Удалить</button>`:''}</div></div>`;
-    }).join('');
-    return `<div class="config-object-map">${rows || '<div class="muted">Ничего не найдено.</div>'}${editable ? `<button class="btn secondary small" type="button" data-config-add-key data-parent-path="${configEncodePath(path)}">+ Добавить позицию</button>`:''}</div>`;
-  }
-
-  function renderConfigArray(arr, path, editable, query, depth) {
-    if (configPrimitiveArray(arr)) {
-      const encoded = configEncodePath(path);
-      const value = arr.map(v => String(v ?? '')).join(', ');
-      return `<div class="config-field-row" data-config-searchable><div class="config-field-label"><strong>${escapeHtml(configFieldLabel(path[path.length-1] ?? 'Список'))}</strong><span>${escapeHtml(configPathString(path))}</span></div><div class="config-field-input"><textarea rows="2" data-config-input="array" data-numeric-array="${options.numeric || path.at(-1) === 'roll_widths' ? '1' : '0'}" data-path="${encoded}"${editable ? '' : ' disabled'}>${escapeHtml(value)}</textarea><div class="hint">Значения через запятую.</div></div></div>`;
-    }
-
-    const items = arr.map((item, index) => {
-      if (!configSearchMatches(item, [...path,index], query)) return '';
-      const body = renderConfigNode(item, [...path,index], editable, query, depth + 1, `#${index + 1}`);
-      return `<div class="config-array-item">${editable ? `<button class="btn danger small" type="button" data-config-remove-item data-path="${configEncodePath([...path,index])}">Удалить</button>`:''}${body}</div>`;
-    }).join('');
-    const sample = arr[0];
-    return `<div class="config-array"><div class="config-array-head"><strong>${escapeHtml(configFieldLabel(path[path.length-1] ?? 'Список'))}</strong>${editable ? `<button class="btn secondary small" type="button" data-config-add-item data-path="${configEncodePath(path)}">+ Добавить</button>`:''}</div><div class="config-array-items">${items || '<div class="muted">Ничего не найдено.</div>'}</div></div>`;
-  }
-
-  function renderConfigNode(value, path, editable, query, depth = 0, forcedTitle = '') {
-    if (value === null || typeof value !== 'object') {
-      const parent = path.slice(0,-1);
-      return renderConfigScalar(value, parent, path[path.length-1] ?? 'value', editable);
-    }
-    if (Array.isArray(value)) return renderConfigArray(value, path, editable, query, depth);
-
-    if (configScalarObject(value) && depth > 0) return renderConfigScalarMap(value, path, editable, query);
-
-    const key = path[path.length - 1] ?? state.configEditorScope;
-    const title = forcedTitle || configFieldLabel(key);
-    const entries = Object.entries(value).filter(([k,v]) => configSearchMatches(v, [...path,k], query));
-    const body = entries.map(([k,v]) => {
-      if (v !== null && typeof v === 'object') return renderConfigNode(v, [...path,k], editable, query, depth + 1);
-      return renderConfigScalar(v, path, k, editable);
-    }).join('');
-    if (!body && query) return '';
-    return `<details class="config-section" ${depth < 1 ? 'open' : ''} data-config-searchable><summary><span>${escapeHtml(title)}</span><span class="muted">${escapeHtml(configPathString(path))}</span></summary><div class="config-section-body">${body || '<div class="muted">Нет параметров.</div>'}</div></details>`;
   }
 
   function removePaperReferences(node, paperName, parentKey = '') {
@@ -1887,7 +1761,6 @@
   }
 
   function serviceTypeSelect(path) {
-    const value = configGet(path) || 'per_piece';
     return cleanConfigInput(path,{kind:'select',options:SERVICE_TYPE_OPTIONS.map(x=>({value:x.id,label:x.label}))});
   }
 
@@ -2189,7 +2062,6 @@
   }
 
   function renderWideTechnology() {
-    const c = state.configEditorData?.calculation || {};
     return `${cleanCard('Округление', `<div class="config-clean-grid two">${cleanField('Округление себестоимости', ['calculation','cost_round_step'], {kind:'number',unit:'₽'})}${cleanField('Округление клиентской цены', ['calculation','selling_round_step'], {kind:'number',unit:'₽'})}${cleanField('Максимальное количество', ['calculation','max_quantity'], {kind:'number',unit:'шт.'})}</div>`, 'Налог задаётся один для всех модулей: «Настройки системы → Налоги».')}${cleanCard('Градации наценки', renderMarkupTable(['calculation','markup_thresholds']), 'Процент каждого диапазона применяется только к части себестоимости внутри него.', markupAddButton())}`;
   }
 
@@ -2267,8 +2139,6 @@
       const i = mod.templates.indexOf(t);
       const path=['modules',moduleId,'templates',i];
       const purpose = templatePurpose(t);
-      const defaultKey = purpose === 'supplier' ? 'supplier_default' : 'default';
-      const isDefault = t.id === mod[defaultKey];
       const preview=meta.doc?copyDocPreview(moduleId,t):renderCopyTemplate(String(t.template||''),copyTemplatePreviewContext(moduleId));
       const itemEditor=meta.doc?`<div class="copy-template-item-editor"><div class="copy-template-editor-label">${escapeHtml(meta.itemLabel)}</div><textarea class="copy-template-textarea" rows="${moduleId==='proposal'?7:2}" data-config-input="string" data-path="${configEncodePath([...path,'item_template'])}" ${state.configEditorEditable?'':'disabled'}>${escapeHtml(t.item_template||'')}</textarea><details class="copy-template-variable-box" open><summary class="copy-template-editor-label">Доступные поля строки</summary><div class="copy-template-variable-list" data-template-index="${i}">${itemVariables}</div></details></div>`:'';
       return `<section class="config-clean-card copy-template-editor-card" data-config-search-text="${escapeHtml(`${t.name||''} ${t.id||''} ${COPY_TEMPLATE_PURPOSES[purpose]}`.toLowerCase())}">
@@ -3356,17 +3226,21 @@
   //            costTotal: [подпись, пояснение, сумма], sales: [[…]], salesTotal: [подпись, пояснение, сумма],
   //            extra: [{ title, html }], markup: { label, value, def, min, max, step } }
   // }
-  const QUOTE_MODULES = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers', laser:'laser' };
   const QUOTE_STATUS = { idle:'Заполните параметры заказа', busy:'Пересчитываем…', ok:'Расчёт актуален' };
 
   // Начальное состояние калькуляторов цифровой печати — пустое: у обязательных списков
   // нет предвыбранного значения, расчёт начинается после заполнения всех полей.
   const EMPTY_CHOICE = 'Выберите…';
   function emptyOption(label = EMPTY_CHOICE) { return `<option value="">${escapeHtml(label)}</option>`; }
-  function addEmptyChoice(el, label = EMPTY_CHOICE) {
-    if (!el) return;
-    el.insertAdjacentHTML('afterbegin', emptyOption(label));
-    el.value = '';
+  // Варианты списка из строк или {id, label}: необязательный пустой пункт сверху; выбранное
+  // значение сохраняется, если оно есть среди вариантов, иначе выбран первый пункт.
+  function fillSelect(selector, rows, selected = '', emptyLabel = null) {
+    const el = $(selector); if (!el) return;
+    const list = Array.isArray(rows) ? rows : [];
+    const id = row => typeof row === 'string' ? row : row.id;
+    const label = row => typeof row === 'string' ? row : (row.label ?? row.id);
+    el.innerHTML = (emptyLabel !== null ? emptyOption(emptyLabel) : '') + list.map(row => `<option value="${escapeHtml(id(row))}">${escapeHtml(label(row))}</option>`).join('');
+    if (selected && list.some(row => id(row) === selected)) el.value = selected;
   }
 
   function quoteEl(dom, part) { return document.getElementById(dom + part); }
@@ -3413,13 +3287,13 @@
       else total.setAttribute('aria-label', `${total.textContent}: цена неактуальна, ожидается пересчёт`);
     }
     syncQuote(dom);
-    if (tone === 'ok' && DIGITAL_DOMS.includes(dom)) noteConfigVersion(accepted.get(QUOTE_MODULES[dom])?.result?.config_version);
+    if (tone === 'ok' && DIGITAL_MODULES.includes(dom)) noteConfigVersion(accepted.get(dom)?.result?.config_version);
     compareOnQuote(dom);
   }
 
   // Кнопки копирования доступны только для актуального, принятого результата.
   function syncQuote(dom) {
-    const module = QUOTE_MODULES[dom];
+    const module = dom;
     const canClient = window.CalculatorQuote.canCopy(module, 'client');
     const canSupplier = window.CalculatorQuote.canCopy(module, 'supplier');
     const idleHint = quoteEl(dom, 'Quote')?.dataset.state === 'idle' ? missingHint(dom) : '';
@@ -3429,7 +3303,7 @@
       b.disabled = !canClient;
       if (canClient || !idleHint) b.removeAttribute('title'); else b.title = idleHint;
     }
-    if (DIGITAL_DOMS.includes(dom)) syncProposalButton(dom);
+    if (DIGITAL_MODULES.includes(dom)) syncProposalButton(dom);
     const purchase = quoteEl(dom, 'SummaryPurchase');
     if (purchase) {
       const entry = accepted.get(module);
@@ -3514,15 +3388,38 @@
   // как показать результат и (необязательно) дополнительную проверку перед запросом.
   // key — префикс полей в state (sticker…), dom — префикс id в разметке (stickers…).
   const CALCULATORS = {
-    notepad:  { module:'notepad',  dom:'notepad',  key:'notepad',  calculate:s => calculateNotepad(s), collect:() => collectNotepadParams(),  missing:p => notepadMissing(p),  render:r => renderNotepadResult(r),  before:() => { const copy = document.getElementById('notepadSummaryCopy'); if (copy) copy.disabled = true; updateNotepadSheetInfo(); } },
-    brochure: { module:'brochure', dom:'brochure', key:'brochure', calculate:s => calculateBrochure(s), collect:() => collectBrochureParams(), missing:p => brochureMissing(p), render:r => renderBrochureResult(r), before:() => updateBrochureLayoutInfo(), validate:params => brochureBindingKind() === 'staple' && params.total_pages % 4 !== 0 ? 'Для брошюры на скобе количество полос должно быть кратно 4.' : '' },
-    calendar: { module:'calendar', dom:'calendar', key:'calendar', calculate:s => calculateCalendar(s), collect:() => collectCalendarParams(), missing:p => calendarMissing(p), render:r => renderCalendarResult(r) },
-    film:     { module:'film',     dom:'film',     key:'film',     calculate:s => calculateFilm(s), collect:() => collectFilmParams(),     render:r => renderFilmResult(r) },
-    banner:   { module:'banner',   dom:'banner',   key:'banner',   calculate:s => calculateBanner(s), collect:() => collectBannerParams(),   render:r => renderBannerResult(r) },
-    other:    { module:'other',    dom:'other',    key:'other',    calculate:s => calculateOther(s), collect:() => collectOtherParams(),    render:r => renderOtherResult(r) },
-    stickers: { module:'stickers', dom:'stickers', key:'sticker',  calculate:s => calculateStickers(s), collect:() => collectStickerParams(),  render:r => renderStickerResult(r), before:() => updateStickerLayoutPreview() },
-    laser:    { module:'laser',    dom:'laser',    key:'laser',    calculate:s => calculateLaser(s), collect:() => collectLaserParams(),    render:r => renderLaserResult(r) },
+    notepad:  { module:'notepad',  dom:'notepad',  key:'notepad',  calculate:s => calculateNotepad(s), collect:() => collectNotepadParams(),  renderMeta:(m, p) => renderNotepadMeta(m, p),  missing:p => notepadMissing(p),  render:r => renderNotepadResult(r),  before:() => { const copy = document.getElementById('notepadSummaryCopy'); if (copy) copy.disabled = true; updateNotepadSheetInfo(); } },
+    brochure: { module:'brochure', dom:'brochure', key:'brochure', calculate:s => calculateBrochure(s), collect:() => collectBrochureParams(), renderMeta:(m, p) => renderBrochureMeta(m, p), missing:p => brochureMissing(p), render:r => renderBrochureResult(r), before:() => updateBrochureLayoutInfo(), validate:params => brochureBindingKind() === 'staple' && params.total_pages % 4 !== 0 ? 'Для брошюры на скобе количество полос должно быть кратно 4.' : '' },
+    calendar: { module:'calendar', dom:'calendar', key:'calendar', calculate:s => calculateCalendar(s), collect:() => collectCalendarParams(), renderMeta:(m, p) => renderCalendarMeta(m, p), missing:p => calendarMissing(p), render:r => renderCalendarResult(r) },
+    film:     { module:'film',     dom:'film',     key:'film',     calculate:s => calculateFilm(s),     collect:() => collectFilmParams(),     renderMeta:(m, p) => renderFilmMeta(m, p),     render:r => renderFilmResult(r) },
+    banner:   { module:'banner',   dom:'banner',   key:'banner',   calculate:s => calculateBanner(s),   collect:() => collectBannerParams(),   renderMeta:(m, p) => renderBannerMeta(m, p),   render:r => renderBannerResult(r) },
+    other:    { module:'other',    dom:'other',    key:'other',    calculate:s => calculateOther(s),    collect:() => collectOtherParams(),    renderMeta:(m, p) => renderOtherMeta(m, p),    render:r => renderOtherResult(r) },
+    stickers: { module:'stickers', dom:'stickers', key:'sticker',  calculate:s => calculateStickers(s), collect:() => collectStickerParams(),  renderMeta:(m, p) => renderStickerMeta(m, p),  render:r => renderStickerResult(r), before:() => updateStickerLayoutPreview() },
+    laser:    { module:'laser',    dom:'laser',    key:'laser',    calculate:s => calculateLaser(s),    collect:() => collectLaserParams(),    renderMeta:(m, p) => renderLaserMeta(m, p),    missing:p => laserMissing(p),    render:r => renderLaserResult(r) },
   };
+
+  async function openCalculator(calc) {
+    showView(calc.dom);
+    if (!state[`${calc.key}Meta`]) await loadCalcMeta(calc);
+  }
+
+  // Мета-данные формы с сервера. preserve — перезагрузка при смене режима (у администратора
+  // и менеджера разные варианты): введённые значения переносятся в новую форму, а если расчёт
+  // уже был, он повторяется.
+  async function loadCalcMeta(calc, preserve = false) {
+    const { module, dom, key } = calc;
+    const previous = preserve && state[`${key}Meta`] ? calc.collect() : null;
+    if (!preserve) setQuoteStatus(dom, 'busy', 'Загружаем настройки…');
+    try {
+      const data = await api('calculator.meta', { query:`module=${module}` });
+      state[`${key}Meta`] = data.meta;
+      calc.renderMeta(data.meta, previous);
+      window.setTimeout(() => scheduleCalculation(calc), 0);
+      if (preserve && state[`${key}HasCalculated`]) await runCalculation(calc, false);
+    } catch (e) {
+      setQuoteStatus(dom, 'error', `Не удалось загрузить настройки: ${e.message}`);
+    }
+  }
 
   async function runCalculation(calc, showErrors = true) {
     const { module, dom, key } = calc;
@@ -3616,6 +3513,50 @@
     return details.length ? details.map(x => `${x.name} — ${moneyText(x.client_price)}`).join(', ') : (result?.selection?.logistics || []).join(', ');
   }
   function extraServicesPlain(result) { return (result?.selection?.logistics || []).join(', '); }
+
+  // ───────── Широкий формат: общие части форм плёнки, баннеров, «Прочего» и стикеров ─────────
+  const calcMeta = dom => state[`${CALCULATORS[dom].key}Meta`];
+  // Поставщика вручную выбирает только администратор (режим manual); тогда в списках —
+  // только материалы и качества этого поставщика. null — ручного выбора нет.
+  function wideManualSupplier(dom) {
+    return state.admin && $(`#${dom}SupplierMode`)?.value === 'manual' ? ($(`#${dom}Supplier`)?.value || '') : null;
+  }
+  function wideMaterialRows(dom) {
+    const rows = calcMeta(dom)?.materials || [];
+    const sid = wideManualSupplier(dom);
+    return sid === null ? rows : rows.filter(row => !!row.by_supplier?.[sid]);
+  }
+  function wideCurrentMaterial(dom) {
+    const id = $(`#${dom}Material`)?.value || '';
+    return (calcMeta(dom)?.materials || []).find(x => x.id === id) || null;
+  }
+  function wideQualityRows(dom) {
+    const material = wideCurrentMaterial(dom);
+    if (!material) return [];
+    const sid = wideManualSupplier(dom);
+    return sid === null ? (material.qualities || []) : (material.by_supplier?.[sid]?.qualities || []);
+  }
+  // Режим подбора и поставщик (баннеры, «Прочее»): у менеджера — только автоподбор.
+  function renderWideSupplierFields(dom, meta, previous) {
+    if (state.admin) {
+      fillSelect(`#${dom}SupplierMode`, meta.supplier_modes || [], previous?.supplier_mode || meta.defaults?.supplier_mode || 'auto_cheapest');
+      fillSelect(`#${dom}Supplier`, meta.suppliers || [], previous?.supplier_id || '');
+    } else {
+      $(`#${dom}SupplierMode`).innerHTML = '<option value="auto_cheapest">Авто</option>';
+      $(`#${dom}Supplier`).innerHTML = '';
+    }
+  }
+  // Ширина, высота и тираж: пределы из прайса, значения — прежние или по умолчанию.
+  function renderWideSizeFields(dom, meta, previous) {
+    const d = meta.defaults || {}, limits = meta.limits || {};
+    const width = $(`#${dom}Width`), height = $(`#${dom}Height`), quantity = $(`#${dom}Quantity`);
+    width.min = limits.min_width_mm ?? 1; width.max = limits.max_width_mm ?? 100000;
+    height.min = limits.min_height_mm ?? 1; height.max = limits.max_height_mm ?? 100000;
+    quantity.max = limits.max_quantity ?? 10000;
+    width.value = String(previous?.width_mm ?? d.width_mm ?? 1000);
+    height.value = String(previous?.height_mm ?? d.height_mm ?? 1000);
+    quantity.value = String(previous?.quantity ?? d.quantity ?? 1);
+  }
 
   // Широкий формат (плёнка, баннеры, прочее): общий текст и строки постобработки.
   function widePostLabels(items) {
@@ -3979,23 +3920,6 @@
   }
 
 
-  async function openNotepadCalculator() {
-    showView('notepad');
-    if (!state.notepadMeta) await loadNotepadMeta();
-  }
-
-  async function loadNotepadMeta() {
-    setQuoteStatus('notepad', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=notepad' });
-      state.notepadMeta = data.meta;
-      renderNotepadMeta(data.meta);
-      window.setTimeout(() => scheduleNotepadRecalc(), 0);
-    } catch (e) {
-      setQuoteStatus('notepad', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
   function renderNotepadMeta(meta) {
     // Все обязательные поля начинают пустыми: значения выбирает пользователь.
     const fill = (selector, html) => { const el = $(selector); el.innerHTML = emptyOption() + html; el.value = ''; };
@@ -4184,51 +4108,20 @@
   }
 
 
-  async function openBrochureCalculator() {
-    showView('brochure');
-    if (!state.brochureMeta) await loadBrochureMeta();
-  }
-
-  async function loadBrochureMeta() {
-    setQuoteStatus('brochure', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=brochure' });
-      state.brochureMeta = data.meta;
-      renderBrochureMeta(data.meta);
-      window.setTimeout(() => scheduleBrochureRecalc(), 0);
-    } catch (e) {
-      setQuoteStatus('brochure', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function brochureSelect(selector, rows, selected = '', emptyLabel = null) {
-    const el = $(selector); if (!el) return;
-    const values = Array.isArray(rows) ? rows : [];
-    const out = [];
-    if (emptyLabel !== null) out.push(`<option value="">${escapeHtml(emptyLabel)}</option>`);
-    out.push(...values.map(v => {
-      const value = typeof v === 'string' ? v : v.id;
-      const label = typeof v === 'string' ? v : (v.label ?? v.id);
-      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
-    }));
-    el.innerHTML = out.join('');
-    if (selected && values.some(v => (typeof v === 'string' ? v : v.id) === selected)) el.value = selected;
-  }
-
   function renderBrochureMeta(meta) {
     // Все обязательные поля начинают пустыми: значения выбирает пользователь.
-    brochureSelect('#brochureFormat', meta.formats || [], '', EMPTY_CHOICE);
-    brochureSelect('#brochureBindingSide', meta.binding_sides || [], '', EMPTY_CHOICE);
-    brochureSelect('#brochureBinding', meta.bindings || [], '', EMPTY_CHOICE);
+    fillSelect('#brochureFormat', meta.formats || [], '', EMPTY_CHOICE);
+    fillSelect('#brochureBindingSide', meta.binding_sides || [], '', EMPTY_CHOICE);
+    fillSelect('#brochureBinding', meta.bindings || [], '', EMPTY_CHOICE);
 
     const order = ['4+0','4+4','1+0','1+1'];
     const prints = [...(meta.print_types || [])].sort((a,b) => {
       const ai=order.indexOf(a), bi=order.indexOf(b); return (ai<0?999:ai)-(bi<0?999:bi);
     });
-    brochureSelect('#brochureBlockPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
-    brochureSelect('#brochureCoverPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
-    brochureSelect('#brochureBlockLamination', meta.laminations || [], '', 'Без ламинации');
-    brochureSelect('#brochureCoverLamination', meta.laminations || [], '', 'Без ламинации');
+    fillSelect('#brochureBlockPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
+    fillSelect('#brochureCoverPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
+    fillSelect('#brochureBlockLamination', meta.laminations || [], '', 'Без ламинации');
+    fillSelect('#brochureCoverLamination', meta.laminations || [], '', 'Без ламинации');
 
     $('#brochureQuantity').value = '';
     $('#brochureTotalPages').value = '';
@@ -4270,8 +4163,8 @@
     const currentBlock=$('#brochureBlockPaper').value;
     const currentCover=$('#brochureCoverPaper').value;
     const allowed=row?.allowed_papers?.length ? row.allowed_papers : (meta.papers || []);
-    brochureSelect('#brochureBlockPaper', allowed, allowed.includes(currentBlock) ? currentBlock : '', EMPTY_CHOICE);
-    brochureSelect('#brochureCoverPaper', allowed, allowed.includes(currentCover) ? currentCover : '', EMPTY_CHOICE);
+    fillSelect('#brochureBlockPaper', allowed, allowed.includes(currentBlock) ? currentBlock : '', EMPTY_CHOICE);
+    fillSelect('#brochureCoverPaper', allowed, allowed.includes(currentCover) ? currentCover : '', EMPTY_CHOICE);
     updateBrochureLayoutInfo(); scheduleBrochureRecalc();
   }
 
@@ -4448,41 +4341,9 @@
     const s=result.selection||{}; const postpress=(s.post_processing||[]).map(x=>x.name).join(', '); const additionalServices=(s.logistics||[]).join(', '); return {title:'Брошюра',format:result.format.label,quantity:`${formatInt(result.quantity)} шт.`,spread_size:`${result.layout.spread.width}×${result.layout.spread.height} мм`,total_pages:formatInt(result.requested_total_pages),block_pages:formatInt(result.calculation_block_pages),cover_pages:result.cover_page_count?formatInt(result.cover_page_count):'',block:`${s.block_paper}, ${printTypeLabel(s.block_print)}`,block_lamination:s.block_lamination?`Ламинация блока: ${s.block_lamination}`:'',binding:s.binding||'без скрепления',binding_side:brochureSideLabel(s.binding_side),cover:s.has_cover?`Обложка/подложка: ${s.cover_paper}, ${printTypeLabel(s.cover_print)}`:'Обложка/подложка: без отдельной обложки и подложки',cover_lamination:s.cover_lamination?`Ламинация обложки: ${s.cover_lamination}`:'',postpress,postpress_plain:postpress,services:postpress,services_plain:postpress,assembly:result.assembly_enabled?'Сборка: включена':'',additional_services:additionalServices,additional_services_plain:additionalServices,logistics:additionalServices,logistics_plain:additionalServices,lead_time:result.production_time?.label||'уточняйте',total:`${formatMoney(result.selling_price)} ₽`,unit_price:`${formatMoney(result.price_per_piece)} ₽`};
   }
 
-  async function openCalendarCalculator() {
-    showView('calendar');
-    if (!state.calendarMeta) await loadCalendarMeta();
-  }
-
-  async function loadCalendarMeta() {
-    setQuoteStatus('calendar', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=calendar' });
-      state.calendarMeta = data.meta;
-      renderCalendarMeta(data.meta);
-      window.setTimeout(() => scheduleCalendarRecalc(), 0);
-    } catch (e) {
-      setQuoteStatus('calendar', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function fillCalendarSelect(selector, values, selected = '', emptyLabel = null) {
-    const el = $(selector);
-    if (!el) return;
-    const rows = Array.isArray(values) ? values : [];
-    const options = [];
-    if (emptyLabel !== null) options.push(`<option value="">${escapeHtml(emptyLabel)}</option>`);
-    options.push(...rows.map(v => {
-      const value = typeof v === 'string' ? v : v.id;
-      const label = typeof v === 'string' ? v : (v.label ?? v.id);
-      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
-    }));
-    el.innerHTML = options.join('');
-    if (selected && rows.some(v => (typeof v === 'string' ? v : v.id) === selected)) el.value = selected;
-  }
-
   function renderCalendarMeta(meta) {
     // Все обязательные поля начинают пустыми: значения выбирает пользователь.
-    fillCalendarSelect('#calendarProductType', meta.product_types || [], '', EMPTY_CHOICE);
+    fillSelect('#calendarProductType', meta.product_types || [], '', EMPTY_CHOICE);
     $('#calendarQuantity').value = '';
 
     const papers = meta.papers || [];
@@ -4496,13 +4357,13 @@
     [
       '#calendarQuarterlyHeaderPaper','#calendarMini3HeaderPaper','#calendarMini3BackingPaper',
       '#calendarFlipBlockPaper','#calendarFlipCoverPaper'
-    ].forEach(sel => fillCalendarSelect(sel, papers, '', EMPTY_CHOICE));
-    ['#calendarQuarterlyHeaderPrint','#calendarMini3HeaderPrint','#calendarMini3BackingPrint'].forEach(sel => fillCalendarSelect(sel, prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE));
-    ['#calendarQuarterlyHeaderLamination','#calendarMini3HeaderLamination','#calendarMini3BackingLamination','#calendarFlipCoverLamination'].forEach(sel => fillCalendarSelect(sel, laminations, '', 'Без ламинации'));
+    ].forEach(sel => fillSelect(sel, papers, '', EMPTY_CHOICE));
+    ['#calendarQuarterlyHeaderPrint','#calendarMini3HeaderPrint','#calendarMini3BackingPrint'].forEach(sel => fillSelect(sel, prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE));
+    ['#calendarQuarterlyHeaderLamination','#calendarMini3HeaderLamination','#calendarMini3BackingLamination','#calendarFlipCoverLamination'].forEach(sel => fillSelect(sel, laminations, '', 'Без ламинации'));
 
     const qSpec = meta.specs?.quarterly || {};
     const qBlockPapers = qSpec.individual_blocks?.allowed_papers || [];
-    fillCalendarSelect('#calendarQuarterlyBlockPaper', qBlockPapers, '', EMPTY_CHOICE);
+    fillSelect('#calendarQuarterlyBlockPaper', qBlockPapers, '', EMPTY_CHOICE);
     const panelRoot = $('#calendarQuarterlyPanels');
     const adFields = qSpec.ad_fields || [];
     const blank = qSpec.blank_backing || { width:155, height:297 };
@@ -4530,7 +4391,7 @@
 
     const mSpec = meta.specs?.mini3 || {};
     const mBlockPapers = mSpec.individual_blocks?.allowed_papers || [];
-    fillCalendarSelect('#calendarMini3BlockPaper', mBlockPapers, '', EMPTY_CHOICE);
+    fillSelect('#calendarMini3BlockPaper', mBlockPapers, '', EMPTY_CHOICE);
     $('#calendarMini3StockHint').textContent = `Готовые блоки закупаются кратно ${mSpec.standard_blocks?.purchase_step || 50} комплектам.`;
     $('#calendarMini3BlockHint').textContent = `${mSpec.individual_blocks?.pages_per_calendar || 12} страниц ${mSpec.individual_blocks?.width || 297}×${mSpec.individual_blocks?.height || 207} мм; ${mSpec.individual_blocks?.pieces_per_sheet || 2} страницы на SRA3.`;
 
@@ -4764,25 +4625,6 @@
   }
 
 
-  async function openFilmCalculator() {
-    showView('film');
-    if (!state.filmMeta) await loadFilmMeta(false);
-  }
-
-  async function loadFilmMeta(preserve = false) {
-    const previous = preserve && state.filmMeta ? collectFilmParams() : null;
-    if (!preserve) setQuoteStatus('film', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=film' });
-      state.filmMeta = data.meta;
-      renderFilmMeta(data.meta, previous);
-      window.setTimeout(() => scheduleFilmRecalc(), 0);
-      if (state.filmHasCalculated && preserve) await calculateFilm(false);
-    } catch (e) {
-      setQuoteStatus('film', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
   // Поставщик выбирается только у админа; пустое значение — автоподбор.
   function filmCurrentSupplier() {
     return state.admin ? ($('#filmSupplier')?.value || '') : '';
@@ -4803,43 +4645,21 @@
     });
   }
 
-  function filmCurrentMaterial() {
-    const id = $('#filmMaterial')?.value || '';
-    return (state.filmMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
   function filmContextRows(kind) {
-    const material = filmCurrentMaterial();
+    const material = wideCurrentMaterial('film');
     if (!material) return [];
     const sid = filmCurrentSupplier();
     if (sid && material.by_supplier?.[sid]) return material.by_supplier[sid][kind] || [];
     return material[kind] || [];
   }
 
-  function fillFilmSelect(selector, rows, selected = '', empty = null) {
-    const el = $(selector); if (!el) return;
-    const options = [];
-    if (empty !== null) options.push(`<option value="">${escapeHtml(empty)}</option>`);
-    options.push(...rows.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`));
-    el.innerHTML = options.join('');
-    if (rows.some(x => x.id === selected)) el.value = selected;
-    else if (rows[0] && empty === null) el.value = rows[0].id;
-    else if (empty !== null) el.value = '';
-  }
-
   function renderFilmMeta(meta, previous = null) {
     renderExtraServices('film', meta, () => scheduleFilmRecalc());
     if (previous?.logistics) setExtraServices('film', previous.logistics);
-    const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) fillFilmSelect('#filmSupplier', meta.suppliers || [], previous?.supplier_id || '', 'Авто (по приоритету)');
+    if (state.admin) fillSelect('#filmSupplier', meta.suppliers || [], previous?.supplier_id || '', 'Авто (по приоритету)');
     else $('#filmSupplier').innerHTML = '';
     $('#filmUrgent').checked = previous?.supplier_mode === 'urgent';
-    $('#filmWidth').min = limits.min_width_mm ?? 1; $('#filmWidth').max = limits.max_width_mm ?? 100000;
-    $('#filmHeight').min = limits.min_height_mm ?? 1; $('#filmHeight').max = limits.max_height_mm ?? 100000;
-    $('#filmQuantity').max = limits.max_quantity ?? 10000;
-    $('#filmWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
-    $('#filmHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
-    $('#filmQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
+    renderWideSizeFields('film', meta, previous);
     populateFilmMaterials(previous?.material_id || '');
     populateFilmQualities(previous?.quality_id || '');
     populateFilmLaminations(previous?.services?.laminaciya_id || '');
@@ -4854,21 +4674,21 @@
     const rows = filmMaterialRows();
     const el = $('#filmMaterial'); if (!el) return;
     const current = selected || el.value;
-    fillFilmSelect('#filmMaterial', rows, current);
+    fillSelect('#filmMaterial', rows, current);
   }
 
   function populateFilmQualities(selected = '') {
     const rows = filmContextRows('qualities');
     const el = $('#filmQuality'); if (!el) return;
     const current = selected || el.value;
-    fillFilmSelect('#filmQuality', rows, current);
+    fillSelect('#filmQuality', rows, current);
     updateFilmLakVisibility();
   }
 
   function populateFilmLaminations(selected = '') {
     const rows = filmContextRows('laminations');
     const current = selected || $('#filmLamination')?.value || '';
-    fillFilmSelect('#filmLamination', rows, current, 'Без ламинации');
+    fillSelect('#filmLamination', rows, current, 'Без ламинации');
   }
 
   function updateFilmContext() {
@@ -4930,58 +4750,11 @@
   function filmCopyContext(result){return commonWideCopyContext('Печать на плёнке',result);}
 
 
-  async function openBannerCalculator() {
-    showView('banner');
-    if (!state.bannerMeta) await loadBannerMeta(false);
-  }
-
-  async function loadBannerMeta(preserve = false) {
-    const previous = preserve && state.bannerMeta ? collectBannerParams() : null;
-    if (!preserve) setQuoteStatus('banner', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=banner' });
-      state.bannerMeta = data.meta;
-      renderBannerMeta(data.meta, previous);
-      window.setTimeout(() => scheduleBannerRecalc(), 0);
-      if (state.bannerHasCalculated && preserve) await calculateBanner(false);
-    } catch (e) { setQuoteStatus('banner', 'error', `Не удалось загрузить настройки: ${e.message}`); }
-  }
-
-  function bannerMaterialRows() {
-    const rows = state.bannerMeta?.materials || [];
-    if (!state.admin || $('#bannerSupplierMode')?.value !== 'manual') return rows;
-    const sid = $('#bannerSupplier')?.value || '';
-    return rows.filter(row => !!row.by_supplier?.[sid]);
-  }
-
-  function bannerCurrentMaterial() {
-    const id = $('#bannerMaterial')?.value || '';
-    return (state.bannerMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
-  function bannerQualityRows() {
-    const material = bannerCurrentMaterial(); if (!material) return [];
-    if (state.admin && $('#bannerSupplierMode')?.value === 'manual') return material.by_supplier?.[$('#bannerSupplier')?.value || '']?.qualities || [];
-    return material.qualities || [];
-  }
-
   function renderBannerMeta(meta, previous = null) {
     renderExtraServices('banner', meta, () => scheduleBannerRecalc());
     if (previous?.logistics) setExtraServices('banner', previous.logistics);
-    const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) {
-      fillFilmSelect('#bannerSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
-      fillFilmSelect('#bannerSupplier', meta.suppliers || [], previous?.supplier_id || '');
-    } else {
-      $('#bannerSupplierMode').innerHTML = '<option value="auto_cheapest">Авто</option>';
-      $('#bannerSupplier').innerHTML = '';
-    }
-    $('#bannerWidth').min = limits.min_width_mm ?? 1; $('#bannerWidth').max = limits.max_width_mm ?? 100000;
-    $('#bannerHeight').min = limits.min_height_mm ?? 1; $('#bannerHeight').max = limits.max_height_mm ?? 100000;
-    $('#bannerQuantity').max = limits.max_quantity ?? 10000;
-    $('#bannerWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
-    $('#bannerHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
-    $('#bannerQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
+    renderWideSupplierFields('banner', meta, previous);
+    renderWideSizeFields('banner', meta, previous);
     populateBannerMaterials(previous?.material_id || '');
     populateBannerQualities(previous?.quality_id || '');
     const services = previous?.services || {};
@@ -5001,10 +4774,10 @@
   }
 
   function populateBannerMaterials(selected = '') {
-    const rows = bannerMaterialRows();
-    fillFilmSelect('#bannerMaterial', rows, selected || $('#bannerMaterial')?.value || '');
+    const rows = wideMaterialRows('banner');
+    fillSelect('#bannerMaterial', rows, selected || $('#bannerMaterial')?.value || '');
   }
-  function populateBannerQualities(selected = '') { fillFilmSelect('#bannerQuality', bannerQualityRows(), selected || $('#bannerQuality')?.value || ''); }
+  function populateBannerQualities(selected = '') { fillSelect('#bannerQuality', wideQualityRows('banner'), selected || $('#bannerQuality')?.value || ''); }
   function updateBannerContext() {
     const manual = state.admin && $('#bannerSupplierMode')?.value === 'manual';
     $('#bannerSupplierRow')?.classList.toggle('hidden', !manual);
@@ -5055,64 +4828,11 @@
   function bannerCopyContext(result){return commonWideCopyContext('Баннеры',result);}
 
 
-  async function openOtherCalculator() {
-    showView('other');
-    if (!state.otherMeta) await loadOtherMeta(false);
-  }
-
-  async function loadOtherMeta(preserve = false) {
-    const previous = preserve && state.otherMeta ? collectOtherParams() : null;
-    if (!preserve) setQuoteStatus('other', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=other' });
-      state.otherMeta = data.meta;
-      renderOtherMeta(data.meta, previous);
-      window.setTimeout(() => scheduleOtherRecalc(), 0);
-      if (state.otherHasCalculated && preserve) await calculateOther(false);
-    } catch (e) {
-      setQuoteStatus('other', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function otherMaterialRows() {
-    const rows = state.otherMeta?.materials || [];
-    if (!state.admin || $('#otherSupplierMode')?.value !== 'manual') return rows;
-    const sid = $('#otherSupplier')?.value || '';
-    return rows.filter(row => !!row.by_supplier?.[sid]);
-  }
-
-  function otherCurrentMaterial() {
-    const id = $('#otherMaterial')?.value || '';
-    return (state.otherMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
-  function otherQualityRows() {
-    const material = otherCurrentMaterial();
-    if (!material) return [];
-    if (state.admin && $('#otherSupplierMode')?.value === 'manual') {
-      const sid = $('#otherSupplier')?.value || '';
-      return material.by_supplier?.[sid]?.qualities || [];
-    }
-    return material.qualities || [];
-  }
-
   function renderOtherMeta(meta, previous = null) {
     renderExtraServices('other', meta, () => scheduleOtherRecalc());
     if (previous?.logistics) setExtraServices('other', previous.logistics);
-    const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) {
-      fillFilmSelect('#otherSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
-      fillFilmSelect('#otherSupplier', meta.suppliers || [], previous?.supplier_id || '');
-    } else {
-      $('#otherSupplierMode').innerHTML = '<option value="auto_cheapest">Авто</option>';
-      $('#otherSupplier').innerHTML = '';
-    }
-    $('#otherWidth').min = limits.min_width_mm ?? 1; $('#otherWidth').max = limits.max_width_mm ?? 100000;
-    $('#otherHeight').min = limits.min_height_mm ?? 1; $('#otherHeight').max = limits.max_height_mm ?? 100000;
-    $('#otherQuantity').max = limits.max_quantity ?? 10000;
-    $('#otherWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
-    $('#otherHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
-    $('#otherQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
+    renderWideSupplierFields('other', meta, previous);
+    renderWideSizeFields('other', meta, previous);
     updateOtherSupplierVisibility();
     populateOtherMaterials(previous?.material_id || '');
     populateOtherQualities(previous?.quality_id || '');
@@ -5127,15 +4847,15 @@
   }
 
   function populateOtherMaterials(selected = '') {
-    const rows = otherMaterialRows();
+    const rows = wideMaterialRows('other');
     const el = $('#otherMaterial'); if (!el) return;
-    fillFilmSelect('#otherMaterial', rows, selected || el.value);
+    fillSelect('#otherMaterial', rows, selected || el.value);
   }
 
   function populateOtherQualities(selected = '') {
-    const rows = otherQualityRows();
+    const rows = wideQualityRows('other');
     const el = $('#otherQuality'); if (!el) return;
-    fillFilmSelect('#otherQuality', rows, selected || el.value);
+    fillSelect('#otherQuality', rows, selected || el.value);
   }
 
   function updateOtherContext() {
@@ -5183,30 +4903,6 @@
 
 
 
-  async function openStickerCalculator() {
-    showView('stickers');
-    if (!state.stickerMeta) await loadStickerMeta(false);
-  }
-
-  async function loadStickerMeta(preserve = false) {
-    const previous = preserve && state.stickerMeta ? collectStickerParams() : null;
-    if (!preserve) setQuoteStatus('stickers', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=stickers' });
-      state.stickerMeta = data.meta;
-      renderStickerMeta(data.meta, previous);
-      window.setTimeout(() => scheduleStickerRecalc(), 0);
-      if (state.stickerHasCalculated && preserve) await calculateStickers(false);
-    } catch (e) {
-      setQuoteStatus('stickers', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function stickerCurrentMaterial() {
-    const id = $('#stickersMaterial')?.value || '';
-    return (state.stickerMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
   function populateStickerMaterials(selected = '') {
     const rows = state.stickerMeta?.materials || [];
     const el = $('#stickersMaterial'); if (!el) return;
@@ -5217,7 +4913,7 @@
   }
 
   function populateStickerQualities(selected = '') {
-    const material = stickerCurrentMaterial();
+    const material = wideCurrentMaterial('stickers');
     const rows = material?.qualities || [];
     const el = $('#stickersQuality'); if (!el) return;
     const current = selected || el.value;
@@ -5433,7 +5129,6 @@
   // ───────── Комментарий для истории и сравнение тиражей (цифровая печать) ─────────
   // Цены сравнения считает сервер (calculator.compare): здесь только ввод тиражей и показ.
   // Варианты — альтернативы одного изделия, их стоимости не суммируются.
-  const DIGITAL_DOMS = ['sheet', 'notepad', 'brochure', 'calendar'];
   const COMMENT_MAX = 1000;
   const COMPARE_MIN = 2, COMPARE_MAX = 5, COMPARE_QTY_MAX = 1000000;
   const compareState = {};
@@ -5452,7 +5147,7 @@
   }
 
   function bindComments() {
-    for (const dom of Object.keys(QUOTE_MODULES)) {
+    for (const dom of MODULE_IDS) {
       const field = $(`#${dom}Comment`); if (!field) continue;
       field.addEventListener('input', () => syncCommentUi(dom));
       $(`#${dom}CommentClear`)?.addEventListener('click', () => { field.value = ''; syncCommentUi(dom); field.focus(); });
@@ -5611,7 +5306,7 @@
 
   // Вызывается при любой смене статуса расчёта калькулятора.
   function compareOnQuote(dom) {
-    if (!DIGITAL_DOMS.includes(dom)) return;
+    if (!DIGITAL_MODULES.includes(dom)) return;
     const s = cmpState(dom);
     if (!s.data) return;
     const stale = compareSignature(dom) !== s.signature;
@@ -5696,7 +5391,7 @@
   }
 
   function bindCompare() {
-    for (const dom of DIGITAL_DOMS) {
+    for (const dom of DIGITAL_MODULES) {
       const s = cmpState(dom), panel = $(`#${dom}Compare`); if (!panel) continue;
       $(`#${dom}CompareToggle`)?.addEventListener('click', () => toggleCompare(dom));
       $(`#${dom}CompareClose`)?.addEventListener('click', () => toggleCompare(dom, false));
@@ -5770,7 +5465,7 @@
       const saved = JSON.parse(window.sessionStorage.getItem(PROPOSAL_KEY) || 'null');
       if (!saved || saved.v !== 1 || !Array.isArray(saved.items)) return;
       Object.assign(proposal, {
-        items: saved.items.filter(i => i && typeof i.module === 'string' && i.params && DIGITAL_DOMS.includes(i.module)).slice(0, PROPOSAL_MAX_ITEMS),
+        items: saved.items.filter(i => i && typeof i.module === 'string' && i.params && DIGITAL_MODULES.includes(i.module)).slice(0, PROPOSAL_MAX_ITEMS),
         title: String(saved.title || ''), comment: String(saved.comment || '').slice(0, COMMENT_MAX), basedOn: saved.basedOn || null,
         dirty: !!saved.dirty, mode: saved.mode === 'admin' ? 'admin' : 'manager', editingUid: saved.editingUid || null, configVersion: Number(saved.configVersion || 0),
       });
@@ -5877,7 +5572,7 @@
 
   function syncEditBars() {
     const item = proposal.items.find(i => i.uid === proposal.editingUid);
-    for (const dom of DIGITAL_DOMS) {
+    for (const dom of DIGITAL_MODULES) {
       const bar = $(`#${dom}EditBar`); if (!bar) continue;
       const active = !!item && item.module === dom;
       bar.hidden = !active;
@@ -5889,7 +5584,7 @@
   function renderProposal() {
     syncProposalCounter();
     syncEditBars();
-    for (const dom of DIGITAL_DOMS) syncProposalButton(dom);
+    for (const dom of DIGITAL_MODULES) syncProposalButton(dom);
     const dialog = $('#proposalDialog'); if (!dialog?.open) return;
     const list = $('#proposalItems');
     const focused = document.activeElement?.closest?.('.proposal-item')?.dataset.uid;
@@ -6189,7 +5884,7 @@
       if (!value) { e.target.value = item.title; return; }
       item.title = value; e.target.value = value; touchProposal(); syncEditBars();
     });
-    for (const dom of DIGITAL_DOMS) {
+    for (const dom of DIGITAL_MODULES) {
       $(`#${dom}AddToProposal`)?.addEventListener('click', () => addCurrentToProposal(dom));
       $(`#${dom}EditCancel`)?.addEventListener('click', cancelProposalEdit);
     }
@@ -6200,32 +5895,13 @@
   // Лазерная гравировка: собственное производство. Цена строится по времени у станка
   // (площадь × заполнение / производительность режима + рез + руки), не как наценка на
   // закупку. Форма и блок результата — те же общие компоненты, что у остальных модулей.
-  async function openLaserCalculator() {
-    showView('laser');
-    if (!state.laserMeta) await loadLaserMeta(false);
-  }
-
-  async function loadLaserMeta(preserve = false) {
-    const previous = preserve && state.laserMeta ? collectLaserParams() : null;
-    if (!preserve) setQuoteStatus('laser', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=laser' });
-      state.laserMeta = data.meta;
-      renderLaserMeta(data.meta, previous);
-      window.setTimeout(() => scheduleLaserRecalc(), 0);
-      if (state.laserHasCalculated && preserve) await calculateLaser(false);
-    } catch (e) {
-      setQuoteStatus('laser', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
   function renderLaserMeta(meta, previous = null) {
     renderExtraServices('laser', meta, () => scheduleLaserRecalc());
     if (previous?.logistics) setExtraServices('laser', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
-    fillFilmSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
-    fillFilmSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
-    fillFilmSelect('#laserFill', meta.fill_levels || [], previous?.fill_id || '', EMPTY_CHOICE);
+    fillSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
+    fillSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
+    fillSelect('#laserFill', meta.fill_levels || [], previous?.fill_id || '', EMPTY_CHOICE);
     const w = $('#laserWidth'), h = $('#laserHeight'), q = $('#laserQuantity');
     if (w) { w.min = limits.min_width_mm ?? 1; w.max = limits.max_width_mm ?? 2000; w.value = String(previous?.width_mm ?? d.width_mm ?? 70); }
     if (h) { h.min = limits.min_height_mm ?? 1; h.max = limits.max_height_mm ?? 2000; h.value = String(previous?.height_mm ?? d.height_mm ?? 30); }
@@ -6416,7 +6092,8 @@
     bindSheetWorkspace();
 
     // Блок цены: одни и те же кнопки у всех калькуляторов. Копируется только актуальный расчёт.
-    for (const [dom, module] of Object.entries(QUOTE_MODULES)) {
+    for (const dom of MODULE_IDS) {
+      const module = dom;
       const copyClient = () => window.CalculatorQuote.copy(module, 'client');
       quoteEl(dom, 'SummaryCopy')?.addEventListener('click', copyClient);
       quoteEl(dom, 'MobileCopy')?.addEventListener('click', copyClient);

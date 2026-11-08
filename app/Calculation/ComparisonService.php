@@ -15,7 +15,7 @@ use Throwable;
  */
 final class ComparisonService
 {
-    public const MODULES = ['sheet', 'notepad', 'brochure', 'calendar'];
+    public const MODULES = Modules::DIGITAL;
     public const MIN_QUANTITIES = 2;
     public const MAX_QUANTITIES = 5;
     public const MAX_QUANTITY = 1000000;

@@ -21,7 +21,7 @@
 | Страница и первоначальная установка | `index.php`, `install.php` |
 | API и серверные проверки | `api.php`, `app/Http/`, `app/Security/` |
 | Инициализация и локальные параметры | `app/Bootstrap.php`, `app/Config/AppConfig.php`, игнорируемый `app/config/local.php` |
-| Расчёты | `app/Calculation/CalculationService.php`, `Digital/`, `Wideformat/`, `Laser/` |
+| Расчёты | `app/Calculation/CalculationService.php`, `Modules.php`, `ModuleCalculator.php`, `Digital/` (общие правила — трейт `DigitalPricing`), `Wideformat/` (`RollPrintCalculator`), `Laser/` |
 | Прогрессивная наценка | `app/Calculation/MarkupPolicy.php`, [MARKUP](MARKUP.md) |
 | Прайс | `app/Configuration/`: ConfigRepository, ConfigVersionService, ConfigTransfer, WideformatValidator |
 | История (комментарии, поиск по словам и периоду, предложения в списке) | `app/Calculation/HistoryService.php` |
@@ -37,7 +37,7 @@ other, stickers и (с 2.24.0) laser — лазерная гравировка �
 (см. [LASER](LASER.md)). С 2.23.0 четыре калькулятора цифровой печати (sheet, notepad,
 brochure, calendar) открываются с пустыми обязательными полями: серверные
 `defaults` в мета-данных остались, но интерфейс их не подставляет, расчёт
-начинается после заполнения всех полей (см. [FRONTEND](FRONTEND.md)). Наличие реализации определяется CalculationService и кодом,
+начинается после заполнения всех полей (см. [FRONTEND](FRONTEND.md)). Наличие реализации определяется CalculationService (список — `Modules`) и кодом,
 а не исторической меткой legacy в seed-каталоге.
 
 ## Коммерческая логика

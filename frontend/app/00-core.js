@@ -9,6 +9,11 @@
   state.configEditorChecksum = '';
   state.copyTemplates = null;
 
+  // Модули калькулятора в порядке меню; первые четыре — цифровая печать (сравнение тиражей и
+  // предложения). Тот же список на сервере — CalcV2\Calculation\Modules.
+  const DIGITAL_MODULES = ['sheet', 'notepad', 'brochure', 'calendar'];
+  const MODULE_IDS = [...DIGITAL_MODULES, 'film', 'banner', 'other', 'stickers', 'laser'];
+
   const CONFIG_SCOPE_LABELS = {
     digital: 'Цифровая печать',
     wideformat: 'Широкоформатная печать',

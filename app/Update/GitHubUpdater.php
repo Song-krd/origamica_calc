@@ -27,17 +27,17 @@ final class GitHubUpdater
     public function check(bool $force = false): array
     {
         $token = $this->token();
-        $base = ['configured'=>$token !== '', 'current_version'=>(string)$this->current['version'], 'available'=>false];
+        $base = ['configured' => $token !== '', 'current_version' => (string)$this->current['version'], 'available' => false];
         if ($token === '') return $base;
         $releases = $this->catalog($token, $force);
-        if (!$releases) return $base + ['message'=>'В репозитории пока нет стабильных релизов.'];
+        if (!$releases) return $base + ['message' => 'В репозитории пока нет стабильных релизов.'];
         $latest = $releases[count($releases)-1];
         $next = null;
         foreach ($releases as $release) {
             if (version_compare($release['version'], $base['current_version'], '>')) { $next = $release; break; }
         }
-        return array_replace($base, ['available'=>$next !== null,'latest_version'=>$latest['version'],
-            'latest_notes'=>$latest['notes'],'release'=>$next,'intermediate'=>$next !== null && $next['version'] !== $latest['version']]);
+        return array_replace($base, ['available' => $next !== null,'latest_version' => $latest['version'],
+            'latest_notes' => $latest['notes'],'release' => $next,'intermediate' => $next !== null && $next['version'] !== $latest['version']]);
     }
 
     public function saveToken(string $token): void
@@ -52,7 +52,7 @@ final class GitHubUpdater
         $file = @fopen($tmp, 'x');
         if ($file === false) throw new RuntimeException('Не удалось сохранить подключение GitHub.');
         try {
-            $json = json_encode(['token'=>$token], JSON_THROW_ON_ERROR);
+            $json = json_encode(['token' => $token], JSON_THROW_ON_ERROR);
             if (!chmod($tmp, 0600) || fwrite($file, $json) !== strlen($json)) throw new RuntimeException('Не удалось сохранить подключение GitHub. Проверьте права storage/updates.');
             fclose($file); $file = null;
             if (!rename($tmp, $path)) throw new RuntimeException('Не удалось сохранить подключение GitHub. Проверьте права storage/updates.');
@@ -125,16 +125,16 @@ final class GitHubUpdater
                     || ($a['state'] ?? '') !== 'uploaded' || !is_int($a['id'] ?? null) || $a['id'] < 1
                     || !is_int($a['size'] ?? null) || $a['size'] < 1 || $a['size'] > self::MAX_PACKAGE
                     || !preg_match('/^sha256:([a-f0-9]{64})$/D', (string)($a['digest'] ?? ''), $hash)) continue;
-                $asset = ['id'=>$a['id'],'size'=>$a['size'],'sha256'=>$hash[1]];
+                $asset = ['id' => $a['id'], 'size' => $a['size'], 'sha256' => $hash[1]];
                 break;
             }
-            $releases[] = ['version'=>$version,'notes'=>mb_strcut((string)($row['body'] ?? ''),0,100000,'UTF-8'),
-                'url'=>'https://github.com/Song-krd/origamica_calc/releases/tag/'.rawurlencode((string)$row['tag_name']), 'asset'=>$asset];
+            $releases[] = ['version' => $version,'notes' => mb_strcut((string)($row['body'] ?? ''),0,100000,'UTF-8'),
+                'url' => 'https://github.com/Song-krd/origamica_calc/releases/tag/'.rawurlencode((string)$row['tag_name']), 'asset' => $asset];
         }
         usort($releases, static fn($a,$b)=>version_compare($a['version'],$b['version']));
         if ($cache) {
             $this->directory($this->root.'/storage/tmp');
-            @file_put_contents($path, json_encode(['key'=>$key,'expires'=>time()+600,'releases'=>$releases], JSON_INVALID_UTF8_SUBSTITUTE), LOCK_EX);
+            @file_put_contents($path, json_encode(['key' => $key,'expires' => time()+600,'releases' => $releases], JSON_INVALID_UTF8_SUBSTITUTE), LOCK_EX);
         }
         return $releases;
     }

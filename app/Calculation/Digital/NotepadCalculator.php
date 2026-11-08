@@ -3,56 +3,31 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
-require_once __DIR__ . '/../ExtraServices.php';
-
 use CalcV2\Calculation\ExtraServices;
-use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
+use CalcV2\Calculation\ModuleCalculator;
+use RuntimeException;
 
-require_once __DIR__ . '/../MarkupPolicy.php';
-
-require_once __DIR__ . '/ProductionTimes.php';
-require_once __DIR__ . '/PrintTiers.php';
-
-final class NotepadCalculator
+/** Блокноты на пружине: обложка с подложкой и блок, тариф печати по общему листажу. */
+final class NotepadCalculator implements ModuleCalculator
 {
-    /** @var array<string,mixed> */
-    private array $config;
+    use DigitalPricing;
 
-    /** @param array<string,mixed> $config */
-    public function __construct(array $config)
-    {
-        $this->config = $config;
-    }
+    private const MODULE = 'notepad';
 
     /** @return array<string,mixed> */
-    public function meta(): array
+    public function meta(bool $isAdmin = false): array
     {
-        $formats = [];
-        $formatIndex = 0;
-        foreach ($this->productFormats() as $name => $row) {
-            if (!$this->supportsModule((array)$row, 'notepad')) {
-                continue;
-            }
-            $formats[] = [
-                'id' => (string)$name,
-                'label' => (string)$name,
-                'width' => $row['width'] ?? null,
-                'height' => $row['height'] ?? null,
-                'pieces' => $row['pieces'] ?? null,
-                '_sort_order' => $this->formatSortOrder((string)$name, (array)$row, $formatIndex++),
-                'custom' => (string)$name === 'Кастомный',
-            ];
-        }
+        $formats = $this->formatOptions(static fn(string $name, array $row): array => [
+            'id' => $name,
+            'label' => $name,
+            'width' => $row['width'] ?? null,
+            'height' => $row['height'] ?? null,
+            'pieces' => $row['pieces'] ?? null,
+            'custom' => $name === 'Кастомный',
+        ]);
 
-
-        usort($formats, static fn(array $a, array $b): int => ((int)$a['_sort_order']) <=> ((int)$b['_sort_order']));
-        foreach ($formats as &$formatRow) {
-            unset($formatRow['_sort_order']);
-        }
-        unset($formatRow);
-
-        $paperPrices = (array)($this->config['PAPER_TYPES'] ?? []);
+        $paperPrices = $this->paperTypes();
         $coverPreferred = ['Мелованная 300г', 'DNS 300г', 'Пёрл', 'Тачкавер', 'Лён', 'Крафт'];
         $blockPreferred = ['Офсетная 80г', 'Мелованная 115г', 'Мелованная 150г', 'ColorCopy 160г'];
         // Legacy содержит «Тачкавер», но цены с таким ключом в CONFIG нет.
@@ -60,19 +35,11 @@ final class NotepadCalculator
         $coverPapers = array_values(array_filter($coverPreferred, static fn(string $name): bool => array_key_exists($name, $paperPrices)));
         $blockPapers = array_values(array_filter($blockPreferred, static fn(string $name): bool => array_key_exists($name, $paperPrices)));
 
-        $printTypes = [];
-        foreach (array_keys((array)($this->config['PRINT_PRICES'] ?? [])) as $type) {
-            $printTypes[(string)$type] = true;
-        }
-        foreach (array_keys((array)($this->config['PRINT_COEFFICIENTS'] ?? [])) as $type) {
-            $printTypes[(string)$type] = true;
-        }
-
         $laminations = [];
         $bindings = [];
         $services = [];
         foreach ($this->postProcessing() as $name => $row) {
-            if (!$this->supportsModule((array)$row, 'notepad')) {
+            if (!$this->supportsModule((array)$row, self::MODULE)) {
                 continue;
             }
             $entry = [
@@ -93,16 +60,16 @@ final class NotepadCalculator
         }
 
         return [
-            'module' => 'notepad',
+            'module' => self::MODULE,
             'title' => 'Блокноты',
             'formats' => $formats,
             'cover_papers' => $coverPapers,
             'block_papers' => $blockPapers,
-            'print_types' => array_values(array_keys($printTypes)),
+            'print_types' => $this->printTypeNames(),
             'laminations' => $laminations,
             'bindings' => $bindings,
             'services' => $services,
-            'logistics' => ExtraServices::meta($this->config, 'notepad'),
+            'logistics' => ExtraServices::meta($this->config, self::MODULE),
             'orientations' => [
                 ['id' => 'long', 'label' => 'По длинной стороне'],
                 ['id' => 'short', 'label' => 'По короткой стороне'],
@@ -196,7 +163,7 @@ final class NotepadCalculator
         }
 
         // Доп. услуги из «Настроек системы»: по себестоимости, без наценки, вне цены за штуку.
-        [$logisticsItems, $logisticsCost] = ExtraServices::items($n['logistics'], $this->config, 'notepad', $quantity);
+        [$logisticsItems, $logisticsCost] = ExtraServices::items($n['logistics'], $this->config, self::MODULE, $quantity);
 
         $productionCost = $coverPaperCost + $coverPrintCost + $coverLaminationCost
             + $blockPaperCost + $blockPrintCost + $bindingCost + $postProcessingCost;
@@ -215,7 +182,7 @@ final class NotepadCalculator
         $rawSellingPrice = $markupBase + $markup + $logisticsCost;
         $sellingPrice = $this->roundUp($rawSellingPrice, 50.0);
         $rounding = $sellingPrice - $rawSellingPrice;
-        $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
+        $taxRate = $this->taxRate();
         $tax = $sellingPrice * $taxRate;
         $profit = $sellingPrice - $tax - $totalCost;
         $unitPrice = $quantity > 0 ? max(0.0, $sellingPrice - $logisticsCost) / $quantity : 0.0;
@@ -224,10 +191,10 @@ final class NotepadCalculator
         if ($coverLamination !== null) {
             $productionItems[] = ['name' => $coverLamination['name'], 'group' => 'lamination'];
         }
-        $productionTime = ProductionTimes::calculate($this->config, 'notepad', $quantity, $productionItems);
+        $productionTime = ProductionTimes::calculate($this->config, self::MODULE, $quantity, $productionItems);
 
         $result = [
-            'module' => 'notepad',
+            'module' => self::MODULE,
             'title' => 'Блокноты',
             'quantity' => $quantity,
             'pages' => $n['pages'],
@@ -362,7 +329,7 @@ final class NotepadCalculator
     {
         $format = trim((string)($input['format'] ?? ''));
         $formats = $this->productFormats();
-        if ($format === '' || !isset($formats[$format]) || !$this->supportsModule((array)$formats[$format], 'notepad')) {
+        if ($format === '' || !isset($formats[$format]) || !$this->supportsModule((array)$formats[$format], self::MODULE)) {
             throw new RuntimeException('Выберите корректный формат блокнота.');
         }
 
@@ -413,14 +380,14 @@ final class NotepadCalculator
         $coverLamination = trim((string)($input['cover_lamination'] ?? ''));
         if ($coverLamination !== '') {
             $row = $this->postProcessing()[$coverLamination] ?? null;
-            if (!is_array($row) || !$this->supportsModule($row, 'notepad') || (($row['group'] ?? null) !== 'lamination' && !str_contains($coverLamination, 'Ламинация'))) {
+            if (!is_array($row) || !$this->supportsModule($row, self::MODULE) || (($row['group'] ?? null) !== 'lamination' && !str_contains($coverLamination, 'Ламинация'))) {
                 throw new RuntimeException('Выберите корректную ламинацию обложки.');
             }
         }
 
         $binding = trim((string)($input['binding'] ?? ''));
         $bindingRow = $this->postProcessing()[$binding] ?? null;
-        if ($binding === '' || !is_array($bindingRow) || !$this->supportsModule($bindingRow, 'notepad') || !str_contains($binding, 'Пружина')) {
+        if ($binding === '' || !is_array($bindingRow) || !$this->supportsModule($bindingRow, self::MODULE) || !str_contains($binding, 'Пружина')) {
             throw new RuntimeException('Выберите корректный тип пружины.');
         }
 
@@ -431,7 +398,7 @@ final class NotepadCalculator
                 continue;
             }
             $row = $this->postProcessing()[$name] ?? null;
-            if (!is_array($row) || !$this->supportsModule($row, 'notepad') || str_contains($name, 'Ламинация') || str_contains($name, 'Пружина')) {
+            if (!is_array($row) || !$this->supportsModule($row, self::MODULE) || str_contains($name, 'Ламинация') || str_contains($name, 'Пружина')) {
                 throw new RuntimeException('Недоступная услуга для блокнотов: ' . $name);
             }
             $postProcessing[] = $name;
@@ -456,68 +423,9 @@ final class NotepadCalculator
             'block_print' => $blockPrint,
             'binding' => $binding,
             'post_processing' => $postProcessing,
-            'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'notepad'),
+            'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, self::MODULE),
             'main_markup_percentage' => $markup,
         ];
-    }
-
-    /** @return array<string,array<string,mixed>> */
-
-    /** @param array<string,mixed> $row */
-    private function formatSortOrder(string $name, array $row, int $originalIndex): int
-    {
-        if ($name === 'Кастомный') {
-            return PHP_INT_MAX;
-        }
-
-        $explicit = $row['sortOrder'] ?? $row['sort_order'] ?? null;
-        if (is_numeric($explicit) && (int)$explicit > 0) {
-            return (int)$explicit;
-        }
-
-        $default = [
-            'A3' => 100,
-            'A4' => 200,
-            'A5' => 300,
-            'A6' => 400,
-            'A7' => 500,
-            'Визитка' => 600,
-            'Евро' => 700,
-            'Евро Визитка' => 800,
-            'Квадрат 200×200' => 900,
-            'Квадрат 200x200' => 900,
-        ];
-
-        return $default[$name] ?? (10000 + $originalIndex);
-    }
-
-    private function productFormats(): array
-    {
-        return (array)($this->config['SERVICES']['PRODUCT_FORMATS'] ?? []);
-    }
-
-    /** @return array<string,array<string,mixed>> */
-    private function postProcessing(): array
-    {
-        return (array)($this->config['SERVICES']['POST_PROCESSING'] ?? []);
-    }
-
-    /** @param array<string,mixed> $row */
-    private function supportsModule(array $row, string $module): bool
-    {
-        return in_array($module, array_map('strval', (array)($row['modules'] ?? [])), true);
-    }
-
-    private function paperPrice(string $paper): float
-    {
-        return max(0.0, (float)($this->config['PAPER_TYPES'][$paper] ?? 0));
-    }
-
-    private function isPrintTypeKnown(string $type): bool
-    {
-        if ($type === '') return false;
-        return array_key_exists($type, (array)($this->config['PRINT_PRICES'] ?? []))
-            || array_key_exists($type, (array)($this->config['PRINT_COEFFICIENTS'] ?? []));
     }
 
     /** @return array<string,mixed> */
@@ -546,23 +454,6 @@ final class NotepadCalculator
         ];
     }
 
-    /** @return array{pieces:int,orientation:string} */
-    private function customLayout(int $width, int $height): array
-    {
-        $area = (array)($this->config['PRINTABLE_AREA'] ?? []);
-        $printableWidth = max(1, (int)($area['width'] ?? 312));
-        $printableHeight = max(1, (int)($area['height'] ?? 440));
-        $bleed = max(0, (int)($area['bleed'] ?? 2));
-        $itemWidth = $width + ($bleed * 2);
-        $itemHeight = $height + ($bleed * 2);
-        $normal = (int)(floor($printableWidth / $itemWidth) * floor($printableHeight / $itemHeight));
-        $rotated = (int)(floor($printableWidth / $itemHeight) * floor($printableHeight / $itemWidth));
-        return [
-            'pieces' => max($normal, $rotated),
-            'orientation' => $normal >= $rotated ? 'horizontal' : 'rotated',
-        ];
-    }
-
     /** @return array<string,mixed> */
     private function legacyPrintDetails(string $type, int $specificSheets, int $totalSheets): array
     {
@@ -578,7 +469,7 @@ final class NotepadCalculator
 
         $prices = (array)($this->config['PRINT_PRICES'][$type] ?? []);
         if ($prices) {
-            $rangeKey = $this->legacyPriceRangeKey($totalSheets);
+            $rangeKey = PrintTiers::rangeKey($totalSheets);
             $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
             $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $totalSheets);
             return [
@@ -602,9 +493,6 @@ final class NotepadCalculator
             'description' => "Legacy: 4+0 (0-10) × коэффициент {$coefficient}",
         ];
     }
-
-    private function legacyPriceRangeKey(int $sheets): string
-    { return PrintTiers::rangeKey($sheets); }
 
     /** @return array<string,mixed> */
     private function notepadServiceCost(string $name, int $quantity, int $totalSheets): array
@@ -640,28 +528,5 @@ final class NotepadCalculator
             'cost' => $cost,
             'description' => $description,
         ];
-    }
-
-    private function markupRate(float $cost): float
-    {
-        return MarkupPolicy::progressiveRate($cost, (array)($this->config['MARKUP_THRESHOLDS'] ?? []));
-    }
-
-    /** @param array<int,array<string,mixed>> $items @return array<string,mixed> */
-
-
-    private function roundUp(float $value, float $step): float
-    {
-        return $step > 0 ? ceil(round($value / $step, 6)) * $step : $value;
-    }
-
-    private function money(float $value): float
-    {
-        return round($value + 0.0000001, 2);
-    }
-
-    private function percent(float $value): float
-    {
-        return round($value + 0.0000001, 1);
     }
 }

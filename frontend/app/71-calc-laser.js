@@ -1,32 +1,13 @@
   // Лазерная гравировка: собственное производство. Цена строится по времени у станка
   // (площадь × заполнение / производительность режима + рез + руки), не как наценка на
   // закупку. Форма и блок результата — те же общие компоненты, что у остальных модулей.
-  async function openLaserCalculator() {
-    showView('laser');
-    if (!state.laserMeta) await loadLaserMeta(false);
-  }
-
-  async function loadLaserMeta(preserve = false) {
-    const previous = preserve && state.laserMeta ? collectLaserParams() : null;
-    if (!preserve) setQuoteStatus('laser', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=laser' });
-      state.laserMeta = data.meta;
-      renderLaserMeta(data.meta, previous);
-      window.setTimeout(() => scheduleLaserRecalc(), 0);
-      if (state.laserHasCalculated && preserve) await calculateLaser(false);
-    } catch (e) {
-      setQuoteStatus('laser', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
   function renderLaserMeta(meta, previous = null) {
     renderExtraServices('laser', meta, () => scheduleLaserRecalc());
     if (previous?.logistics) setExtraServices('laser', previous.logistics);
     const d = meta.defaults || {}, limits = meta.limits || {};
-    fillFilmSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
-    fillFilmSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
-    fillFilmSelect('#laserFill', meta.fill_levels || [], previous?.fill_id || '', EMPTY_CHOICE);
+    fillSelect('#laserMaterial', meta.materials || [], previous?.material_id || '', EMPTY_CHOICE);
+    fillSelect('#laserRegime', meta.regimes || [], previous?.regime_id || '', EMPTY_CHOICE);
+    fillSelect('#laserFill', meta.fill_levels || [], previous?.fill_id || '', EMPTY_CHOICE);
     const w = $('#laserWidth'), h = $('#laserHeight'), q = $('#laserQuantity');
     if (w) { w.min = limits.min_width_mm ?? 1; w.max = limits.max_width_mm ?? 2000; w.value = String(previous?.width_mm ?? d.width_mm ?? 70); }
     if (h) { h.min = limits.min_height_mm ?? 1; h.max = limits.max_height_mm ?? 2000; h.value = String(previous?.height_mm ?? d.height_mm ?? 30); }

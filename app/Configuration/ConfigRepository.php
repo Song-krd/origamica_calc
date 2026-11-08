@@ -3,26 +3,53 @@ declare(strict_types=1);
 
 namespace CalcV2\Configuration;
 
+use CalcV2\Calculation\Digital\ProductionTimes;
+use CalcV2\Calculation\Digital\SheetOptions;
+use CalcV2\Calculation\ProposalService;
+use CalcV2\Calculation\SystemSettings;
 use CalcV2\Database;
-use PDO;
 use RuntimeException;
 
+/**
+ * Редакции прайса и их документы (config_versions / config_documents): чтение с нормализацией,
+ * сохранение с проверкой checksum, сравнение редакций и публичные части для менеджера.
+ */
 final class ConfigRepository
 {
+    /** Названия разделов прайса для описания изменений. */
+    public const SCOPE_LABELS = [
+        'digital' => 'Цифровая печать',
+        'wideformat' => 'Широкоформатная печать',
+        'system' => 'Настройки системы',
+        'module_catalog' => 'Модули',
+        'copy_templates' => 'Шаблоны копирования',
+        'laser' => 'Лазерная гравировка',
+    ];
+
+    /** Опубликованная редакция, по которой сейчас идут расчёты. */
     public function activeVersion(): ?array
     {
-        $pdo = Database::connection();
-        $table = Database::table('config_versions');
-        $row = $pdo->query("SELECT * FROM `{$table}` WHERE `status`='published' ORDER BY `version_no` DESC LIMIT 1")->fetch();
-        return $row ?: null;
+        return $this->latestVersion('published');
     }
 
     public function draftVersion(): ?array
     {
-        $pdo = Database::connection();
+        return $this->latestVersion('draft');
+    }
+
+    private function latestVersion(string $status): ?array
+    {
         $table = Database::table('config_versions');
-        $row = $pdo->query("SELECT * FROM `{$table}` WHERE `status`='draft' ORDER BY `version_no` DESC LIMIT 1")->fetch();
-        return $row ?: null;
+        $stmt = Database::connection()->prepare("SELECT * FROM `{$table}` WHERE `status`=? ORDER BY `version_no` DESC LIMIT 1");
+        $stmt->execute([$status]);
+        return $stmt->fetch() ?: null;
+    }
+
+    /** Номер следующей редакции. */
+    public function nextVersionNo(): int
+    {
+        $table = Database::table('config_versions');
+        return (int)Database::connection()->query("SELECT COALESCE(MAX(`version_no`),0)+1 FROM `{$table}`")->fetchColumn();
     }
 
     public function versions(): array
@@ -53,23 +80,45 @@ final class ConfigRepository
             return self::$documentCache[$cacheKey];
         }
         $data = json_decode((string)$row['data_json'], true, 512, JSON_THROW_ON_ERROR);
-        if ($scope === 'digital') {
-            $data = \CalcV2\Calculation\Digital\SheetOptions::normalize($data);
-            $data['PRODUCTION_TIMES'] = \CalcV2\Calculation\Digital\ProductionTimes::rules($data);
-        }
-        if ($scope === 'system') {
-            $data = \CalcV2\Calculation\SystemSettings::normalize($data, $this->legacyDigital($versionId, $data));
-        }
-        if ($scope === 'copy_templates') {
-            // Чтение не пишет в БД: нормализованная форма сохраняется при следующем сохранении документа.
-            $data = $this->normalizeCopyTemplates($data);
-        }
-        return self::$documentCache[$versionId . '|' . $scope . '|' . $row['checksum']] = [
+        // Чтение не пишет в БД: нормализованная форма сохраняется при следующем сохранении документа.
+        return self::$documentCache[$cacheKey] = [
             'scope' => $scope,
-            'data' => $data,
+            'data' => $this->normalizeScope($versionId, $scope, $data),
             'checksum' => $row['checksum'],
             'updated_at' => $row['updated_at'],
         ];
+    }
+
+    /**
+     * Приводит документ к текущему формату (одинаково при чтении и перед сохранением):
+     * digital — служебные поля бумаги и сроков, system — перенос налога и доп. услуг,
+     * copy_templates — обязательные шаблоны.
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    private function normalizeScope(int $versionId, string $scope, array $data): array
+    {
+        return match ($scope) {
+            'digital' => self::normalizeDigital($data),
+            'system' => SystemSettings::normalize($data, $this->legacyDigital($versionId, $data)),
+            'copy_templates' => $this->normalizeCopyTemplates($data),
+            default => $data,
+        };
+    }
+
+    /**
+     * Прайс цифровой печати в текущем формате: группы и плотность бумаги, прямые цены печати,
+     * правила сроков. Так же нормализуется импортируемый файл.
+     *
+     * @param array<string,mixed> $data
+     * @return array<string,mixed>
+     */
+    public static function normalizeDigital(array $data): array
+    {
+        $data = SheetOptions::normalize($data);
+        $data['PRODUCTION_TIMES'] = ProductionTimes::rules($data);
+        return $data;
     }
 
     /**
@@ -167,10 +216,9 @@ final class ConfigRepository
     public function saveDocument(int $versionId, string $scope, array $data, string $expectedChecksum, bool $apply = false): array
     {
         $pdo = Database::connection();
+        $data = $this->normalizeScope($versionId, $scope, $data);
         if ($scope === 'digital') {
-            $data = \CalcV2\Calculation\Digital\SheetOptions::normalize($data);
-            $data['PRODUCTION_TIMES'] = \CalcV2\Calculation\Digital\ProductionTimes::rules($data);
-            \CalcV2\Calculation\Digital\SheetOptions::validate($data);
+            SheetOptions::validate($data);
         }
         if ($scope === 'wideformat') {
             WideformatValidator::validate($data);
@@ -185,12 +233,8 @@ final class ConfigRepository
                 if ($value !== null && (!is_numeric($value) || $value < 0)) throw new RuntimeException('Срок поставщика должен быть числом не меньше нуля.');
             }
         }
-        if ($scope === 'copy_templates') {
-            $data = $this->normalizeCopyTemplates($data);
-        }
         if ($scope === 'system') {
-            $data = \CalcV2\Calculation\SystemSettings::normalize($data, $this->legacyDigital($versionId, $data));
-            \CalcV2\Calculation\SystemSettings::validate($data);
+            SystemSettings::validate($data);
         }
 
         $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);
@@ -217,7 +261,7 @@ final class ConfigRepository
                 return ['conflict' => true, 'changes' => $changes];
             }
             if ($apply) {
-                $next = (int)$pdo->query("SELECT MAX(version_no)+1 FROM `{$versions}`")->fetchColumn();
+                $next = $this->nextVersionNo();
                 $insert = $pdo->prepare("INSERT INTO `{$versions}` (version_no,status,parent_version_id,note,created_at,published_at) VALUES (?,'published',?,?,NOW(),NOW())");
                 $changes = [];
                 $this->diffValue($current['data'], $data, '', $scope, $changes);
@@ -241,7 +285,6 @@ final class ConfigRepository
     public static function describeChanges(array $changes, string $empty = '', int $maxLength = 500): string
     {
         if (!$changes) return $empty;
-        $scopes = ['digital' => 'Цифровая печать', 'wideformat' => 'Широкоформатная печать', 'system' => 'Настройки системы', 'module_catalog' => 'Модули', 'copy_templates' => 'Шаблоны копирования', 'laser' => 'Лазерная гравировка'];
         $format = static function (mixed $value): string {
             if ($value === null) return '—';
             if (is_bool($value)) return $value ? 'да' : 'нет';
@@ -252,7 +295,7 @@ final class ConfigRepository
         $total = count($changes);
         $parts = [];
         foreach ($changes as $change) {
-            $scope = $scopes[$change['scope'] ?? ''] ?? (string)($change['scope'] ?? '');
+            $scope = self::SCOPE_LABELS[$change['scope'] ?? ''] ?? (string)($change['scope'] ?? '');
             $line = $scope . ': ' . ($change['path'] ?? '') . ': ' . match ($change['type'] ?? 'changed') {
                 'added' => 'добавлено ' . $format($change['after'] ?? null),
                 'removed' => 'удалено (было ' . $format($change['before'] ?? null) . ')',
@@ -306,6 +349,10 @@ final class ConfigRepository
     {
         $data['version'] = max(2, (int)($data['version'] ?? 1));
         $data['modules'] = is_array($data['modules'] ?? null) ? $data['modules'] : [];
+        $rollPrint = [
+            'name' => 'Для закупки / поставщика',
+            'template' => "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}",
+        ];
         $supplierTemplates = [
             'sheet' => [
                 'name' => 'Для закупки / производства',
@@ -323,18 +370,9 @@ final class ConfigRepository
                 'name' => 'Для закупки / производства',
                 'template' => "{title}, {quantity}\n{details}\n{cost_details}\nИтого: {cost_total}",
             ],
-            'film' => [
-                'name' => 'Для закупки / поставщика',
-                'template' => "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}",
-            ],
-            'banner' => [
-                'name' => 'Для закупки / поставщика',
-                'template' => "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}",
-            ],
-            'other' => [
-                'name' => 'Для закупки / поставщика',
-                'template' => "{title}: {material}, {size}, {quantity}\nПоставщик: {supplier}\nКачество: {quality}\n{cost_details}\nИтого: {cost_total}",
-            ],
+            'film' => $rollPrint,
+            'banner' => $rollPrint,
+            'other' => $rollPrint,
             'stickers' => [
                 'name' => 'Для закупки / поставщика',
                 'template' => "{title}: {sticker_size}, {area}\nПоставщик: {supplier}\n{cost_details}\nИтого: {cost_total}",
@@ -342,7 +380,7 @@ final class ConfigRepository
         ];
         // Предложение и сравнение тиражей: шаблоны добавляются, если их ещё нет.
         $extra = [
-            'proposal' => ['title' => 'Предложение', 'template' => \CalcV2\Calculation\ProposalService::DEFAULT_TEMPLATE, 'item_template' => \CalcV2\Calculation\ProposalService::DEFAULT_ITEM_TEMPLATE],
+            'proposal' => ['title' => 'Предложение', 'template' => ProposalService::DEFAULT_TEMPLATE, 'item_template' => ProposalService::DEFAULT_ITEM_TEMPLATE],
             'compare' => ['title' => 'Сравнение тиражей', 'template' => "Сравнение тиражей: {title}\n{params}\n\n{variants}\n\nВарианты — альтернативы: выберите один тираж, стоимости не суммируются.", 'item_template' => '{quantity} — {total} ({unit_price} за шт.){notes}'],
         ];
         foreach ($extra as $id => $def) {
@@ -446,7 +484,7 @@ final class ConfigRepository
             $beforeList = array_is_list($before);
             $afterList = array_is_list($after);
             if ($beforeList !== $afterList) {
-                $changes[] = ['scope'=>$scope,'path'=>$path ?: 'root','type'=>'changed','before'=>$before,'after'=>$after];
+                $changes[] = ['scope' => $scope,'path' => $path ?: 'root','type' => 'changed','before' => $before,'after' => $after];
                 return;
             }
             $keys = array_values(array_unique(array_merge(array_keys($before), array_keys($after))));
@@ -457,9 +495,9 @@ final class ConfigRepository
                     ? ($path . '[' . $key . ']')
                     : ($path === '' ? (string)$key : $path . '.' . $key);
                 if (!$hasBefore) {
-                    $changes[] = ['scope'=>$scope,'path'=>$nextPath,'type'=>'added','before'=>null,'after'=>$after[$key]];
+                    $changes[] = ['scope' => $scope,'path' => $nextPath,'type' => 'added','before' => null,'after' => $after[$key]];
                 } elseif (!$hasAfter) {
-                    $changes[] = ['scope'=>$scope,'path'=>$nextPath,'type'=>'removed','before'=>$before[$key],'after'=>null];
+                    $changes[] = ['scope' => $scope,'path' => $nextPath,'type' => 'removed','before' => $before[$key],'after' => null];
                 } else {
                     $this->diffValue($before[$key], $after[$key], $nextPath, $scope, $changes);
                 }
@@ -467,7 +505,7 @@ final class ConfigRepository
             return;
         }
         if ($before !== $after) {
-            $changes[] = ['scope'=>$scope,'path'=>$path ?: 'root','type'=>'changed','before'=>$before,'after'=>$after];
+            $changes[] = ['scope' => $scope,'path' => $path ?: 'root','type' => 'changed','before' => $before,'after' => $after];
         }
     }
 

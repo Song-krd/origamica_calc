@@ -26,17 +26,21 @@
   //            costTotal: [подпись, пояснение, сумма], sales: [[…]], salesTotal: [подпись, пояснение, сумма],
   //            extra: [{ title, html }], markup: { label, value, def, min, max, step } }
   // }
-  const QUOTE_MODULES = { sheet:'sheet', notepad:'notepad', brochure:'brochure', calendar:'calendar', film:'film', banner:'banner', other:'other', stickers:'stickers', laser:'laser' };
   const QUOTE_STATUS = { idle:'Заполните параметры заказа', busy:'Пересчитываем…', ok:'Расчёт актуален' };
 
   // Начальное состояние калькуляторов цифровой печати — пустое: у обязательных списков
   // нет предвыбранного значения, расчёт начинается после заполнения всех полей.
   const EMPTY_CHOICE = 'Выберите…';
   function emptyOption(label = EMPTY_CHOICE) { return `<option value="">${escapeHtml(label)}</option>`; }
-  function addEmptyChoice(el, label = EMPTY_CHOICE) {
-    if (!el) return;
-    el.insertAdjacentHTML('afterbegin', emptyOption(label));
-    el.value = '';
+  // Варианты списка из строк или {id, label}: необязательный пустой пункт сверху; выбранное
+  // значение сохраняется, если оно есть среди вариантов, иначе выбран первый пункт.
+  function fillSelect(selector, rows, selected = '', emptyLabel = null) {
+    const el = $(selector); if (!el) return;
+    const list = Array.isArray(rows) ? rows : [];
+    const id = row => typeof row === 'string' ? row : row.id;
+    const label = row => typeof row === 'string' ? row : (row.label ?? row.id);
+    el.innerHTML = (emptyLabel !== null ? emptyOption(emptyLabel) : '') + list.map(row => `<option value="${escapeHtml(id(row))}">${escapeHtml(label(row))}</option>`).join('');
+    if (selected && list.some(row => id(row) === selected)) el.value = selected;
   }
 
   function quoteEl(dom, part) { return document.getElementById(dom + part); }
@@ -83,13 +87,13 @@
       else total.setAttribute('aria-label', `${total.textContent}: цена неактуальна, ожидается пересчёт`);
     }
     syncQuote(dom);
-    if (tone === 'ok' && DIGITAL_DOMS.includes(dom)) noteConfigVersion(accepted.get(QUOTE_MODULES[dom])?.result?.config_version);
+    if (tone === 'ok' && DIGITAL_MODULES.includes(dom)) noteConfigVersion(accepted.get(dom)?.result?.config_version);
     compareOnQuote(dom);
   }
 
   // Кнопки копирования доступны только для актуального, принятого результата.
   function syncQuote(dom) {
-    const module = QUOTE_MODULES[dom];
+    const module = dom;
     const canClient = window.CalculatorQuote.canCopy(module, 'client');
     const canSupplier = window.CalculatorQuote.canCopy(module, 'supplier');
     const idleHint = quoteEl(dom, 'Quote')?.dataset.state === 'idle' ? missingHint(dom) : '';
@@ -99,7 +103,7 @@
       b.disabled = !canClient;
       if (canClient || !idleHint) b.removeAttribute('title'); else b.title = idleHint;
     }
-    if (DIGITAL_DOMS.includes(dom)) syncProposalButton(dom);
+    if (DIGITAL_MODULES.includes(dom)) syncProposalButton(dom);
     const purchase = quoteEl(dom, 'SummaryPurchase');
     if (purchase) {
       const entry = accepted.get(module);
@@ -184,15 +188,38 @@
   // как показать результат и (необязательно) дополнительную проверку перед запросом.
   // key — префикс полей в state (sticker…), dom — префикс id в разметке (stickers…).
   const CALCULATORS = {
-    notepad:  { module:'notepad',  dom:'notepad',  key:'notepad',  calculate:s => calculateNotepad(s), collect:() => collectNotepadParams(),  missing:p => notepadMissing(p),  render:r => renderNotepadResult(r),  before:() => { const copy = document.getElementById('notepadSummaryCopy'); if (copy) copy.disabled = true; updateNotepadSheetInfo(); } },
-    brochure: { module:'brochure', dom:'brochure', key:'brochure', calculate:s => calculateBrochure(s), collect:() => collectBrochureParams(), missing:p => brochureMissing(p), render:r => renderBrochureResult(r), before:() => updateBrochureLayoutInfo(), validate:params => brochureBindingKind() === 'staple' && params.total_pages % 4 !== 0 ? 'Для брошюры на скобе количество полос должно быть кратно 4.' : '' },
-    calendar: { module:'calendar', dom:'calendar', key:'calendar', calculate:s => calculateCalendar(s), collect:() => collectCalendarParams(), missing:p => calendarMissing(p), render:r => renderCalendarResult(r) },
-    film:     { module:'film',     dom:'film',     key:'film',     calculate:s => calculateFilm(s), collect:() => collectFilmParams(),     render:r => renderFilmResult(r) },
-    banner:   { module:'banner',   dom:'banner',   key:'banner',   calculate:s => calculateBanner(s), collect:() => collectBannerParams(),   render:r => renderBannerResult(r) },
-    other:    { module:'other',    dom:'other',    key:'other',    calculate:s => calculateOther(s), collect:() => collectOtherParams(),    render:r => renderOtherResult(r) },
-    stickers: { module:'stickers', dom:'stickers', key:'sticker',  calculate:s => calculateStickers(s), collect:() => collectStickerParams(),  render:r => renderStickerResult(r), before:() => updateStickerLayoutPreview() },
-    laser:    { module:'laser',    dom:'laser',    key:'laser',    calculate:s => calculateLaser(s), collect:() => collectLaserParams(),    render:r => renderLaserResult(r) },
+    notepad:  { module:'notepad',  dom:'notepad',  key:'notepad',  calculate:s => calculateNotepad(s), collect:() => collectNotepadParams(),  renderMeta:(m, p) => renderNotepadMeta(m, p),  missing:p => notepadMissing(p),  render:r => renderNotepadResult(r),  before:() => { const copy = document.getElementById('notepadSummaryCopy'); if (copy) copy.disabled = true; updateNotepadSheetInfo(); } },
+    brochure: { module:'brochure', dom:'brochure', key:'brochure', calculate:s => calculateBrochure(s), collect:() => collectBrochureParams(), renderMeta:(m, p) => renderBrochureMeta(m, p), missing:p => brochureMissing(p), render:r => renderBrochureResult(r), before:() => updateBrochureLayoutInfo(), validate:params => brochureBindingKind() === 'staple' && params.total_pages % 4 !== 0 ? 'Для брошюры на скобе количество полос должно быть кратно 4.' : '' },
+    calendar: { module:'calendar', dom:'calendar', key:'calendar', calculate:s => calculateCalendar(s), collect:() => collectCalendarParams(), renderMeta:(m, p) => renderCalendarMeta(m, p), missing:p => calendarMissing(p), render:r => renderCalendarResult(r) },
+    film:     { module:'film',     dom:'film',     key:'film',     calculate:s => calculateFilm(s),     collect:() => collectFilmParams(),     renderMeta:(m, p) => renderFilmMeta(m, p),     render:r => renderFilmResult(r) },
+    banner:   { module:'banner',   dom:'banner',   key:'banner',   calculate:s => calculateBanner(s),   collect:() => collectBannerParams(),   renderMeta:(m, p) => renderBannerMeta(m, p),   render:r => renderBannerResult(r) },
+    other:    { module:'other',    dom:'other',    key:'other',    calculate:s => calculateOther(s),    collect:() => collectOtherParams(),    renderMeta:(m, p) => renderOtherMeta(m, p),    render:r => renderOtherResult(r) },
+    stickers: { module:'stickers', dom:'stickers', key:'sticker',  calculate:s => calculateStickers(s), collect:() => collectStickerParams(),  renderMeta:(m, p) => renderStickerMeta(m, p),  render:r => renderStickerResult(r), before:() => updateStickerLayoutPreview() },
+    laser:    { module:'laser',    dom:'laser',    key:'laser',    calculate:s => calculateLaser(s),    collect:() => collectLaserParams(),    renderMeta:(m, p) => renderLaserMeta(m, p),    missing:p => laserMissing(p),    render:r => renderLaserResult(r) },
   };
+
+  async function openCalculator(calc) {
+    showView(calc.dom);
+    if (!state[`${calc.key}Meta`]) await loadCalcMeta(calc);
+  }
+
+  // Мета-данные формы с сервера. preserve — перезагрузка при смене режима (у администратора
+  // и менеджера разные варианты): введённые значения переносятся в новую форму, а если расчёт
+  // уже был, он повторяется.
+  async function loadCalcMeta(calc, preserve = false) {
+    const { module, dom, key } = calc;
+    const previous = preserve && state[`${key}Meta`] ? calc.collect() : null;
+    if (!preserve) setQuoteStatus(dom, 'busy', 'Загружаем настройки…');
+    try {
+      const data = await api('calculator.meta', { query:`module=${module}` });
+      state[`${key}Meta`] = data.meta;
+      calc.renderMeta(data.meta, previous);
+      window.setTimeout(() => scheduleCalculation(calc), 0);
+      if (preserve && state[`${key}HasCalculated`]) await runCalculation(calc, false);
+    } catch (e) {
+      setQuoteStatus(dom, 'error', `Не удалось загрузить настройки: ${e.message}`);
+    }
+  }
 
   async function runCalculation(calc, showErrors = true) {
     const { module, dom, key } = calc;
@@ -286,6 +313,50 @@
     return details.length ? details.map(x => `${x.name} — ${moneyText(x.client_price)}`).join(', ') : (result?.selection?.logistics || []).join(', ');
   }
   function extraServicesPlain(result) { return (result?.selection?.logistics || []).join(', '); }
+
+  // ───────── Широкий формат: общие части форм плёнки, баннеров, «Прочего» и стикеров ─────────
+  const calcMeta = dom => state[`${CALCULATORS[dom].key}Meta`];
+  // Поставщика вручную выбирает только администратор (режим manual); тогда в списках —
+  // только материалы и качества этого поставщика. null — ручного выбора нет.
+  function wideManualSupplier(dom) {
+    return state.admin && $(`#${dom}SupplierMode`)?.value === 'manual' ? ($(`#${dom}Supplier`)?.value || '') : null;
+  }
+  function wideMaterialRows(dom) {
+    const rows = calcMeta(dom)?.materials || [];
+    const sid = wideManualSupplier(dom);
+    return sid === null ? rows : rows.filter(row => !!row.by_supplier?.[sid]);
+  }
+  function wideCurrentMaterial(dom) {
+    const id = $(`#${dom}Material`)?.value || '';
+    return (calcMeta(dom)?.materials || []).find(x => x.id === id) || null;
+  }
+  function wideQualityRows(dom) {
+    const material = wideCurrentMaterial(dom);
+    if (!material) return [];
+    const sid = wideManualSupplier(dom);
+    return sid === null ? (material.qualities || []) : (material.by_supplier?.[sid]?.qualities || []);
+  }
+  // Режим подбора и поставщик (баннеры, «Прочее»): у менеджера — только автоподбор.
+  function renderWideSupplierFields(dom, meta, previous) {
+    if (state.admin) {
+      fillSelect(`#${dom}SupplierMode`, meta.supplier_modes || [], previous?.supplier_mode || meta.defaults?.supplier_mode || 'auto_cheapest');
+      fillSelect(`#${dom}Supplier`, meta.suppliers || [], previous?.supplier_id || '');
+    } else {
+      $(`#${dom}SupplierMode`).innerHTML = '<option value="auto_cheapest">Авто</option>';
+      $(`#${dom}Supplier`).innerHTML = '';
+    }
+  }
+  // Ширина, высота и тираж: пределы из прайса, значения — прежние или по умолчанию.
+  function renderWideSizeFields(dom, meta, previous) {
+    const d = meta.defaults || {}, limits = meta.limits || {};
+    const width = $(`#${dom}Width`), height = $(`#${dom}Height`), quantity = $(`#${dom}Quantity`);
+    width.min = limits.min_width_mm ?? 1; width.max = limits.max_width_mm ?? 100000;
+    height.min = limits.min_height_mm ?? 1; height.max = limits.max_height_mm ?? 100000;
+    quantity.max = limits.max_quantity ?? 10000;
+    width.value = String(previous?.width_mm ?? d.width_mm ?? 1000);
+    height.value = String(previous?.height_mm ?? d.height_mm ?? 1000);
+    quantity.value = String(previous?.quantity ?? d.quantity ?? 1);
+  }
 
   // Широкий формат (плёнка, баннеры, прочее): общий текст и строки постобработки.
   function widePostLabels(items) {

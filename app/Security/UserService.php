@@ -5,6 +5,7 @@ namespace CalcV2\Security;
 
 use CalcV2\AuditLog;
 use CalcV2\Database;
+use PDO;
 use RuntimeException;
 
 /** Учётные записи сотрудников: список, создание, изменение (только администратор). */
@@ -53,10 +54,8 @@ final class UserService
         if ($password !== '' || $id === 0) {
             self::assertPassword($password, (string)($input['password_confirm'] ?? ''));
         }
-        $pdo = Database::connection();
         $table = Database::table('users');
-        $pdo->beginTransaction();
-        try {
+        [$id, $event] = Database::transaction(static function (PDO $pdo) use ($table, $id, $input, $name, $role, $active, $password): array {
             if ($id === 0) {
                 $login = mb_strtolower(trim((string)($input['login'] ?? '')));
                 if (!preg_match('/^[a-z0-9._-]{2,64}$/', $login)) {
@@ -89,11 +88,8 @@ final class UserService
             if ($admins < 1) {
                 throw new RuntimeException('Должен остаться хотя бы один активный администратор.');
             }
-            $pdo->commit();
-        } catch (\Throwable $e) {
-            $pdo->rollBack();
-            throw $e;
-        }
+            return [$id, $event];
+        });
         if (!$active || $password !== '') {
             Auth::revokeUserTokens($id);
         }

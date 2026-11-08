@@ -1,17 +1,27 @@
 <?php
 declare(strict_types=1);
 
+// Быстрая проверка без БД: все seed-прайсы (обязательные и необязательные разделы) — корректный
+// JSON-объект, version.json содержит версию приложения и схемы.
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
+
+use CalcV2\Configuration\ConfigTransfer;
+
 $root = dirname(__DIR__);
 $errors = [];
 
-foreach (['digital','wideformat','system','module_catalog'] as $scope) {
+foreach (array_merge(ConfigTransfer::SCOPES, ConfigTransfer::OPTIONAL_SCOPES) as $scope) {
     $path = $root . '/database/seeds/' . $scope . '.json';
     if (!is_file($path)) {
         $errors[] = "Нет seed: {$scope}";
         continue;
     }
     try {
-        json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        $data = json_decode((string)file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+        if (!is_array($data) || $data === []) {
+            $errors[] = "Seed {$scope} должен быть непустым объектом.";
+        }
     } catch (Throwable $e) {
         $errors[] = "Некорректный JSON {$scope}: {$e->getMessage()}";
     }

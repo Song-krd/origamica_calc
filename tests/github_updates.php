@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/../app/Update/GitHubHttpClient.php';
-require_once __DIR__.'/../app/Update/GitHubUpdater.php';
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
+
 use CalcV2\Update\GitHubUpdater;
 use CalcV2\Update\GitHubHttpClient;
 

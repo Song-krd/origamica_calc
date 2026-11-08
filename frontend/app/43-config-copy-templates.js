@@ -72,8 +72,6 @@
       const i = mod.templates.indexOf(t);
       const path=['modules',moduleId,'templates',i];
       const purpose = templatePurpose(t);
-      const defaultKey = purpose === 'supplier' ? 'supplier_default' : 'default';
-      const isDefault = t.id === mod[defaultKey];
       const preview=meta.doc?copyDocPreview(moduleId,t):renderCopyTemplate(String(t.template||''),copyTemplatePreviewContext(moduleId));
       const itemEditor=meta.doc?`<div class="copy-template-item-editor"><div class="copy-template-editor-label">${escapeHtml(meta.itemLabel)}</div><textarea class="copy-template-textarea" rows="${moduleId==='proposal'?7:2}" data-config-input="string" data-path="${configEncodePath([...path,'item_template'])}" ${state.configEditorEditable?'':'disabled'}>${escapeHtml(t.item_template||'')}</textarea><details class="copy-template-variable-box" open><summary class="copy-template-editor-label">Доступные поля строки</summary><div class="copy-template-variable-list" data-template-index="${i}">${itemVariables}</div></details></div>`:'';
       return `<section class="config-clean-card copy-template-editor-card" data-config-search-text="${escapeHtml(`${t.name||''} ${t.id||''} ${COPY_TEMPLATE_PURPOSES[purpose]}`.toLowerCase())}">

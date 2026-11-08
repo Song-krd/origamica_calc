@@ -5,7 +5,6 @@ namespace CalcV2\Security;
 
 use CalcV2\AuditLog;
 use CalcV2\Database;
-use RuntimeException;
 
 /**
  * Limits password guessing per login form and client address.

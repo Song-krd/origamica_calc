@@ -1,9 +1,11 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
+
 use CalcV2\Calculation\Digital\ProductionTimes;
 
-require_once __DIR__ . '/../app/Calculation/Digital/ProductionTimes.php';
 $items = [['name'=>'Биговка']];
 foreach (['sheet','notepad','brochure'] as $module) {
     foreach ([100=>[3,4], 101=>[4,5], 201=>[5,6]] as $quantity=>$range) {

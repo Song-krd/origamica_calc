@@ -3,13 +3,9 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Wideformat;
 
-require_once __DIR__ . '/../ExtraServices.php';
-
-use RuntimeException;
 use CalcV2\Calculation\ExtraServices;
 use CalcV2\Calculation\MarkupPolicy;
-
-require_once __DIR__ . '/../MarkupPolicy.php';
+use RuntimeException;
 
 /**
  * Серверный порт legacy WideformatCore.
@@ -697,7 +693,8 @@ final class WideformatCore
         return $work <= 0 ? 0 : (int)floor($work / $step) + 1;
     }
 
-    private function roundUp(float $value, float $step): float
+    /** Себестоимость округляется вверх до шага (cost_round_step). */
+    public static function roundUp(float $value, float $step): float
     {
         $step = $step ?: 1.0;
         return ceil($value / $step) * $step;
@@ -709,7 +706,8 @@ final class WideformatCore
         return round(($value + 1e-9) / $step, 0, PHP_ROUND_HALF_UP) * $step;
     }
 
-    private function num(mixed $value, float $fallback = 0.0): float
+    /** Число из прайса: int, float или числовая строка; иначе $fallback. */
+    public static function num(mixed $value, float $fallback = 0.0): float
     {
         if (is_int($value) || is_float($value)) return (float)$value;
         if (is_string($value) && is_numeric($value)) return (float)$value;

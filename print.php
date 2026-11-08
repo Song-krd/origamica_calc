@@ -7,6 +7,7 @@ declare(strict_types=1);
 // Права те же, что у истории: менеджер открывает только свои предложения.
 use CalcV2\Bootstrap;
 use CalcV2\Calculation\HistoryService;
+use CalcV2\Calculation\ProposalService;
 use CalcV2\Security\AdminAccess;
 use CalcV2\Security\AppAccess;
 use CalcV2\SystemService;
@@ -67,7 +68,7 @@ $logo = preg_match('#^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$#', $set
 $number = (int)$item['id'];
 $date = ($ts = strtotime((string)$item['created_at'])) !== false ? date('d.m.Y', $ts) : '';
 $title = trim((string)$item['title']);
-$customTitle = $title !== '' && $title !== \CalcV2\Calculation\ProposalService::DEFAULT_TITLE ? $title : '';
+$customTitle = $title !== '' && $title !== ProposalService::DEFAULT_TITLE ? $title : '';
 $items = (array)($item['items'] ?? []);
 $total = (float)($item['selling_price'] ?? 0);
 $author = trim((string)($item['author'] ?? ''));

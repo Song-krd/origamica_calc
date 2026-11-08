@@ -16,7 +16,7 @@ php tools/build-assets.php --check  # убедиться, что app.js не п�
 
 | Часть | Что внутри |
 |---|---|
-| `00-core.js` | состояние, справочники подписей, `api()`, уведомления, копирование по шаблонам, сохранение в историю |
+| `00-core.js` | состояние, списки модулей `MODULE_IDS`/`DIGITAL_MODULES` (на сервере — `Calculation/Modules`), справочники подписей, `api()`, уведомления, копирование по шаблонам, сохранение в историю |
 | `10-shell.js` | права доступа в интерфейсе, главная, меню калькуляторов, `showView()` |
 | `20-history.js` | раздел «История расчётов» |
 | `30-config-versions.js` | версии прайса: публикация, удаление черновика, откат |
@@ -29,7 +29,7 @@ php tools/build-assets.php --check  # убедиться, что app.js не п�
 | `50-backups-system.js` | резервные копии, «Система», журнал, `refreshStatus()` |
 | `51-updates.js` | GitHub-подключение, проверка версии, плашка «Доступна новая версия» в шапке, changelog и установка |
 | `05-icons.js` | набор иконок: `icon('имя')`, `renderIcons()` для `<span data-icon>` |
-| `60-calc-common.js` | **общий каркас калькулятора**: `CALCULATORS`, `runCalculation`, `scheduleCalculation`, общий блок результата `renderCalcResult`, статусы `setQuoteStatus`, форматирование сумм |
+| `60-calc-common.js` | **общий каркас калькулятора**: `CALCULATORS`, `openCalculator`/`loadCalcMeta` (открытие и загрузка формы), `runCalculation`, `scheduleCalculation`, общий блок результата `renderCalcResult`, `fillSelect`, общие части форм широкого формата (`wide*`), статусы `setQuoteStatus`, форматирование сумм |
 | `61-calc-sheet.js` … `68-calc-stickers.js` | по файлу на калькулятор: форма, параметры, данные для результата, поля шаблона копирования |
 | `69-compare.js` | поле «Комментарий для истории», сравнение тиражей цифровой печати |
 | `70-proposal.js` | панель «Предложение»: черновик (sessionStorage), позиции, правка через снимок формы, пересчёт, копирование, сохранение |
@@ -43,10 +43,12 @@ php tools/build-assets.php --check  # убедиться, что app.js не п�
 
 ```js
 film: { module:'film', dom:'film', key:'film',
-        calculate:s => calculateFilm(s), collect:() => collectFilmParams(), render:r => renderFilmResult(r) }
+        calculate:s => calculateFilm(s), collect:() => collectFilmParams(),
+        renderMeta:(m, p) => renderFilmMeta(m, p), render:r => renderFilmResult(r) }
 ```
 
 - `module` — имя для сервера, `dom` — префикс id в разметке, `key` — префикс полей в `state`;
+- `renderMeta(meta, previous)` — заполняет форму; `previous` — прежние значения при перезагрузке формы;
 - необязательные `before` (что обновить перед пересчётом), `validate` (проверка перед запросом,
   результат — ошибка) и `missing` (параметры ещё не заполнены, результат — статус «Заполните
   параметры заказа», а не ошибка).

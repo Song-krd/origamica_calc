@@ -1,55 +1,8 @@
-  async function openBannerCalculator() {
-    showView('banner');
-    if (!state.bannerMeta) await loadBannerMeta(false);
-  }
-
-  async function loadBannerMeta(preserve = false) {
-    const previous = preserve && state.bannerMeta ? collectBannerParams() : null;
-    if (!preserve) setQuoteStatus('banner', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=banner' });
-      state.bannerMeta = data.meta;
-      renderBannerMeta(data.meta, previous);
-      window.setTimeout(() => scheduleBannerRecalc(), 0);
-      if (state.bannerHasCalculated && preserve) await calculateBanner(false);
-    } catch (e) { setQuoteStatus('banner', 'error', `Не удалось загрузить настройки: ${e.message}`); }
-  }
-
-  function bannerMaterialRows() {
-    const rows = state.bannerMeta?.materials || [];
-    if (!state.admin || $('#bannerSupplierMode')?.value !== 'manual') return rows;
-    const sid = $('#bannerSupplier')?.value || '';
-    return rows.filter(row => !!row.by_supplier?.[sid]);
-  }
-
-  function bannerCurrentMaterial() {
-    const id = $('#bannerMaterial')?.value || '';
-    return (state.bannerMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
-  function bannerQualityRows() {
-    const material = bannerCurrentMaterial(); if (!material) return [];
-    if (state.admin && $('#bannerSupplierMode')?.value === 'manual') return material.by_supplier?.[$('#bannerSupplier')?.value || '']?.qualities || [];
-    return material.qualities || [];
-  }
-
   function renderBannerMeta(meta, previous = null) {
     renderExtraServices('banner', meta, () => scheduleBannerRecalc());
     if (previous?.logistics) setExtraServices('banner', previous.logistics);
-    const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) {
-      fillFilmSelect('#bannerSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
-      fillFilmSelect('#bannerSupplier', meta.suppliers || [], previous?.supplier_id || '');
-    } else {
-      $('#bannerSupplierMode').innerHTML = '<option value="auto_cheapest">Авто</option>';
-      $('#bannerSupplier').innerHTML = '';
-    }
-    $('#bannerWidth').min = limits.min_width_mm ?? 1; $('#bannerWidth').max = limits.max_width_mm ?? 100000;
-    $('#bannerHeight').min = limits.min_height_mm ?? 1; $('#bannerHeight').max = limits.max_height_mm ?? 100000;
-    $('#bannerQuantity').max = limits.max_quantity ?? 10000;
-    $('#bannerWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
-    $('#bannerHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
-    $('#bannerQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
+    renderWideSupplierFields('banner', meta, previous);
+    renderWideSizeFields('banner', meta, previous);
     populateBannerMaterials(previous?.material_id || '');
     populateBannerQualities(previous?.quality_id || '');
     const services = previous?.services || {};
@@ -69,10 +22,10 @@
   }
 
   function populateBannerMaterials(selected = '') {
-    const rows = bannerMaterialRows();
-    fillFilmSelect('#bannerMaterial', rows, selected || $('#bannerMaterial')?.value || '');
+    const rows = wideMaterialRows('banner');
+    fillSelect('#bannerMaterial', rows, selected || $('#bannerMaterial')?.value || '');
   }
-  function populateBannerQualities(selected = '') { fillFilmSelect('#bannerQuality', bannerQualityRows(), selected || $('#bannerQuality')?.value || ''); }
+  function populateBannerQualities(selected = '') { fillSelect('#bannerQuality', wideQualityRows('banner'), selected || $('#bannerQuality')?.value || ''); }
   function updateBannerContext() {
     const manual = state.admin && $('#bannerSupplierMode')?.value === 'manual';
     $('#bannerSupplierRow')?.classList.toggle('hidden', !manual);

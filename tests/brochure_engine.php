@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../app/Calculation/Digital/BrochureCalculator.php';
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
 use CalcV2\Calculation\Digital\BrochureCalculator;
 
-require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(__DIR__ . '/../database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
 $config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $calc = new BrochureCalculator($config);
@@ -98,7 +98,6 @@ $r5 = $calc->calculate($adminOff, true);
 brochureNear((float)$r5['admin']['cost']['assembly'], 0.0, 'admin assembly disable');
 $managerCannotDisable = $calc->calculate($adminOff, false);
 brochureSame($managerCannotDisable['assembly_enabled'], true, 'manager cannot disable assembly');
-
 
 // dev.15: UI/API can send the total page count. A separate cover consumes 4 pages,
 // while the calculation engine continues to calculate the remaining block pages.

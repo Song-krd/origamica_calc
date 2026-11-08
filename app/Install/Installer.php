@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace CalcV2\Install;
 
+use CalcV2\Config\AppConfig;
 use CalcV2\Configuration\ConfigTransfer;
 use PDO;
 use PDOException;
@@ -102,7 +103,7 @@ final class Installer
 
         $lock = [
             'installed_at' => date(DATE_ATOM),
-            'schema_version' => (int)(\CalcV2\Config\AppConfig::version()['schema_version'] ?? 7),
+            'schema_version' => (int)(AppConfig::version()['schema_version'] ?? 7),
         ];
         file_put_contents($root . '/storage/installed.lock', json_encode($lock, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
     }

@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation;
 
-require_once __DIR__ . '/ExtraServices.php';
-
 use RuntimeException;
 
 /**
@@ -22,9 +20,6 @@ final class SystemSettings
 {
     public const DEFAULT_TAX_RATE = 0.07;
     public const MAX_TAX_RATE = 0.5;
-
-    private const DIGITAL = ['sheet', 'notepad', 'brochure', 'calendar'];
-    private const WIDEFORMAT = ['film', 'banner', 'other', 'stickers'];
 
     /**
      * @param array<string,mixed> $system документ «system»
@@ -113,10 +108,10 @@ final class SystemSettings
     public static function apply(string $module, array $config, array $system): array
     {
         $rate = self::taxRate($system);
-        if (in_array($module, self::WIDEFORMAT, true)) {
+        if (in_array($module, Modules::WIDEFORMAT, true)) {
             $config['calculation'] = (is_array($config['calculation'] ?? null) ? $config['calculation'] : []);
             $config['calculation']['tax_rate'] = $rate;
-        } elseif (in_array($module, self::DIGITAL, true) || $module === 'laser') {
+        } elseif (in_array($module, Modules::DIGITAL, true) || $module === Modules::LASER) {
             $config['TAX_RATE'] = $rate;
         }
         $config[ExtraServices::CONFIG_KEY] = is_array($system['extra_services'] ?? null) ? $system['extra_services'] : [];

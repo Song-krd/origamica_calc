@@ -19,7 +19,7 @@ use RuntimeException;
  */
 final class HistoryService
 {
-    public const MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser'];
+    public const MODULES = Modules::ALL;
     /** History kinds shown in the list: a single calculation or a multi-item proposal. */
     public const PROPOSAL_MODULE = 'proposal';
     public const COMMENT_MAX = 1000;
@@ -449,16 +449,8 @@ final class HistoryService
     {
         $this->row($id);
         $table = Database::table('calculations');
-        $pdo = Database::connection();
-        $pdo->beginTransaction();
-        try {
-            // A proposal takes its items with it; newer versions based on it stay.
-            $pdo->prepare("DELETE FROM `{$table}` WHERE `id`=? OR (`kind`='item' AND `proposal_id`=?)")->execute([$id, $id]);
-            $pdo->commit();
-        } catch (\Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
-        }
+        // A proposal takes its items with it; newer versions based on it stay.
+        Database::transaction(static fn(PDO $pdo) => $pdo->prepare("DELETE FROM `{$table}` WHERE `id`=? OR (`kind`='item' AND `proposal_id`=?)")->execute([$id, $id]));
     }
 
     /**
@@ -468,23 +460,15 @@ final class HistoryService
     public function clear(int $olderThanDays = 0): int
     {
         $table = Database::table('calculations');
-        $pdo = Database::connection();
-        $pdo->beginTransaction();
-        try {
+        return Database::transaction(static function (PDO $pdo) use ($table, $olderThanDays): int {
             if ($olderThanDays <= 0) {
-                $deleted = $pdo->exec("DELETE FROM `{$table}`");
-            } else {
-                $stmt = $pdo->prepare("DELETE FROM `{$table}` WHERE `kind`<>'item' AND `created_at` < (NOW() - INTERVAL ? DAY)");
-                $stmt->execute([$olderThanDays]);
-                $deleted = $stmt->rowCount();
-                $deleted += (int)$pdo->exec("DELETE c FROM `{$table}` c LEFT JOIN `{$table}` p ON p.`id`=c.`proposal_id` WHERE c.`kind`='item' AND p.`id` IS NULL");
+                return (int)$pdo->exec("DELETE FROM `{$table}`");
             }
-            $pdo->commit();
-        } catch (\Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $e;
-        }
-        return (int)$deleted;
+            $stmt = $pdo->prepare("DELETE FROM `{$table}` WHERE `kind`<>'item' AND `created_at` < (NOW() - INTERVAL ? DAY)");
+            $stmt->execute([$olderThanDays]);
+            return $stmt->rowCount()
+                + (int)$pdo->exec("DELETE c FROM `{$table}` c LEFT JOIN `{$table}` p ON p.`id`=c.`proposal_id` WHERE c.`kind`='item' AND p.`id` IS NULL");
+        });
     }
 
     /**

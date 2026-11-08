@@ -2,10 +2,8 @@
 declare(strict_types=1);
 
 // Сравнение тиражей и расчёт предложения без БД: движок — калькуляторы на seed-прайсе.
-foreach (glob(dirname(__DIR__) . '/app/Calculation/*.php') as $file) require_once $file;
-foreach (glob(dirname(__DIR__) . '/app/Calculation/Digital/*.php') as $file) require_once $file;
-foreach (glob(dirname(__DIR__) . '/app/Calculation/Wideformat/*.php') as $file) require_once $file;
-require_once dirname(__DIR__) . '/app/Config/AppConfig.php';
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
 use CalcV2\Calculation\ComparisonService;
 use CalcV2\Calculation\Digital\BrochureCalculator;
@@ -13,7 +11,6 @@ use CalcV2\Calculation\Digital\CalendarCalculator;
 use CalcV2\Calculation\Digital\NotepadCalculator;
 use CalcV2\Calculation\Digital\SheetCalculator;
 use CalcV2\Calculation\HistoryService;
-use CalcV2\Calculation\ProposalException;
 use CalcV2\Calculation\ProposalService;
 
 function ok(bool $cond, string $label): void
@@ -26,8 +23,6 @@ function throws(callable $fn, string $label): string
     fwrite(STDERR, "FAIL: ожидалась ошибка — {$label}\n");
     exit(1);
 }
-
-require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(dirname(__DIR__) . '/database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
 $config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 $engine = static function (string $module, array $params, bool $isAdmin) use ($config): array {

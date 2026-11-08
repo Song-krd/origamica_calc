@@ -70,33 +70,6 @@
     return '';
   }
 
-  function configNumericMin(path, key) {
-    const k = String(key).toLowerCase();
-    if (k === 'priority') return null;
-    if (configIsRatio(path, key)) return 0;
-    if (/(price|cost|width|height|quantity|pages|sheets|blocks|step|reserve|offset|tax|markup|max)/.test(k)) return 0;
-    return null;
-  }
-
-  function configPrimitiveArray(arr) {
-    return arr.every(v => v === null || ['string','number','boolean'].includes(typeof v));
-  }
-
-  function configScalarObject(obj) {
-    const values = Object.values(obj);
-    return values.length > 0 && values.every(v => v === null || ['string','number','boolean'].includes(typeof v));
-  }
-
-  function configSearchMatches(value, path, query) {
-    if (!query) return true;
-    const q = query.toLowerCase();
-    const key = path.length ? String(path[path.length - 1]) : '';
-    if (`${configFieldLabel(key)} ${configPathString(path)} ${key}`.toLowerCase().includes(q)) return true;
-    if (value === null || typeof value !== 'object') return String(value ?? '').toLowerCase().includes(q);
-    if (Array.isArray(value)) return value.some((v, i) => configSearchMatches(v, [...path, i], q));
-    return Object.entries(value).some(([k, v]) => configSearchMatches(v, [...path, k], q));
-  }
-
   function configDefaultFrom(value) {
     if (Array.isArray(value)) return [];
     if (value && typeof value === 'object') {
@@ -108,86 +81,6 @@
     if (typeof value === 'boolean') return false;
     if (typeof value === 'string') return '';
     return null;
-  }
-
-  function renderConfigScalar(value, path, key, editable) {
-    const fullPath = [...path, key];
-    const encoded = configEncodePath(fullPath);
-    const label = configFieldLabel(key);
-    const pathText = configPathString(fullPath);
-    const unit = configUnit(path, key);
-    const disabled = editable ? '' : ' disabled';
-    let control = '';
-
-    if (typeof value === 'boolean') {
-      control = `<label class="config-bool"><input type="checkbox" data-config-input="bool" data-path="${encoded}" ${value ? 'checked' : ''}${disabled}><span>${value ? 'Да' : 'Нет'}</span></label>`;
-    } else if (typeof value === 'number' || value === null && String(key) === 'max') {
-      const ratio = configIsRatio(path, key);
-      const display = value === null ? '' : (ratio ? Number(value) * 100 : value);
-      const min = configNumericMin(path, key);
-      control = `<div class="config-number-wrap"><input type="number" step="${ratio ? '0.1' : 'any'}" ${min !== null ? `min="${min}"` : ''} value="${escapeHtml(display)}" data-config-input="number" data-nullable="${value === null ? '1' : '0'}" data-ratio="${ratio ? '1' : '0'}" data-path="${encoded}"${disabled}>${unit ? `<span class="config-unit">${escapeHtml(unit)}</span>` : ''}</div>`;
-    } else {
-      control = `<input type="text" value="${escapeHtml(value ?? '')}" data-config-input="string" data-path="${encoded}"${disabled}>`;
-    }
-
-    return `<div class="config-field-row" data-config-searchable><div class="config-field-label"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(pathText)}</span></div><div class="config-field-input">${control}</div></div>`;
-  }
-
-  function renderConfigScalarMap(obj, path, editable, query) {
-    const rows = Object.entries(obj).filter(([k,v]) => configSearchMatches(v, [...path,k], query)).map(([k, v]) => {
-      const encodedParent = configEncodePath(path);
-      const valPath = configEncodePath([...path, k]);
-      const unit = configUnit(path, k);
-      const ratio = configIsRatio(path, k);
-      const disabled = editable ? '' : ' disabled';
-      let control;
-      if (typeof v === 'boolean') {
-        control = `<label class="config-bool"><input type="checkbox" data-config-input="bool" data-path="${valPath}" ${v ? 'checked' : ''}${disabled}><span>${v ? 'Да' : 'Нет'}</span></label>`;
-      } else if (typeof v === 'number' || v === null) {
-        const display = v === null ? '' : (ratio ? Number(v) * 100 : v);
-        control = `<div class="config-number-wrap"><input type="number" step="${ratio ? '0.1':'any'}" value="${escapeHtml(display)}" data-config-input="number" data-nullable="${v === null ? '1':'0'}" data-ratio="${ratio ? '1':'0'}" data-path="${valPath}"${disabled}>${unit ? `<span class="config-unit">${escapeHtml(unit)}</span>`:''}</div>`;
-      } else {
-        control = `<input type="text" value="${escapeHtml(v ?? '')}" data-config-input="string" data-path="${valPath}"${disabled}>`;
-      }
-      return `<div class="config-object-entry" data-config-searchable><div class="config-object-entry-key">${escapeHtml(k)}</div><div class="config-field-input">${control}${editable ? `<button class="btn danger small" type="button" data-config-remove-key="${escapeHtml(k)}" data-parent-path="${encodedParent}" style="margin-top:6px">Удалить</button>`:''}</div></div>`;
-    }).join('');
-    return `<div class="config-object-map">${rows || '<div class="muted">Ничего не найдено.</div>'}${editable ? `<button class="btn secondary small" type="button" data-config-add-key data-parent-path="${configEncodePath(path)}">+ Добавить позицию</button>`:''}</div>`;
-  }
-
-  function renderConfigArray(arr, path, editable, query, depth) {
-    if (configPrimitiveArray(arr)) {
-      const encoded = configEncodePath(path);
-      const value = arr.map(v => String(v ?? '')).join(', ');
-      return `<div class="config-field-row" data-config-searchable><div class="config-field-label"><strong>${escapeHtml(configFieldLabel(path[path.length-1] ?? 'Список'))}</strong><span>${escapeHtml(configPathString(path))}</span></div><div class="config-field-input"><textarea rows="2" data-config-input="array" data-numeric-array="${options.numeric || path.at(-1) === 'roll_widths' ? '1' : '0'}" data-path="${encoded}"${editable ? '' : ' disabled'}>${escapeHtml(value)}</textarea><div class="hint">Значения через запятую.</div></div></div>`;
-    }
-
-    const items = arr.map((item, index) => {
-      if (!configSearchMatches(item, [...path,index], query)) return '';
-      const body = renderConfigNode(item, [...path,index], editable, query, depth + 1, `#${index + 1}`);
-      return `<div class="config-array-item">${editable ? `<button class="btn danger small" type="button" data-config-remove-item data-path="${configEncodePath([...path,index])}">Удалить</button>`:''}${body}</div>`;
-    }).join('');
-    const sample = arr[0];
-    return `<div class="config-array"><div class="config-array-head"><strong>${escapeHtml(configFieldLabel(path[path.length-1] ?? 'Список'))}</strong>${editable ? `<button class="btn secondary small" type="button" data-config-add-item data-path="${configEncodePath(path)}">+ Добавить</button>`:''}</div><div class="config-array-items">${items || '<div class="muted">Ничего не найдено.</div>'}</div></div>`;
-  }
-
-  function renderConfigNode(value, path, editable, query, depth = 0, forcedTitle = '') {
-    if (value === null || typeof value !== 'object') {
-      const parent = path.slice(0,-1);
-      return renderConfigScalar(value, parent, path[path.length-1] ?? 'value', editable);
-    }
-    if (Array.isArray(value)) return renderConfigArray(value, path, editable, query, depth);
-
-    if (configScalarObject(value) && depth > 0) return renderConfigScalarMap(value, path, editable, query);
-
-    const key = path[path.length - 1] ?? state.configEditorScope;
-    const title = forcedTitle || configFieldLabel(key);
-    const entries = Object.entries(value).filter(([k,v]) => configSearchMatches(v, [...path,k], query));
-    const body = entries.map(([k,v]) => {
-      if (v !== null && typeof v === 'object') return renderConfigNode(v, [...path,k], editable, query, depth + 1);
-      return renderConfigScalar(v, path, k, editable);
-    }).join('');
-    if (!body && query) return '';
-    return `<details class="config-section" ${depth < 1 ? 'open' : ''} data-config-searchable><summary><span>${escapeHtml(title)}</span><span class="muted">${escapeHtml(configPathString(path))}</span></summary><div class="config-section-body">${body || '<div class="muted">Нет параметров.</div>'}</div></details>`;
   }
 
   function removePaperReferences(node, paperName, parentKey = '') {

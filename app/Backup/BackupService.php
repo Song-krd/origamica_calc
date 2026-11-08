@@ -7,6 +7,7 @@ use CalcV2\AuditLog;
 use CalcV2\Bootstrap;
 use CalcV2\Config\AppConfig;
 use CalcV2\Configuration\ConfigRepository;
+use CalcV2\Configuration\ConfigTransfer;
 use CalcV2\Database;
 use PDO;
 use RuntimeException;
@@ -269,7 +270,7 @@ final class BackupService
             }
             $this->validatedTables($payload);
             $manifestRaw = $zip->getFromName('manifest.json');
-            $manifest = $manifestRaw !== false ? json_decode($manifestRaw, true, 512, JSON_THROW_ON_ERROR) : ['format'=>1,'backup_scope'=>'database'];
+            $manifest = $manifestRaw !== false ? json_decode($manifestRaw, true, 512, JSON_THROW_ON_ERROR) : ['format' => 1,'backup_scope' => 'database'];
             if (!is_array($manifest)) {
                 throw new RuntimeException('Некорректный manifest.json в архиве.');
             }
@@ -431,7 +432,7 @@ final class BackupService
             if (!is_array($document)) throw new RuntimeException('Повреждён документ конфигурации.');
             if ((int)$row['version_id'] === (int)$active[0]['id']) $scopes[] = $row['scope'];
         }
-        if (array_diff(\CalcV2\Configuration\ConfigTransfer::SCOPES, $scopes)) throw new RuntimeException('Опубликованная конфигурация неполна.');
+        if (array_diff(ConfigTransfer::SCOPES, $scopes)) throw new RuntimeException('Опубликованная конфигурация неполна.');
         $usersTable = Database::table('users');
         if (isset($tables[$usersTable])) {
             $admins = array_filter($tables[$usersTable]['rows'], static fn($row) => ($row['role'] ?? '') === 'admin' && (int)($row['is_active'] ?? 0) === 1);

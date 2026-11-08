@@ -25,7 +25,7 @@
     }
     clearSheetAccess();
     // При смене режима цифры администратора не должны оставаться на экране ни на миг.
-    for (const dom of Object.keys(QUOTE_MODULES)) {
+    for (const dom of MODULE_IDS) {
       if (dom === 'sheet') continue; // листовую продукцию сбрасывает clearSheetAccess
       if (!state.admin) {
         const panel = quoteEl(dom, 'AdminPanel');
@@ -55,33 +55,16 @@
       window.clearTimeout(state.calendarRecalcTimer);
       state.calendarRecalcTimer = window.setTimeout(() => calculateCalendar(false), 30);
     }
-    if (state.currentView === 'film') {
-      state.filmMeta = null;
-      loadFilmMeta(true);
-    }
-    if (state.currentView === 'banner') {
-      state.bannerMeta = null;
-      loadBannerMeta(true);
-    }
-    if (state.currentView === 'other') {
-      state.otherMeta = null;
-      loadOtherMeta(true);
-    }
-    if (state.currentView === 'stickers') {
-      state.stickerMeta = null;
-      loadStickerMeta(true);
-    }
-    if (state.currentView === 'laser') {
-      state.laserMeta = null;
-      loadLaserMeta(true);
-    }
+    // Широкий формат и гравировка: у администратора другие варианты (поставщики, ручной выбор),
+    // поэтому открытая форма перезагружается с сохранением введённых значений.
+    const wide = ['film', 'banner', 'other', 'stickers', 'laser'];
+    if (wide.includes(state.currentView)) loadCalcMeta(CALCULATORS[state.currentView], true);
     renderHomeDashboard();
     renderProposal();
   }
 
   // Recent navigation only. No prices, parameters or client details are persisted.
   const HOME_RECENT_KEY = 'calculator-v2-recent-modules';
-  const HOME_MODULES = ['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser'];
   const HOME_DESCRIPTIONS = {
     sheet:'Листовки, визитки и листовая печать', notepad:'Обложки, блоки и пружины',
     brochure:'Многостраничная полиграфия', calendar:'Настенные и квартальные календари',
@@ -91,7 +74,7 @@
   };
   function homeCatalog() {
     const groups = state.modules?.groups || [];
-    const supported = new Set(HOME_MODULES);
+    const supported = new Set(MODULE_IDS);
     return groups.flatMap(group => (group.modules || [])
       .filter(m => supported.has(m.id))
       .map(m => ({id:m.id,title:m.title,group:group.title})));
@@ -103,7 +86,7 @@
     } catch (_) { return []; }
   }
   function homeRecentSave(id) {
-    if (!HOME_MODULES.includes(id)) return;
+    if (!MODULE_IDS.includes(id)) return;
     try { window.localStorage.setItem(HOME_RECENT_KEY,JSON.stringify([id,...homeRecentRead().filter(x=>x!==id)].slice(0,4))); } catch (_) { /* Private browsing or storage blocked. */ }
   }
   function priceDateLabel(raw) {
@@ -133,21 +116,14 @@
     homeRecentSave(id);
     renderHomeDashboard();
     if (id === 'sheet') return openSheetCalculator();
-    if (id === 'notepad') return openNotepadCalculator();
-    if (id === 'brochure') return openBrochureCalculator();
-    if (id === 'calendar') return openCalendarCalculator();
-    if (id === 'film') return openFilmCalculator();
-    if (id === 'banner') return openBannerCalculator();
-    if (id === 'other') return openOtherCalculator();
-    if (id === 'stickers') return openStickerCalculator();
-    if (id === 'laser') return openLaserCalculator();
+    if (CALCULATORS[id]) return openCalculator(CALCULATORS[id]);
   }
 
   function renderModules(catalog) {
     const root = $('#sidebarModules');
     if (!root) return;
     const groups = catalog?.groups || [];
-    const supported = new Set(['sheet','notepad','brochure','calendar','film','banner','other','stickers','laser']);
+    const supported = new Set(MODULE_IDS);
     root.innerHTML = groups.map(group => {
       const modules = (group.modules || []).filter(m => supported.has(m.id));
       if (!modules.length) return '';

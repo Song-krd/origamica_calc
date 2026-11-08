@@ -34,7 +34,7 @@ Assertions обязательны: часть проверок реализов�
 
 | Область | Тесты |
 |---|---|
-| Восемь калькуляторов | sheet_engine, notepad_engine, brochure_engine, calendar_engine, wideformat_film_engine, wideformat_banner_engine, wideformat_other_engine, wideformat_sticker_engine |
+| Калькуляторы | sheet_engine, notepad_engine, brochure_engine, calendar_engine, wideformat_film_engine, wideformat_banner_engine, wideformat_other_engine, wideformat_sticker_engine, laser_engine |
 | Наценка и валидация | markup_policy, print_tier_monotonic, wideformat_catalog |
 | Сроки и базовые проверки | production_times, smoke |
 | Общий налог и доп. услуги | system_settings |
@@ -45,7 +45,9 @@ Assertions обязательны: часть проверок реализов�
 | Обновления | update_manifest, update_lock, github_updates |
 | Выгрузка копий на WebDAV (локальный сервер PUT) | offsite_backup |
 
-Названия в таблице — PHP-файлы в tests/. Тесты обновления используют временные
+Названия в таблице — PHP-файлы в tests/. Тесты без БД подключают классы через
+`Bootstrap::autoload()`, отдельные `require_once` в коде приложения не нужны.
+Таблица «Восемь калькуляторов» — калькуляторы с отдельными тестами; девятый, laser, проверяет laser_engine. Тесты обновления используют временные
 фикстуры и тестовые сетевые ответы; настоящий GitHub-токен и рабочая БД не нужны.
 Это не доказательство доступности GitHub на сервере пользователя.
 

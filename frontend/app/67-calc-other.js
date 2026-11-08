@@ -1,61 +1,8 @@
-  async function openOtherCalculator() {
-    showView('other');
-    if (!state.otherMeta) await loadOtherMeta(false);
-  }
-
-  async function loadOtherMeta(preserve = false) {
-    const previous = preserve && state.otherMeta ? collectOtherParams() : null;
-    if (!preserve) setQuoteStatus('other', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=other' });
-      state.otherMeta = data.meta;
-      renderOtherMeta(data.meta, previous);
-      window.setTimeout(() => scheduleOtherRecalc(), 0);
-      if (state.otherHasCalculated && preserve) await calculateOther(false);
-    } catch (e) {
-      setQuoteStatus('other', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function otherMaterialRows() {
-    const rows = state.otherMeta?.materials || [];
-    if (!state.admin || $('#otherSupplierMode')?.value !== 'manual') return rows;
-    const sid = $('#otherSupplier')?.value || '';
-    return rows.filter(row => !!row.by_supplier?.[sid]);
-  }
-
-  function otherCurrentMaterial() {
-    const id = $('#otherMaterial')?.value || '';
-    return (state.otherMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
-  function otherQualityRows() {
-    const material = otherCurrentMaterial();
-    if (!material) return [];
-    if (state.admin && $('#otherSupplierMode')?.value === 'manual') {
-      const sid = $('#otherSupplier')?.value || '';
-      return material.by_supplier?.[sid]?.qualities || [];
-    }
-    return material.qualities || [];
-  }
-
   function renderOtherMeta(meta, previous = null) {
     renderExtraServices('other', meta, () => scheduleOtherRecalc());
     if (previous?.logistics) setExtraServices('other', previous.logistics);
-    const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) {
-      fillFilmSelect('#otherSupplierMode', meta.supplier_modes || [], previous?.supplier_mode || d.supplier_mode || 'auto_cheapest');
-      fillFilmSelect('#otherSupplier', meta.suppliers || [], previous?.supplier_id || '');
-    } else {
-      $('#otherSupplierMode').innerHTML = '<option value="auto_cheapest">Авто</option>';
-      $('#otherSupplier').innerHTML = '';
-    }
-    $('#otherWidth').min = limits.min_width_mm ?? 1; $('#otherWidth').max = limits.max_width_mm ?? 100000;
-    $('#otherHeight').min = limits.min_height_mm ?? 1; $('#otherHeight').max = limits.max_height_mm ?? 100000;
-    $('#otherQuantity').max = limits.max_quantity ?? 10000;
-    $('#otherWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
-    $('#otherHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
-    $('#otherQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
+    renderWideSupplierFields('other', meta, previous);
+    renderWideSizeFields('other', meta, previous);
     updateOtherSupplierVisibility();
     populateOtherMaterials(previous?.material_id || '');
     populateOtherQualities(previous?.quality_id || '');
@@ -70,15 +17,15 @@
   }
 
   function populateOtherMaterials(selected = '') {
-    const rows = otherMaterialRows();
+    const rows = wideMaterialRows('other');
     const el = $('#otherMaterial'); if (!el) return;
-    fillFilmSelect('#otherMaterial', rows, selected || el.value);
+    fillSelect('#otherMaterial', rows, selected || el.value);
   }
 
   function populateOtherQualities(selected = '') {
-    const rows = otherQualityRows();
+    const rows = wideQualityRows('other');
     const el = $('#otherQuality'); if (!el) return;
-    fillFilmSelect('#otherQuality', rows, selected || el.value);
+    fillSelect('#otherQuality', rows, selected || el.value);
   }
 
   function updateOtherContext() {

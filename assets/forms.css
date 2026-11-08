@@ -1,13 +1,12 @@
-/* Переходный файл: общие правила окон, установщика и конфигурации, которые ещё не
-   переведены на дизайн-систему (frontend/styles). Калькуляторы его больше не используют.
-   Удаляется в 2.11.0 вместе с переделкой окон и установщика. */
+/* Старый общий слой: несколько правил окон, установщика и конфигурации, которые ещё не
+   перенесены в дизайн-систему (frontend/styles). Новые правила сюда не добавляются. */
 :root { scrollbar-gutter: stable; }
 :where(.content, .card, .modal-card, .install-form, .form-grid > *, .config-shell > *, label) { min-inline-size: 0; }
 :where(.modal, .installer-body, .access-gate-shell) .form-grid:not(.hidden):not([hidden]) {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: start; gap: .875rem 1rem;
 }
 .install-form > h2 { font-size: 1rem; font-weight: 700; line-height: 1.35; text-transform: none; letter-spacing: normal; color: inherit; }
-form label, .config-field-row, .config-head-actions { overflow-wrap: anywhere; }
+form label, .config-head-actions { overflow-wrap: anywhere; }
 input, select, textarea, .config-table-wrap, .table-wrap { box-sizing: border-box; max-inline-size: 100%; }
 input:not([type=checkbox]):not([type=radio]), select, textarea { min-inline-size: 0; }
 :where(.modal, .installer-body, .access-gate-shell) :is(input:where(:not([type]), [type=text], [type=number], [type=password], [type=date], [type=search], [type=email]), select) { min-block-size: 2.625rem; }

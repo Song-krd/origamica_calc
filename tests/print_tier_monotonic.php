@@ -2,13 +2,12 @@
 declare(strict_types=1);
 
 // Цена заказа не должна падать при росте тиража на границах диапазонов тарифа печати.
-foreach (['Sheet', 'Notepad', 'Brochure', 'Calendar'] as $name) {
-    require_once dirname(__DIR__) . "/app/Calculation/Digital/{$name}Calculator.php";
-}
+
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
 use CalcV2\Calculation\Digital\{BrochureCalculator, CalendarCalculator, NotepadCalculator, SheetCalculator};
 
-require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
 $config = json_decode((string)file_get_contents(dirname(__DIR__) . '/database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
 $config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 

@@ -2,7 +2,9 @@
 declare(strict_types=1);
 
 // manifest.delete: which paths an update package is allowed to remove.
-require_once __DIR__ . '/../app/Update/UpdateService.php';
+
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
 use CalcV2\Update\UpdateService;
 

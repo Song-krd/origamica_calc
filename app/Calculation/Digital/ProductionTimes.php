@@ -60,6 +60,6 @@ final class ProductionTimes
             $max = max($max, $hi + $extra);
             $reason = 'с учётом доп. обработки: ' . implode(', ', $extraOps);
         }
-        return ['min_days'=>$min,'max_days'=>$max,'label'=>"{$min}–{$max} раб. дня",'reason'=>$reason];
+        return ['min_days' => $min,'max_days' => $max,'label' => "{$min}–{$max} раб. дня",'reason' => $reason];
     }
 }

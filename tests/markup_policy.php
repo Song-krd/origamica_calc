@@ -1,12 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__.'/../app/Calculation/MarkupPolicy.php';
-require_once __DIR__.'/../app/Calculation/Digital/SheetCalculator.php';
-require_once __DIR__.'/../app/Calculation/Digital/BrochureCalculator.php';
-require_once __DIR__.'/../app/Configuration/WideformatValidator.php';
-require_once __DIR__.'/../app/Calculation/Wideformat/WideformatCore.php';
-require_once __DIR__.'/../app/Calculation/Wideformat/FilmCalculator.php';
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
 use CalcV2\Calculation\MarkupPolicy;
 use CalcV2\Calculation\Digital\SheetOptions;
@@ -22,7 +18,6 @@ function rejects(callable $action, string $message = ''): void {
 }
 $d=json_decode(file_get_contents(__DIR__.'/../database/seeds/digital.json'),true,512,JSON_THROW_ON_ERROR);
 $w=json_decode(file_get_contents(__DIR__.'/../database/seeds/wideformat.json'),true,512,JSON_THROW_ON_ERROR);
-require_once __DIR__.'/../app/Calculation/SystemSettings.php';
 $d=\CalcV2\Calculation\SystemSettings::apply('sheet',$d,\CalcV2\Calculation\SystemSettings::seed());
 $w=\CalcV2\Calculation\SystemSettings::apply('film',$w,\CalcV2\Calculation\SystemSettings::seed());
 SheetOptions::validate(SheetOptions::normalize($d));

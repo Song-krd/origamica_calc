@@ -3,9 +3,8 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Wideformat;
 
-require_once __DIR__ . '/../ExtraServices.php';
-
 use CalcV2\Calculation\ExtraServices;
+use CalcV2\Calculation\ModuleCalculator;
 use RuntimeException;
 
 /**
@@ -15,7 +14,7 @@ use RuntimeException;
  * а раскладка стикеров нужна для определения количества на фиксированном
  * полотне заданной ширины. Предложение выбирается по приоритету, затем цене.
  */
-final class StickerCalculator
+final class StickerCalculator implements ModuleCalculator
 {
     /** @var array<string,mixed> */
     private array $config;
@@ -54,15 +53,15 @@ final class StickerCalculator
             'materials' => $materials,
             'defaults' => [
                 'calculation_mode' => 'area',
-                'print_area_m2' => $this->num($defaults['print_area_m2'] ?? 1, 1),
-                'min_area_m2' => $this->num($defaults['min_area_m2'] ?? 0.5, 0.5),
-                'area_step_m2' => $this->num($defaults['area_step_m2'] ?? 0.1, 0.1),
+                'print_area_m2' => WideformatCore::num($defaults['print_area_m2'] ?? 1, 1),
+                'min_area_m2' => WideformatCore::num($defaults['min_area_m2'] ?? 0.5, 0.5),
+                'area_step_m2' => WideformatCore::num($defaults['area_step_m2'] ?? 0.1, 0.1),
                 'required_quantity' => max(1, (int)($defaults['required_quantity'] ?? 100)),
-                'sticker_width_mm' => $this->num($defaults['sticker_width_mm'] ?? 50, 50),
-                'sticker_height_mm' => $this->num($defaults['sticker_height_mm'] ?? 50, 50),
-                'sticker_gap_mm' => $this->num($defaults['sticker_gap_mm'] ?? 2.5, 2.5),
-                'roll_width_mm' => $this->num($defaults['roll_width_mm'] ?? 1000, 1000),
-                'small_sticker_limit_mm' => $this->num($defaults['small_sticker_limit_mm'] ?? 20, 20),
+                'sticker_width_mm' => WideformatCore::num($defaults['sticker_width_mm'] ?? 50, 50),
+                'sticker_height_mm' => WideformatCore::num($defaults['sticker_height_mm'] ?? 50, 50),
+                'sticker_gap_mm' => WideformatCore::num($defaults['sticker_gap_mm'] ?? 2.5, 2.5),
+                'roll_width_mm' => WideformatCore::num($defaults['roll_width_mm'] ?? 1000, 1000),
+                'small_sticker_limit_mm' => WideformatCore::num($defaults['small_sticker_limit_mm'] ?? 20, 20),
             ],
             'extra_options' => [
                 [
@@ -80,12 +79,12 @@ final class StickerCalculator
                     'hint' => 'Доступно только для белой/прозрачной плёнки на УФ-печати.',
                 ],
             ],
-            'rounding_step' => $this->num($calc['selling_round_step'] ?? ($calc['round_step'] ?? 50), 50),
+            'rounding_step' => WideformatCore::num($calc['selling_round_step'] ?? ($calc['round_step'] ?? 50), 50),
             'logistics' => ExtraServices::meta($this->config, 'stickers'),
         ];
 
         if ($isAdmin) {
-            $meta['supplier'] = ['id'=>'','label'=>'Автоматически: приоритет → цена'];
+            $meta['supplier'] = ['id' => '','label' => 'Автоматически: приоритет → цена'];
             $meta['markup_slider'] = (array)($calc['markup_slider'] ?? ['min' => 0, 'max' => 150, 'step' => 1]);
         }
         return $meta;
@@ -109,23 +108,23 @@ final class StickerCalculator
         $offer=$offers[0] ?? null;
         if (!$offer) throw new RuntimeException('Нет активного предложения для выбранного качества.');
         $supplierId=(string)$offer['supplier_id'];
-        if (isset($offer['tech']['sticker_roll_width_mm'])) $n['roll_width_mm']=max(1,$this->num($offer['tech']['sticker_roll_width_mm']));
+        if (isset($offer['tech']['sticker_roll_width_mm'])) $n['roll_width_mm']=max(1,WideformatCore::num($offer['tech']['sticker_roll_width_mm']));
 
         $prices = is_array($offer['print']['price_m2'] ?? null) ? $offer['print']['price_m2'] : [];
         if (!array_key_exists($n['quality_id'], $prices)) throw new RuntimeException('Выбранное качество недоступно для материала.');
-        $priceM2 = $this->num($prices[$n['quality_id']] ?? 0);
+        $priceM2 = WideformatCore::num($prices[$n['quality_id']] ?? 0);
 
         $layout = $n['calculation_mode'] === 'quantity'
             ? $this->layoutByQuantity($n)
             : $this->layoutByArea($n);
 
-        $area = $this->num($layout['area_m2'] ?? 0);
+        $area = WideformatCore::num($layout['area_m2'] ?? 0);
         $printCost = $area * $priceM2;
         $extras = $this->extraItems($n, $layout);
-        $extraCost = array_reduce($extras, fn(float $sum, array $item): float => $sum + $this->num($item['cost'] ?? 0), 0.0);
+        $extraCost = array_reduce($extras, fn(float $sum, array $item): float => $sum + WideformatCore::num($item['cost'] ?? 0), 0.0);
         $rawCost = $printCost + $extraCost;
         $calc = $this->core->calculationConfig();
-        $cost = $this->roundUp($rawCost, $this->num($calc['cost_round_step'] ?? 5, 5));
+        $cost = WideformatCore::roundUp($rawCost, WideformatCore::num($calc['cost_round_step'] ?? 5, 5));
         $count = max(0, (int)($layout['count'] ?? 0));
         $commercial = $this->core->withExtraServices($this->core->commercialPrice($cost, $n['custom_markup_percent']), $cost, $n['logistics'], 'stickers', $count);
         $serviceItems = (array)$commercial['extra_services'];
@@ -133,9 +132,9 @@ final class StickerCalculator
         unset($commercial['extra_services']);
 
         $supplier = $this->core->supplier($supplierId) ?? [];
-        $leadTime = $this->num($offer['print']['lead_time_days'] ?? ($supplier['default_lead_time_days'] ?? 0));
+        $leadTime = WideformatCore::num($offer['print']['lead_time_days'] ?? ($supplier['default_lead_time_days'] ?? 0));
         $qualityLabel = $this->core->qualityLabel($this->moduleId, $n['quality_id']);
-        $selling = $this->num($commercial['selling_price'] ?? 0);
+        $selling = WideformatCore::num($commercial['selling_price'] ?? 0);
 
         $result = [
             'module' => 'stickers',
@@ -172,10 +171,10 @@ final class StickerCalculator
                 'extra_cost' => $extraCost,
                 'supplier_cost_raw' => $rawCost,
                 'supplier_cost' => $cost,
-                'cost_round_step' => $this->num($calc['cost_round_step'] ?? 5, 5),
-                'selling_round_step' => $this->num($calc['selling_round_step'] ?? ($calc['round_step'] ?? 50), 50),
-                'manager_price_raw' => $this->num($commercial['selling_price_raw'] ?? 0),
-                'manager_price' => $this->num($commercial['selling_price'] ?? 0),
+                'cost_round_step' => WideformatCore::num($calc['cost_round_step'] ?? 5, 5),
+                'selling_round_step' => WideformatCore::num($calc['selling_round_step'] ?? ($calc['round_step'] ?? 50), 50),
+                'manager_price_raw' => WideformatCore::num($commercial['selling_price_raw'] ?? 0),
+                'manager_price' => WideformatCore::num($commercial['selling_price'] ?? 0),
             ] + $commercial;
             $result['admin'] = [
                 'supplier' => [
@@ -218,14 +217,14 @@ final class StickerCalculator
         $mode = (string)($input['calculation_mode'] ?? ($input['calculationMode'] ?? 'area'));
         if (!in_array($mode, ['area', 'quantity'], true)) $mode = 'area';
 
-        $minArea = max(0.01, $this->num($defaults['min_area_m2'] ?? 0.5, 0.5));
-        $areaStep = max(0.01, $this->num($defaults['area_step_m2'] ?? 0.1, 0.1));
-        $area = $this->num($input['print_area_m2'] ?? ($input['printAreaM2'] ?? ($defaults['print_area_m2'] ?? 1)), 1);
-        $required = max(1, (int)ceil($this->num($input['required_quantity'] ?? ($input['requiredQuantity'] ?? ($defaults['required_quantity'] ?? 100)), 100)));
-        $width = max(1, $this->num($input['sticker_width_mm'] ?? ($input['stickerWidthMm'] ?? ($defaults['sticker_width_mm'] ?? 50)), 50));
-        $height = max(1, $this->num($input['sticker_height_mm'] ?? ($input['stickerHeightMm'] ?? ($defaults['sticker_height_mm'] ?? 50)), 50));
-        $gap = max(0, $this->num($defaults['sticker_gap_mm'] ?? 2.5, 2.5));
-        $roll = max(1, $this->num($defaults['roll_width_mm'] ?? 1000, 1000));
+        $minArea = max(0.01, WideformatCore::num($defaults['min_area_m2'] ?? 0.5, 0.5));
+        $areaStep = max(0.01, WideformatCore::num($defaults['area_step_m2'] ?? 0.1, 0.1));
+        $area = WideformatCore::num($input['print_area_m2'] ?? ($input['printAreaM2'] ?? ($defaults['print_area_m2'] ?? 1)), 1);
+        $required = max(1, (int)ceil(WideformatCore::num($input['required_quantity'] ?? ($input['requiredQuantity'] ?? ($defaults['required_quantity'] ?? 100)), 100)));
+        $width = max(1, WideformatCore::num($input['sticker_width_mm'] ?? ($input['stickerWidthMm'] ?? ($defaults['sticker_width_mm'] ?? 50)), 50));
+        $height = max(1, WideformatCore::num($input['sticker_height_mm'] ?? ($input['stickerHeightMm'] ?? ($defaults['sticker_height_mm'] ?? 50)), 50));
+        $gap = max(0, WideformatCore::num($defaults['sticker_gap_mm'] ?? 2.5, 2.5));
+        $roll = max(1, WideformatCore::num($defaults['roll_width_mm'] ?? 1000, 1000));
         $customMarkup = $isAdmin ? $this->core->normalizeCustomMarkupPercent($input['main_markup_percentage'] ?? null) : null;
 
         $extraLaminationAllowed = $materialId === 'sticker_white' && $qualityId === 'eco';
@@ -245,10 +244,10 @@ final class StickerCalculator
             'roll_width_mm' => $roll,
             'extra_lamination' => $extraLaminationAllowed && !empty($input['extra_lamination']),
             'lak_folga' => $lakAllowed && !empty($input['lak_folga']),
-            'small_sticker_limit_mm' => $this->num($defaults['small_sticker_limit_mm'] ?? 20, 20),
-            'extra_lamination_price_m2' => $this->num($defaults['extra_lamination_price_m2'] ?? 600, 600),
-            'small_sticker_surcharge_m2' => $this->num($defaults['small_sticker_surcharge_m2'] ?? 200, 200),
-            'lak_folga_price_m2' => $this->num($defaults['lak_folga_price_m2'] ?? 1000, 1000),
+            'small_sticker_limit_mm' => WideformatCore::num($defaults['small_sticker_limit_mm'] ?? 20, 20),
+            'extra_lamination_price_m2' => WideformatCore::num($defaults['extra_lamination_price_m2'] ?? 600, 600),
+            'small_sticker_surcharge_m2' => WideformatCore::num($defaults['small_sticker_surcharge_m2'] ?? 200, 200),
+            'lak_folga_price_m2' => WideformatCore::num($defaults['lak_folga_price_m2'] ?? 1000, 1000),
             'custom_markup_percent' => $customMarkup,
             'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'stickers'),
         ];
@@ -256,7 +255,7 @@ final class StickerCalculator
 
     private function offerCost(array $offer, array $params): float
     {
-        if (isset($offer['tech']['sticker_roll_width_mm'])) $params['roll_width_mm']=max(1,$this->num($offer['tech']['sticker_roll_width_mm']));
+        if (isset($offer['tech']['sticker_roll_width_mm'])) $params['roll_width_mm']=max(1,WideformatCore::num($offer['tech']['sticker_roll_width_mm']));
         $layout=$params['calculation_mode']==='quantity' ? $this->layoutByQuantity($params) : $this->layoutByArea($params);
         $cost=$layout['area_m2'] * $offer['print']['price_m2'][$params['quality_id']];
         foreach ($this->extraItems($params,$layout) as $extra) $cost+=$extra['cost'];
@@ -276,13 +275,13 @@ final class StickerCalculator
         foreach ($this->activeOffers($this->core->material($this->moduleId,$materialId) ?? []) as $offer) {
             foreach (array_keys($offer['print']['price_m2'] ?? []) as $id) $ids[$id]=true;
         }
-        return array_map(fn(string $id): array => ['id'=>$id,'label'=>$this->core->qualityLabel($this->moduleId,$id)],array_keys($ids));
+        return array_map(fn(string $id): array => ['id' => $id,'label' => $this->core->qualityLabel($this->moduleId,$id)],array_keys($ids));
     }
 
     /** @param array<string,mixed> $n @return array<string,mixed> */
     private function layoutByArea(array $n): array
     {
-        $inputArea = max($n['min_area_m2'], $this->num($n['print_area_m2'], 1));
+        $inputArea = max($n['min_area_m2'], WideformatCore::num($n['print_area_m2'], 1));
         $area = $this->roundAreaUp($inputArea, $n['min_area_m2'], $n['area_step_m2']);
         $feed = $area * 1000000 / $n['roll_width_mm'];
         $normal = $this->gridByArea($n['roll_width_mm'], $feed, $n['sticker_width_mm'], $n['sticker_height_mm'], $n['gap_mm'], false);
@@ -294,7 +293,7 @@ final class StickerCalculator
             'input_area_m2' => $inputArea,
             'area_m2' => $area,
             'min_area_m2' => $n['min_area_m2'],
-            'min_area_applied' => $this->num($n['print_area_m2'], 0) < $n['min_area_m2'],
+            'min_area_applied' => WideformatCore::num($n['print_area_m2'], 0) < $n['min_area_m2'],
             'roll_width_mm' => $n['roll_width_mm'],
             'feed_length_mm' => $feed,
             'sticker_width_mm' => $n['sticker_width_mm'],
@@ -394,11 +393,11 @@ final class StickerCalculator
     /** @param array<string,mixed> $layout @param array<string,mixed> $options @return array<string,mixed> */
     private function finalizeQuantityLayout(array $layout, array $options): array
     {
-        $rawArea = $this->num($layout['raw_area_m2'] ?? 0);
+        $rawArea = WideformatCore::num($layout['raw_area_m2'] ?? 0);
         $area = $this->roundAreaUp(max($options['min_area_m2'], $rawArea), $options['min_area_m2'], $options['area_step_m2']);
         $feed = $area * 1000000 / $options['roll_width_mm'];
         $paidRows = ($layout['columns'] ?? 0) > 0
-            ? (int)floor(($feed + 0.0001) / max(0.0001, $this->num($layout['cell_height_mm'] ?? 0.0001, 0.0001)))
+            ? (int)floor(($feed + 0.0001) / max(0.0001, WideformatCore::num($layout['cell_height_mm'] ?? 0.0001, 0.0001)))
             : 0;
         $rows = max((int)($layout['rows'] ?? 0), $paidRows);
         return array_replace($layout, [
@@ -416,7 +415,7 @@ final class StickerCalculator
     /** @param array<string,mixed> $n @param array<string,mixed> $layout @return list<array<string,mixed>> */
     private function extraItems(array $n, array $layout): array
     {
-        $area = $this->num($layout['area_m2'] ?? 0);
+        $area = WideformatCore::num($layout['area_m2'] ?? 0);
         $items = [];
         if ($n['extra_lamination']) {
             $items[] = [
@@ -462,12 +461,6 @@ final class StickerCalculator
         return ceil(($source - 1e-9) / $step) * $step;
     }
 
-    private function roundUp(float $value, float $step): float
-    {
-        $step = $step ?: 1.0;
-        return ceil($value / $step) * $step;
-    }
-
     /** @param array<string,mixed> $values @return array<string,mixed> */
     private function moneyArray(array $values): array
     {
@@ -477,12 +470,7 @@ final class StickerCalculator
     }
 
     private function money(float $value): float { return round($value, 2); }
-    private function num(mixed $value, float $fallback = 0.0): float
-    {
-        if (is_int($value) || is_float($value)) return (float)$value;
-        if (is_string($value) && is_numeric($value)) return (float)$value;
-        return $fallback;
-    }
+
     private function formatNumber(float $value): string
     {
         $rounded = round($value, 2);

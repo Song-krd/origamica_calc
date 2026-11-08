@@ -3,10 +3,8 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
-use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
-
-require_once __DIR__ . '/../MarkupPolicy.php';
+use RuntimeException;
 
 /** Presentation metadata is separate from PAPER_TYPES prices used by every engine. */
 final class SheetOptions

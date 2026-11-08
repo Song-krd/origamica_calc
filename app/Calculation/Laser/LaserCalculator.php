@@ -3,9 +3,8 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Laser;
 
-require_once __DIR__ . '/../ExtraServices.php';
-
 use CalcV2\Calculation\ExtraServices;
+use CalcV2\Calculation\ModuleCalculator;
 use RuntimeException;
 
 /**
@@ -23,7 +22,7 @@ use RuntimeException;
  * Себестоимость из кармана = материал + машинное время × станко-час; налог
  * вычитается из выручки. Данные себестоимости и ставок доступны только администратору.
  */
-final class LaserCalculator
+final class LaserCalculator implements ModuleCalculator
 {
     /** @var array<string,mixed> */
     private array $config;

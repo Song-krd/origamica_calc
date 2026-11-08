@@ -1,27 +1,3 @@
-  async function openStickerCalculator() {
-    showView('stickers');
-    if (!state.stickerMeta) await loadStickerMeta(false);
-  }
-
-  async function loadStickerMeta(preserve = false) {
-    const previous = preserve && state.stickerMeta ? collectStickerParams() : null;
-    if (!preserve) setQuoteStatus('stickers', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=stickers' });
-      state.stickerMeta = data.meta;
-      renderStickerMeta(data.meta, previous);
-      window.setTimeout(() => scheduleStickerRecalc(), 0);
-      if (state.stickerHasCalculated && preserve) await calculateStickers(false);
-    } catch (e) {
-      setQuoteStatus('stickers', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function stickerCurrentMaterial() {
-    const id = $('#stickersMaterial')?.value || '';
-    return (state.stickerMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
   function populateStickerMaterials(selected = '') {
     const rows = state.stickerMeta?.materials || [];
     const el = $('#stickersMaterial'); if (!el) return;
@@ -32,7 +8,7 @@
   }
 
   function populateStickerQualities(selected = '') {
-    const material = stickerCurrentMaterial();
+    const material = wideCurrentMaterial('stickers');
     const rows = material?.qualities || [];
     const el = $('#stickersQuality'); if (!el) return;
     const current = selected || el.value;

@@ -2,9 +2,12 @@
 declare(strict_types=1);
 
 use CalcV2\Bootstrap;
+use CalcV2\Calculation\Modules;
 use CalcV2\Config\AppConfig;
-use CalcV2\SystemService;
 use CalcV2\Security\AppAccess;
+use CalcV2\Security\Csrf;
+use CalcV2\Security\LoginLockedException;
+use CalcV2\SystemService;
 
 require_once __DIR__ . '/app/Bootstrap.php';
 Bootstrap::boot(true);
@@ -18,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_password'])) {
     $remember = isset($_POST['login_remember']) && $_POST['login_remember'] === '1';
     $loginValue = mb_substr(trim((string)($_POST['login_name'] ?? '')), 0, 64);
     try {
-        if (!\CalcV2\Security\Csrf::validate((string)($_POST['_csrf'] ?? ''))) {
+        if (!Csrf::validate((string)($_POST['_csrf'] ?? ''))) {
             $siteAccessError = 'Страница входа устарела. Попробуйте ещё раз.';
         } elseif (AppAccess::login($loginValue, (string)$_POST['login_password'], $remember)) {
             header('Location: ' . strtok((string)($_SERVER['REQUEST_URI'] ?? 'index.php'), '?'));
@@ -26,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login_password'])) {
         } else {
             $siteAccessError = 'Неверный логин или пароль.';
         }
-    } catch (\CalcV2\Security\LoginLockedException $e) {
+    } catch (LoginLockedException $e) {
         http_response_code(429);
         $siteAccessError = $e->getMessage();
     }
@@ -48,7 +51,7 @@ function calcQuoteAside(string $dom): string
 {
     $d = htmlspecialchars($dom, ENT_QUOTES, 'UTF-8');
     // Сравнение тиражей и предложение — только для цифровой печати.
-    $digital = in_array($dom, ['sheet', 'notepad', 'brochure', 'calendar'], true);
+    $digital = in_array($dom, Modules::DIGITAL, true);
     $tools = $digital ? <<<HTML
                             <div id="{$d}EditBar" class="calc-edit-bar" role="status" hidden>
                                 <span id="{$d}EditBarText"></span>
@@ -151,7 +154,7 @@ HTML;
         </div>
         <?php if ($siteAccessError !== ''): ?><div class="alert alert-error"><?= htmlspecialchars($siteAccessError, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <form method="post" class="stack-form">
-            <input type="hidden" name="_csrf" value="<?= htmlspecialchars(\CalcV2\Security\Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars(Csrf::token(), ENT_QUOTES, 'UTF-8') ?>">
             <label>Логин<input name="login_name" type="text" required autofocus autocomplete="username" autocapitalize="none" spellcheck="false" value="<?= htmlspecialchars($loginValue, ENT_QUOTES, 'UTF-8') ?>"></label>
             <label>Пароль<input name="login_password" type="password" required autocomplete="current-password"></label>
             <label class="remember-login-row"><input name="login_remember" type="checkbox" value="1"><span><strong>Запомнить вход</strong><small>На этом устройстве на 30 дней</small></span></label>

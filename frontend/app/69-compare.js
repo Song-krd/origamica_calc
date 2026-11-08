@@ -1,7 +1,6 @@
   // ───────── Комментарий для истории и сравнение тиражей (цифровая печать) ─────────
   // Цены сравнения считает сервер (calculator.compare): здесь только ввод тиражей и показ.
   // Варианты — альтернативы одного изделия, их стоимости не суммируются.
-  const DIGITAL_DOMS = ['sheet', 'notepad', 'brochure', 'calendar'];
   const COMMENT_MAX = 1000;
   const COMPARE_MIN = 2, COMPARE_MAX = 5, COMPARE_QTY_MAX = 1000000;
   const compareState = {};
@@ -20,7 +19,7 @@
   }
 
   function bindComments() {
-    for (const dom of Object.keys(QUOTE_MODULES)) {
+    for (const dom of MODULE_IDS) {
       const field = $(`#${dom}Comment`); if (!field) continue;
       field.addEventListener('input', () => syncCommentUi(dom));
       $(`#${dom}CommentClear`)?.addEventListener('click', () => { field.value = ''; syncCommentUi(dom); field.focus(); });
@@ -179,7 +178,7 @@
 
   // Вызывается при любой смене статуса расчёта калькулятора.
   function compareOnQuote(dom) {
-    if (!DIGITAL_DOMS.includes(dom)) return;
+    if (!DIGITAL_MODULES.includes(dom)) return;
     const s = cmpState(dom);
     if (!s.data) return;
     const stale = compareSignature(dom) !== s.signature;
@@ -264,7 +263,7 @@
   }
 
   function bindCompare() {
-    for (const dom of DIGITAL_DOMS) {
+    for (const dom of DIGITAL_MODULES) {
       const s = cmpState(dom), panel = $(`#${dom}Compare`); if (!panel) continue;
       $(`#${dom}CompareToggle`)?.addEventListener('click', () => toggleCompare(dom));
       $(`#${dom}CompareClose`)?.addEventListener('click', () => toggleCompare(dom, false));

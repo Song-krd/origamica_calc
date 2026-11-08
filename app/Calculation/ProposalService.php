@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace CalcV2\Calculation;
 
 use CalcV2\Config\AppConfig;
+use CalcV2\Configuration\ConfigRepository;
 use CalcV2\Database;
+use CalcV2\Security\Auth;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -122,7 +124,7 @@ final class ProposalService
         $items = $evaluated['items'];
         $mode = $isAdmin ? 'admin' : 'manager';
         $configVersion = (int)$evaluated['config_version'];
-        $userId = \CalcV2\Security\Auth::userId();
+        $userId = Auth::userId();
         $hash = hash('sha256', implode('|', [
             self::DEFAULT_TITLE, 'u:' . ($userId ?? ''), $mode, $configVersion, $title, hash('sha256', $comment),
             HistoryService::canonicalJson(array_map(static fn(array $i): array => [$i['module'], $i['title'], $i['params']], $items)),
@@ -304,7 +306,7 @@ final class ProposalService
     {
         $tpl = ['template' => self::DEFAULT_TEMPLATE, 'item_template' => self::DEFAULT_ITEM_TEMPLATE];
         try {
-            $module = (new \CalcV2\Configuration\ConfigRepository())->publicCopyTemplates()['modules']['proposal'] ?? null;
+            $module = (new ConfigRepository())->publicCopyTemplates()['modules']['proposal'] ?? null;
             foreach ((array)($module['templates'] ?? []) as $t) {
                 if (!is_array($t) || ($t['enabled'] ?? true) === false || trim((string)($t['template'] ?? '')) === '') continue;
                 $tpl['template'] = (string)$t['template'];

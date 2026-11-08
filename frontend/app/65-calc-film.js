@@ -1,22 +1,3 @@
-  async function openFilmCalculator() {
-    showView('film');
-    if (!state.filmMeta) await loadFilmMeta(false);
-  }
-
-  async function loadFilmMeta(preserve = false) {
-    const previous = preserve && state.filmMeta ? collectFilmParams() : null;
-    if (!preserve) setQuoteStatus('film', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=film' });
-      state.filmMeta = data.meta;
-      renderFilmMeta(data.meta, previous);
-      window.setTimeout(() => scheduleFilmRecalc(), 0);
-      if (state.filmHasCalculated && preserve) await calculateFilm(false);
-    } catch (e) {
-      setQuoteStatus('film', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
   // Поставщик выбирается только у админа; пустое значение — автоподбор.
   function filmCurrentSupplier() {
     return state.admin ? ($('#filmSupplier')?.value || '') : '';
@@ -37,43 +18,21 @@
     });
   }
 
-  function filmCurrentMaterial() {
-    const id = $('#filmMaterial')?.value || '';
-    return (state.filmMeta?.materials || []).find(x => x.id === id) || null;
-  }
-
   function filmContextRows(kind) {
-    const material = filmCurrentMaterial();
+    const material = wideCurrentMaterial('film');
     if (!material) return [];
     const sid = filmCurrentSupplier();
     if (sid && material.by_supplier?.[sid]) return material.by_supplier[sid][kind] || [];
     return material[kind] || [];
   }
 
-  function fillFilmSelect(selector, rows, selected = '', empty = null) {
-    const el = $(selector); if (!el) return;
-    const options = [];
-    if (empty !== null) options.push(`<option value="">${escapeHtml(empty)}</option>`);
-    options.push(...rows.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.label)}</option>`));
-    el.innerHTML = options.join('');
-    if (rows.some(x => x.id === selected)) el.value = selected;
-    else if (rows[0] && empty === null) el.value = rows[0].id;
-    else if (empty !== null) el.value = '';
-  }
-
   function renderFilmMeta(meta, previous = null) {
     renderExtraServices('film', meta, () => scheduleFilmRecalc());
     if (previous?.logistics) setExtraServices('film', previous.logistics);
-    const d = meta.defaults || {}, limits = meta.limits || {};
-    if (state.admin) fillFilmSelect('#filmSupplier', meta.suppliers || [], previous?.supplier_id || '', 'Авто (по приоритету)');
+    if (state.admin) fillSelect('#filmSupplier', meta.suppliers || [], previous?.supplier_id || '', 'Авто (по приоритету)');
     else $('#filmSupplier').innerHTML = '';
     $('#filmUrgent').checked = previous?.supplier_mode === 'urgent';
-    $('#filmWidth').min = limits.min_width_mm ?? 1; $('#filmWidth').max = limits.max_width_mm ?? 100000;
-    $('#filmHeight').min = limits.min_height_mm ?? 1; $('#filmHeight').max = limits.max_height_mm ?? 100000;
-    $('#filmQuantity').max = limits.max_quantity ?? 10000;
-    $('#filmWidth').value = String(previous?.width_mm ?? d.width_mm ?? 1000);
-    $('#filmHeight').value = String(previous?.height_mm ?? d.height_mm ?? 1000);
-    $('#filmQuantity').value = String(previous?.quantity ?? d.quantity ?? 1);
+    renderWideSizeFields('film', meta, previous);
     populateFilmMaterials(previous?.material_id || '');
     populateFilmQualities(previous?.quality_id || '');
     populateFilmLaminations(previous?.services?.laminaciya_id || '');
@@ -88,21 +47,21 @@
     const rows = filmMaterialRows();
     const el = $('#filmMaterial'); if (!el) return;
     const current = selected || el.value;
-    fillFilmSelect('#filmMaterial', rows, current);
+    fillSelect('#filmMaterial', rows, current);
   }
 
   function populateFilmQualities(selected = '') {
     const rows = filmContextRows('qualities');
     const el = $('#filmQuality'); if (!el) return;
     const current = selected || el.value;
-    fillFilmSelect('#filmQuality', rows, current);
+    fillSelect('#filmQuality', rows, current);
     updateFilmLakVisibility();
   }
 
   function populateFilmLaminations(selected = '') {
     const rows = filmContextRows('laminations');
     const current = selected || $('#filmLamination')?.value || '';
-    fillFilmSelect('#filmLamination', rows, current, 'Без ламинации');
+    fillSelect('#filmLamination', rows, current, 'Без ламинации');
   }
 
   function updateFilmContext() {

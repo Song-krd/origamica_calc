@@ -1,48 +1,17 @@
-  async function openBrochureCalculator() {
-    showView('brochure');
-    if (!state.brochureMeta) await loadBrochureMeta();
-  }
-
-  async function loadBrochureMeta() {
-    setQuoteStatus('brochure', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=brochure' });
-      state.brochureMeta = data.meta;
-      renderBrochureMeta(data.meta);
-      window.setTimeout(() => scheduleBrochureRecalc(), 0);
-    } catch (e) {
-      setQuoteStatus('brochure', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function brochureSelect(selector, rows, selected = '', emptyLabel = null) {
-    const el = $(selector); if (!el) return;
-    const values = Array.isArray(rows) ? rows : [];
-    const out = [];
-    if (emptyLabel !== null) out.push(`<option value="">${escapeHtml(emptyLabel)}</option>`);
-    out.push(...values.map(v => {
-      const value = typeof v === 'string' ? v : v.id;
-      const label = typeof v === 'string' ? v : (v.label ?? v.id);
-      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
-    }));
-    el.innerHTML = out.join('');
-    if (selected && values.some(v => (typeof v === 'string' ? v : v.id) === selected)) el.value = selected;
-  }
-
   function renderBrochureMeta(meta) {
     // Все обязательные поля начинают пустыми: значения выбирает пользователь.
-    brochureSelect('#brochureFormat', meta.formats || [], '', EMPTY_CHOICE);
-    brochureSelect('#brochureBindingSide', meta.binding_sides || [], '', EMPTY_CHOICE);
-    brochureSelect('#brochureBinding', meta.bindings || [], '', EMPTY_CHOICE);
+    fillSelect('#brochureFormat', meta.formats || [], '', EMPTY_CHOICE);
+    fillSelect('#brochureBindingSide', meta.binding_sides || [], '', EMPTY_CHOICE);
+    fillSelect('#brochureBinding', meta.bindings || [], '', EMPTY_CHOICE);
 
     const order = ['4+0','4+4','1+0','1+1'];
     const prints = [...(meta.print_types || [])].sort((a,b) => {
       const ai=order.indexOf(a), bi=order.indexOf(b); return (ai<0?999:ai)-(bi<0?999:bi);
     });
-    brochureSelect('#brochureBlockPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
-    brochureSelect('#brochureCoverPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
-    brochureSelect('#brochureBlockLamination', meta.laminations || [], '', 'Без ламинации');
-    brochureSelect('#brochureCoverLamination', meta.laminations || [], '', 'Без ламинации');
+    fillSelect('#brochureBlockPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
+    fillSelect('#brochureCoverPrint', prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE);
+    fillSelect('#brochureBlockLamination', meta.laminations || [], '', 'Без ламинации');
+    fillSelect('#brochureCoverLamination', meta.laminations || [], '', 'Без ламинации');
 
     $('#brochureQuantity').value = '';
     $('#brochureTotalPages').value = '';
@@ -84,8 +53,8 @@
     const currentBlock=$('#brochureBlockPaper').value;
     const currentCover=$('#brochureCoverPaper').value;
     const allowed=row?.allowed_papers?.length ? row.allowed_papers : (meta.papers || []);
-    brochureSelect('#brochureBlockPaper', allowed, allowed.includes(currentBlock) ? currentBlock : '', EMPTY_CHOICE);
-    brochureSelect('#brochureCoverPaper', allowed, allowed.includes(currentCover) ? currentCover : '', EMPTY_CHOICE);
+    fillSelect('#brochureBlockPaper', allowed, allowed.includes(currentBlock) ? currentBlock : '', EMPTY_CHOICE);
+    fillSelect('#brochureCoverPaper', allowed, allowed.includes(currentCover) ? currentCover : '', EMPTY_CHOICE);
     updateBrochureLayoutInfo(); scheduleBrochureRecalc();
   }
 

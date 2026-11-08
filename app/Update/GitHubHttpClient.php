@@ -17,9 +17,9 @@ final class GitHubHttpClient
             $headers = "Accept: {$accept}\r\nUser-Agent: Origamica-Calculator-Updater\r\nX-GitHub-Api-Version: 2022-11-28\r\n";
             if ($host === 'api.github.com' && $token !== '') $headers .= "Authorization: Bearer {$token}\r\n";
             $context = stream_context_create([
-                'http' => ['method'=>'GET','timeout'=>$remaining,
-                    'follow_location'=>0,'ignore_errors'=>true,'header'=>$headers],
-                'ssl' => ['verify_peer'=>true,'verify_peer_name'=>true],
+                'http' => ['method' => 'GET','timeout' => $remaining,
+                    'follow_location' => 0,'ignore_errors' => true,'header' => $headers],
+                'ssl' => ['verify_peer' => true,'verify_peer_name' => true],
             ]);
             $source = @fopen($url, 'rb', false, $context);
             if ($source === false) throw new RuntimeException('Не удалось подключиться к GitHub. Проверьте доступ сервера к интернету и поддержку HTTPS в PHP.');

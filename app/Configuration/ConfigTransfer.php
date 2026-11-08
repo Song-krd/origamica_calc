@@ -3,9 +3,15 @@ declare(strict_types=1);
 
 namespace CalcV2\Configuration;
 
+use CalcV2\Calculation\Digital\SheetOptions;
 use CalcV2\Database;
+use PDO;
 use RuntimeException;
 
+/**
+ * Экспорт и импорт прайса файлом формата origamica-config-v1: все разделы активной редакции
+ * становятся новой опубликованной редакцией атомарно, после проверки структуры и цен.
+ */
 final class ConfigTransfer
 {
     public const SCOPES = ['digital', 'wideformat', 'system', 'module_catalog', 'copy_templates'];
@@ -72,9 +78,8 @@ final class ConfigTransfer
             $data = json_decode($documents[$scope], true, 512, JSON_THROW_ON_ERROR);
             $current = $repo->document((int)$active['id'], $scope)['data'];
             if ($scope === 'digital') {
-                $data = \CalcV2\Calculation\Digital\SheetOptions::normalize($data);
-                $data['PRODUCTION_TIMES'] = \CalcV2\Calculation\Digital\ProductionTimes::rules($data);
-                \CalcV2\Calculation\Digital\SheetOptions::validate($data);
+                $data = ConfigRepository::normalizeDigital($data);
+                SheetOptions::validate($data);
             }
             // Missing root sections usually mean an incomplete or incompatible export.
             foreach ($current as $key => $value) {
@@ -94,7 +99,7 @@ final class ConfigTransfer
             }
             $data = json_decode($documents[$scope], true, 512, JSON_THROW_ON_ERROR);
             $current = null;
-            try { $current = $this->document((int)$active['id'], $scope)['data']; } catch (\Throwable) {}
+            try { $current = $repo->document((int)$active['id'], $scope)['data']; } catch (\Throwable) {}
             if (is_array($current)) {
                 self::validateStructure($data, $current, $scope);
             }
@@ -144,16 +149,15 @@ final class ConfigTransfer
     public static function apply(array $documents, int $expectedVersion): array
     {
         self::preview($documents);
-        $pdo = Database::connection();
         $versions = Database::table('config_versions');
         $docs = Database::table('config_documents');
-        $pdo->beginTransaction();
-        try {
+        return Database::transaction(static function (PDO $pdo) use ($documents, $expectedVersion, $versions, $docs): array {
+            $repository = new ConfigRepository();
             $active = $pdo->query("SELECT id FROM `{$versions}` WHERE status='published' ORDER BY version_no DESC LIMIT 1 FOR UPDATE")->fetchColumn();
-            if ((int)$active !== $expectedVersion || (new ConfigRepository())->draftVersion()) {
+            if ((int)$active !== $expectedVersion || $repository->draftVersion()) {
                 throw new RuntimeException('Прайс изменился после проверки файла. Выберите файл заново.');
             }
-            $next = (int)$pdo->query("SELECT COALESCE(MAX(version_no),0)+1 FROM `{$versions}`")->fetchColumn();
+            $next = $repository->nextVersionNo();
             $pdo->prepare("INSERT INTO `{$versions}` (version_no,status,parent_version_id,note,created_at,published_at) VALUES (?,'published',?,'Импорт конфигурации',NOW(),NOW())")->execute([$next,$active]);
             $id = (int)$pdo->lastInsertId();
             $insert = $pdo->prepare("INSERT INTO `{$docs}` (version_id,scope,data_json,checksum,updated_at) VALUES (?,?,?,?,NOW())");
@@ -175,12 +179,8 @@ final class ConfigTransfer
                 $insert->execute([$id,$scope,$json,hash('sha256',$json)]);
             }
             $pdo->prepare("UPDATE `{$versions}` SET status='archived' WHERE id=?")->execute([$active]);
-            $pdo->commit();
-            return ['version_id'=>$id,'version_no'=>$next];
-        } catch (\Throwable $error) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            throw $error;
-        }
+            return ['version_id' => $id,'version_no' => $next];
+        });
     }
 
     private static function validate(array $documents): void

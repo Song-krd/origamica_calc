@@ -221,7 +221,6 @@
   }
 
   function serviceTypeSelect(path) {
-    const value = configGet(path) || 'per_piece';
     return cleanConfigInput(path,{kind:'select',options:SERVICE_TYPE_OPTIONS.map(x=>({value:x.id,label:x.label}))});
   }
 

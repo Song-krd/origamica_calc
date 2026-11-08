@@ -31,7 +31,7 @@
       const saved = JSON.parse(window.sessionStorage.getItem(PROPOSAL_KEY) || 'null');
       if (!saved || saved.v !== 1 || !Array.isArray(saved.items)) return;
       Object.assign(proposal, {
-        items: saved.items.filter(i => i && typeof i.module === 'string' && i.params && DIGITAL_DOMS.includes(i.module)).slice(0, PROPOSAL_MAX_ITEMS),
+        items: saved.items.filter(i => i && typeof i.module === 'string' && i.params && DIGITAL_MODULES.includes(i.module)).slice(0, PROPOSAL_MAX_ITEMS),
         title: String(saved.title || ''), comment: String(saved.comment || '').slice(0, COMMENT_MAX), basedOn: saved.basedOn || null,
         dirty: !!saved.dirty, mode: saved.mode === 'admin' ? 'admin' : 'manager', editingUid: saved.editingUid || null, configVersion: Number(saved.configVersion || 0),
       });
@@ -138,7 +138,7 @@
 
   function syncEditBars() {
     const item = proposal.items.find(i => i.uid === proposal.editingUid);
-    for (const dom of DIGITAL_DOMS) {
+    for (const dom of DIGITAL_MODULES) {
       const bar = $(`#${dom}EditBar`); if (!bar) continue;
       const active = !!item && item.module === dom;
       bar.hidden = !active;
@@ -150,7 +150,7 @@
   function renderProposal() {
     syncProposalCounter();
     syncEditBars();
-    for (const dom of DIGITAL_DOMS) syncProposalButton(dom);
+    for (const dom of DIGITAL_MODULES) syncProposalButton(dom);
     const dialog = $('#proposalDialog'); if (!dialog?.open) return;
     const list = $('#proposalItems');
     const focused = document.activeElement?.closest?.('.proposal-item')?.dataset.uid;
@@ -450,7 +450,7 @@
       if (!value) { e.target.value = item.title; return; }
       item.title = value; e.target.value = value; touchProposal(); syncEditBars();
     });
-    for (const dom of DIGITAL_DOMS) {
+    for (const dom of DIGITAL_MODULES) {
       $(`#${dom}AddToProposal`)?.addEventListener('click', () => addCurrentToProposal(dom));
       $(`#${dom}EditCancel`)?.addEventListener('click', cancelProposalEdit);
     }

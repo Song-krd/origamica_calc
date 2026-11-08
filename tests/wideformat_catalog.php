@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__).'/app/Configuration/WideformatValidator.php';
-require_once dirname(__DIR__).'/app/Calculation/Wideformat/WideformatCore.php';
-require_once dirname(__DIR__).'/app/Calculation/Wideformat/StickerCalculator.php';
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
+
 use CalcV2\Configuration\WideformatValidator;
 use CalcV2\Calculation\Wideformat\StickerCalculator;
-require_once dirname(__DIR__) . '/app/Calculation/SystemSettings.php';
+
 $config=json_decode(file_get_contents(dirname(__DIR__).'/database/seeds/wideformat.json'),true,512,JSON_THROW_ON_ERROR);
 $config = \CalcV2\Calculation\SystemSettings::apply('film', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
 WideformatValidator::validate($config);
@@ -42,7 +42,6 @@ foreach (['missing-supplier','negative-price','invalid-width','duplicate-code','
     assert($failed,$case.' must be rejected');
     unset($offer);
 }
-require_once dirname(__DIR__).'/app/Calculation/Wideformat/FilmCalculator.php';
 $filmParams=['material_id'=>'plenka_white','quality_id'=>'interior','width_mm'=>700,'height_mm'=>800,'quantity'=>1];
 $expected=(new CalcV2\Calculation\Wideformat\FilmCalculator($config))->calculate($filmParams,true);
 foreach ($config['modules']['plenka']['materials']['plenka_white']['offers'] as &$offer) $offer['print']['waste_price_m2_by_quality']['interior']=null;

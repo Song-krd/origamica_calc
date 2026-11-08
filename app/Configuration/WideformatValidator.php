@@ -1,11 +1,10 @@
 <?php
 declare(strict_types=1);
+
 namespace CalcV2\Configuration;
 
-use RuntimeException;
 use CalcV2\Calculation\MarkupPolicy;
-
-require_once __DIR__ . '/../Calculation/MarkupPolicy.php';
+use RuntimeException;
 
 /** Checks references and editable commercial values before a revision is saved. */
 final class WideformatValidator

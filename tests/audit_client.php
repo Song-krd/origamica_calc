@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/app/Bootstrap.php';
+\CalcV2\Bootstrap::autoload();
 
-require_once dirname(__DIR__) . '/app/AuditClient.php';
 use CalcV2\AuditClient;
 
 function auditCheck(bool $ok, string $message): void

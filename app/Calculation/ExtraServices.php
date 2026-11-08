@@ -17,17 +17,7 @@ final class ExtraServices
     public const CONFIG_KEY = 'EXTRA_SERVICES';
 
     /** Модули, в которых работают доп. услуги (порядок — как в меню). */
-    public const MODULES = [
-        'sheet' => 'Листовая продукция',
-        'notepad' => 'Блокноты',
-        'brochure' => 'Брошюры',
-        'calendar' => 'Календари',
-        'film' => 'Плёнка',
-        'banner' => 'Баннеры',
-        'other' => 'Прочее',
-        'stickers' => 'Стикеры',
-        'laser' => 'Лазерная гравировка',
-    ];
+    public const MODULES = Modules::LABELS;
 
     /** Способы расчёта: за заказ или за каждое изделие тиража. */
     public const TYPES = ['fixed', 'per_piece'];

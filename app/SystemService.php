@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace CalcV2;
 
+use CalcV2\Backup\BackupService;
+use CalcV2\Backup\OffsiteBackup;
+use CalcV2\Calculation\HistoryService;
 use CalcV2\Config\AppConfig;
 use CalcV2\Configuration\ConfigRepository;
 use RuntimeException;
@@ -76,8 +79,8 @@ final class SystemService
             $last = (int)$this->setting('retention_last_run', '0');
             if ($last > time() - 3600) return;
             $this->setSetting('retention_last_run', (string)time());
-            $history = $settings['history_days'] > 0 ? (new \CalcV2\Calculation\HistoryService())->clear($settings['history_days']) : 0;
-            $backups = $settings['backup_days'] > 0 ? (new \CalcV2\Backup\BackupService())->prune($settings['backup_days'], self::BACKUP_KEEP_LATEST) : 0;
+            $history = $settings['history_days'] > 0 ? (new HistoryService())->clear($settings['history_days']) : 0;
+            $backups = $settings['backup_days'] > 0 ? (new BackupService())->prune($settings['backup_days'], self::BACKUP_KEEP_LATEST) : 0;
             if ($history > 0 || $backups > 0) {
                 AuditLog::write('system', 'retention_cleanup', ['history_deleted' => $history, 'backups_deleted' => $backups]);
             }
@@ -222,7 +225,7 @@ final class SystemService
     {
         $checks = [];
         $addCheck = static function (string $key, string $label, string $status, string $value = '', string $hint = '') use (&$checks): void {
-            $checks[] = ['key'=>$key,'label'=>$label,'status'=>$status,'value'=>$value,'hint'=>$hint];
+            $checks[] = ['key' => $key,'label' => $label,'status' => $status,'value' => $value,'hint' => $hint];
         };
 
         $version = AppConfig::version();
@@ -263,7 +266,7 @@ final class SystemService
             $exists = is_dir($path);
             $writable = $exists && is_writable($path);
             $size = $exists ? $this->directorySize($path) : 0;
-            $storage[$relative] = ['exists'=>$exists,'writable'=>$writable,'size_bytes'=>$size];
+            $storage[$relative] = ['exists' => $exists,'writable' => $writable,'size_bytes' => $size];
             $addCheck('path_' . str_replace(['/','-'], '_', $relative), $relative, ($exists && $writable) ? 'ok' : 'error', $exists ? ($writable ? 'Доступен для записи' : 'Нет прав на запись') : 'Не найден');
         }
 
@@ -284,7 +287,7 @@ final class SystemService
         $addCheck('install_lock', 'Блокировка установщика', is_file($root . '/storage/installed.lock') ? 'ok' : 'error', is_file($root . '/storage/installed.lock') ? 'Активна' : 'Отсутствует');
 
         $backups = [];
-        try { $backups = (new \CalcV2\Backup\BackupService())->list(); } catch (\Throwable) {}
+        try { $backups = (new BackupService())->list(); } catch (\Throwable) {}
         $lastBackup = $backups[0] ?? null;
         $backupTotalBytes = array_sum(array_map(static fn($row) => (int)($row['size_bytes'] ?? 0), $backups));
         $addCheck('backup_recent', 'Последний backup', $lastBackup ? 'ok' : 'warn', $lastBackup ? (string)$lastBackup['created_at'] : 'Нет резервных копий');
@@ -296,12 +299,12 @@ final class SystemService
         $memoryLimit = $this->iniBytes((string)ini_get('memory_limit'));
 
         $recommendations = [];
-        if (!$lastBackup) $recommendations[] = ['level'=>'warn','text'=>'Нет ни одной резервной копии проекта.'];
-        if ($lastBackup && strtotime((string)$lastBackup['created_at']) < time() - 7 * 86400) $recommendations[] = ['level'=>'warn','text'=>'Последняя резервная копия создана более 7 дней назад.'];
-        if ($lastBackup && !\CalcV2\Backup\OffsiteBackup::isConfigured()) $recommendations[] = ['level'=>'info','text'=>'Резервные копии хранятся на этом же сервере. Настройте выгрузку на WebDAV (ключ offsite в app/config/local.php) или скачивайте копии.'];
-        if ($draft) $recommendations[] = ['level'=>'info','text'=>'Есть неопубликованная рабочая редакция конфигурации v' . (int)$draft['version_no'] . '.'];
-        if ($uploadMax > 0 && $uploadMax < 20 * 1024 * 1024) $recommendations[] = ['level'=>'warn','text'=>'upload_max_filesize меньше 20 МБ — крупный backup или update ZIP может не загрузиться.'];
-        foreach ($storage as $relative => $meta) if (!$meta['writable']) $recommendations[] = ['level'=>'error','text'=>$relative . ' недоступен для записи.'];
+        if (!$lastBackup) $recommendations[] = ['level' => 'warn','text' => 'Нет ни одной резервной копии проекта.'];
+        if ($lastBackup && strtotime((string)$lastBackup['created_at']) < time() - 7 * 86400) $recommendations[] = ['level' => 'warn','text' => 'Последняя резервная копия создана более 7 дней назад.'];
+        if ($lastBackup && !OffsiteBackup::isConfigured()) $recommendations[] = ['level' => 'info','text' => 'Резервные копии хранятся на этом же сервере. Настройте выгрузку на WebDAV (ключ offsite в app/config/local.php) или скачивайте копии.'];
+        if ($draft) $recommendations[] = ['level' => 'info','text' => 'Есть неопубликованная рабочая редакция конфигурации v' . (int)$draft['version_no'] . '.'];
+        if ($uploadMax > 0 && $uploadMax < 20 * 1024 * 1024) $recommendations[] = ['level' => 'warn','text' => 'upload_max_filesize меньше 20 МБ — крупный backup или update ZIP может не загрузиться.'];
+        foreach ($storage as $relative => $meta) if (!$meta['writable']) $recommendations[] = ['level' => 'error','text' => $relative . ' недоступен для записи.'];
 
         return [
             'overview' => [

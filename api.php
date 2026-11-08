@@ -3,13 +3,14 @@ declare(strict_types=1);
 
 use CalcV2\AuditLog;
 use CalcV2\Backup\BackupService;
+use CalcV2\Bootstrap;
 use CalcV2\Calculation\CalculationService;
 use CalcV2\Calculation\ComparisonService;
 use CalcV2\Calculation\HistoryService;
 use CalcV2\Calculation\ProposalException;
 use CalcV2\Calculation\ProposalService;
-use CalcV2\Bootstrap;
 use CalcV2\Configuration\ConfigRepository;
+use CalcV2\Configuration\ConfigTransfer;
 use CalcV2\Configuration\ConfigVersionService;
 use CalcV2\Http\ApiPolicy;
 use CalcV2\Http\JsonResponse;
@@ -17,14 +18,26 @@ use CalcV2\Http\Request;
 use CalcV2\Security\AdminAccess;
 use CalcV2\Security\AppAccess;
 use CalcV2\Security\Auth;
-use CalcV2\Security\UserService;
 use CalcV2\Security\Csrf;
+use CalcV2\Security\LoginLockedException;
+use CalcV2\Security\UserService;
 use CalcV2\SystemService;
-use CalcV2\Update\UpdateService;
 use CalcV2\Update\GitHubUpdater;
+use CalcV2\Update\UpdateService;
 
 require_once __DIR__ . '/app/Bootstrap.php';
 Bootstrap::boot(true);
+
+/** Не больше 60 сохранений в историю (расчёт или предложение) за 10 минут от одной сессии. */
+function limitHistorySaves(): void
+{
+    $window = time() - 600;
+    $_SESSION['history_save_log'] = array_values(array_filter((array)($_SESSION['history_save_log'] ?? []), static fn($t) => is_int($t) && $t > $window));
+    if (count($_SESSION['history_save_log']) >= 60) {
+        JsonResponse::error('Слишком много сохранений подряд. Повторите через несколько минут.', 429);
+    }
+    $_SESSION['history_save_log'][] = time();
+}
 
 $action = Request::action();
 $input = Request::input();
@@ -32,9 +45,9 @@ $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
 try {
     $route = ApiPolicy::route($action);
-    // Пароль доступа проверяется раньше всего, чтобы аноним не узнавал, какие действия существуют.
+    // Вход проверяется раньше всего, чтобы аноним не узнавал, какие действия существуют.
     if (($route['access'] ?? null) !== ApiPolicy::PUBLIC && !AppAccess::isAllowed()) {
-        JsonResponse::error('Требуется пароль доступа к калькулятору.', 401);
+        JsonResponse::error('Требуется вход в калькулятор.', 401);
     }
     if ($route === null) {
         JsonResponse::error('Неизвестное действие API.', 404);
@@ -58,9 +71,6 @@ try {
             JsonResponse::ok(['enabled' => AppAccess::isProtectionEnabled(), 'allowed' => AppAccess::isAllowed()]);
 
         case 'access.login': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $remember = filter_var($input['remember'] ?? false, FILTER_VALIDATE_BOOLEAN);
             if (!AppAccess::login((string)($input['login'] ?? ''), (string)($input['password'] ?? ''), $remember)) {
                 JsonResponse::error('Неверный логин или пароль.', 403);
@@ -87,9 +97,6 @@ try {
             JsonResponse::ok(['access' => AdminAccess::status(), 'csrf' => Csrf::token()]);
 
         case 'auth.switch_mode': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             AdminAccess::setViewMode((string)($input['mode'] ?? ''));
             JsonResponse::ok(['access' => AdminAccess::status()]);
         }
@@ -129,9 +136,6 @@ try {
         }
 
         case 'calculator.calculate': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $module = (string)($input['module'] ?? '');
             $params = $input['params'] ?? null;
             if (!is_array($params)) {
@@ -142,9 +146,6 @@ try {
         }
 
         case 'calculator.compare': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $params = $input['params'] ?? null;
             if (!is_array($params)) {
                 JsonResponse::error('Поле params должно содержать параметры расчёта.', 422);
@@ -154,23 +155,12 @@ try {
         }
 
         case 'proposal.calculate': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $expected = isset($input['expected']) && is_array($input['expected']) ? $input['expected'] : null;
             JsonResponse::ok(['proposal' => (new ProposalService())->calculate($input['items'] ?? null, AdminAccess::isAdmin(), $expected, (string)($input['title'] ?? ''))]);
         }
 
         case 'proposal.save': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
-            $window = time() - 600;
-            $_SESSION['history_save_log'] = array_values(array_filter((array)($_SESSION['history_save_log'] ?? []), static fn($t) => is_int($t) && $t > $window));
-            if (count($_SESSION['history_save_log']) >= 60) {
-                JsonResponse::error('Слишком много сохранений подряд. Повторите через несколько минут.', 429);
-            }
-            $_SESSION['history_save_log'][] = time();
+            limitHistorySaves();
             try {
                 JsonResponse::ok(['saved' => (new ProposalService())->save($input, AdminAccess::isAdmin())]);
             } catch (ProposalException $e) {
@@ -180,24 +170,22 @@ try {
 
         case 'config.import_preview': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') JsonResponse::error('Метод не поддерживается.', 405);
             unset($_SESSION['config_import']);
-            $documents = \CalcV2\Configuration\ConfigTransfer::readUpload($_FILES['config_file'] ?? null);
+            $documents = ConfigTransfer::readUpload($_FILES['config_file'] ?? null);
             if (!$documents) JsonResponse::error('Выберите файл конфигурации.', 422);
-            $preview = \CalcV2\Configuration\ConfigTransfer::preview($documents);
+            $preview = ConfigTransfer::preview($documents);
             $token = bin2hex(random_bytes(24));
-            $_SESSION['config_import'] = ['documents'=>$documents,'version_id'=>$preview['version_id'],'token'=>$token,'expires'=>time()+600];
-            JsonResponse::ok(['preview'=>$preview,'token'=>$token]);
+            $_SESSION['config_import'] = ['documents' => $documents,'version_id' => $preview['version_id'],'token' => $token,'expires' => time()+600];
+            JsonResponse::ok(['preview' => $preview,'token' => $token]);
         }
 
         case 'config.import_apply': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') JsonResponse::error('Метод не поддерживается.', 405);
             $pending = $_SESSION['config_import'] ?? null;
             if (!$pending || $pending['expires'] < time() || !hash_equals($pending['token'], (string)($input['token'] ?? ''))) {
                 JsonResponse::error('Проверка файла устарела. Выберите файл заново.', 409);
             }
-            $result = \CalcV2\Configuration\ConfigTransfer::apply($pending['documents'], $pending['version_id']);
+            $result = ConfigTransfer::apply($pending['documents'], $pending['version_id']);
             unset($_SESSION['config_import']);
             AuditLog::write('admin','config_imported',$result);
             JsonResponse::ok($result);
@@ -205,7 +193,7 @@ try {
 
         case 'config.export': {
             AdminAccess::requireAdmin();
-            $bundle = \CalcV2\Configuration\ConfigTransfer::export();
+            $bundle = ConfigTransfer::export();
             $json = json_encode($bundle, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             header('Content-Type: application/json; charset=utf-8');
             header('Cache-Control: no-store');
@@ -301,9 +289,6 @@ try {
 
         case 'system.save_branding': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $branding = (new SystemService())->saveBranding(
                 (string)($input['title'] ?? ''),
                 (string)($input['subtitle'] ?? ''),
@@ -315,9 +300,6 @@ try {
 
         case 'system.upload_favicon': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $file = $_FILES['favicon'] ?? null;
             if (!is_array($file)) {
                 JsonResponse::error('Файл favicon не передан.', 422);
@@ -327,9 +309,6 @@ try {
 
         case 'system.remove_favicon': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             JsonResponse::ok(['branding' => (new SystemService())->removeFavicon()]);
         }
 
@@ -396,9 +375,6 @@ try {
 
         case 'backup.restore_upload': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $upload = $_FILES['backup'] ?? null;
             if (!is_array($upload)) {
                 JsonResponse::error('Не выбран ZIP-архив резервной копии.', 422);
@@ -435,28 +411,24 @@ try {
         case 'update.github_disconnect':
         case 'update.github_apply': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') JsonResponse::error('Метод не поддерживается.', 405);
             $updater = new GitHubUpdater();
             if ($action === 'update.github_token') {
                 $updater->saveToken((string)($input['token'] ?? ''));
-                JsonResponse::ok(['saved'=>true]);
+                JsonResponse::ok(['saved' => true]);
             }
             if ($action === 'update.github_disconnect') {
                 $updater->disconnect();
-                JsonResponse::ok(['disconnected'=>true]);
+                JsonResponse::ok(['disconnected' => true]);
             }
             if ($action === 'update.github_apply') {
                 @set_time_limit(180);
-                JsonResponse::ok(['update'=>$updater->install((string)($input['version'] ?? ''))]);
+                JsonResponse::ok(['update' => $updater->install((string)($input['version'] ?? ''))]);
             }
-            JsonResponse::ok(['updates'=>$updater->check(filter_var($input['force'] ?? false, FILTER_VALIDATE_BOOLEAN))]);
+            JsonResponse::ok(['updates' => $updater->check(filter_var($input['force'] ?? false, FILTER_VALIDATE_BOOLEAN))]);
         }
 
         case 'update.apply': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $upload = $_FILES['package'] ?? null;
             if (!is_array($upload)) {
                 JsonResponse::error('Не выбран ZIP-пакет обновления.', 422);
@@ -466,20 +438,11 @@ try {
         }
 
         case 'history.save': {
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $params = $input['params'] ?? null;
             if (!is_array($params)) {
                 JsonResponse::error('Поле params должно содержать параметры расчёта.', 422);
             }
-            // Ограничение частоты: защита таблицы истории от засорения одной сессией.
-            $window = time() - 600;
-            $_SESSION['history_save_log'] = array_values(array_filter((array)($_SESSION['history_save_log'] ?? []), static fn($t) => is_int($t) && $t > $window));
-            if (count($_SESSION['history_save_log']) >= 60) {
-                JsonResponse::error('Слишком много сохранений подряд. Повторите через несколько минут.', 429);
-            }
-            $_SESSION['history_save_log'][] = time();
+            limitHistorySaves();
             $saved = (new HistoryService())->save((string)($input['module'] ?? ''), $params, (string)($input['text'] ?? ''), AdminAccess::isAdmin(), (string)($input['comment'] ?? ''));
             JsonResponse::ok(['saved' => $saved]);
         }
@@ -517,9 +480,6 @@ try {
 
         case 'system.save_retention': {
             AdminAccess::requireAdmin();
-            if ($method !== 'POST') {
-                JsonResponse::error('Метод не поддерживается.', 405);
-            }
             $system = new SystemService();
             $retention = $system->saveRetention((int)($input['history_days'] ?? 0), (int)($input['backup_days'] ?? 0));
             $system->applyRetention();
@@ -534,7 +494,7 @@ try {
         default:
             JsonResponse::error('Неизвестное действие API.', 404);
     }
-} catch (\CalcV2\Security\LoginLockedException $e) {
+} catch (LoginLockedException $e) {
     header('Retry-After: ' . max(1, $e->secondsLeft));
     JsonResponse::error($e->getMessage(), 429, ['retry_after' => $e->secondsLeft]);
 } catch (PDOException $e) {

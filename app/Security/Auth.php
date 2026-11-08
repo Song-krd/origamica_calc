@@ -5,6 +5,7 @@ namespace CalcV2\Security;
 
 use CalcV2\AuditLog;
 use CalcV2\Database;
+use CalcV2\Http\SecurityHeaders;
 
 /**
  * Вход сотрудника по логину и паролю (с 2.30.0 вместо общего пароля доступа и пароля
@@ -91,7 +92,7 @@ final class Auth
         }
         Database::connection()->prepare('UPDATE `' . Database::table('users') . '` SET `last_login_at`=NOW() WHERE `id`=?')->execute([$id]);
         self::$user = false;
-        AuditLog::write($row['role'] === 'admin' ? 'admin' : 'manager', 'login', ['remember' => $remember]);
+        AuditLog::write(self::actor((string)$row['role']), 'login', ['remember' => $remember]);
         return true;
     }
 
@@ -99,7 +100,7 @@ final class Auth
     {
         $user = self::user();
         if ($user !== null) {
-            AuditLog::write($user['role'] === 'admin' ? 'admin' : 'manager', 'logout');
+            AuditLog::write(self::actor($user['role']), 'logout');
         }
         self::revokeRememberToken();
         self::clearSession();
@@ -123,7 +124,7 @@ final class Auth
         }
         self::updatePasswordHash($user['id'], $new);
         self::revokeUserTokens($user['id']);
-        AuditLog::write($user['role'] === 'admin' ? 'admin' : 'manager', 'password_changed');
+        AuditLog::write(self::actor($user['role']), 'password_changed');
     }
 
     public static function revokeUserTokens(int $userId): void
@@ -133,6 +134,12 @@ final class Auth
             self::clearCookie();
             unset($_SESSION[self::SESSION_SELECTOR]);
         }
+    }
+
+    /** Сторона события в журнале аудита по роли пользователя. */
+    private static function actor(string $role): string
+    {
+        return $role === 'admin' ? 'admin' : 'manager';
     }
 
     /** Сброс кэша текущего запроса (после изменения пользователей). */
@@ -264,7 +271,7 @@ final class Auth
         return [
             'expires' => $expires,
             'path' => $dir === '' ? '/' : $dir . '/',
-            'secure' => \CalcV2\Http\SecurityHeaders::isHttps(),
+            'secure' => SecurityHeaders::isHttps(),
             'httponly' => true,
             'samesite' => 'Lax',
         ];

@@ -3,69 +3,39 @@ declare(strict_types=1);
 
 namespace CalcV2\Calculation\Digital;
 
-require_once __DIR__ . '/../ExtraServices.php';
-
-use RuntimeException;
+use CalcV2\Calculation\ExtraServices;
 use CalcV2\Calculation\MarkupPolicy;
+use CalcV2\Calculation\ModuleCalculator;
+use RuntimeException;
 
-require_once __DIR__ . '/../MarkupPolicy.php';
-
-require_once __DIR__ . '/ProductionTimes.php';
-require_once __DIR__ . '/PrintTiers.php';
-
-final class BrochureCalculator
+/** Брошюры на скобе, пружине или без скрепления; обложка отдельно или вместе с блоком. */
+final class BrochureCalculator implements ModuleCalculator
 {
-    /** @var array<string,mixed> */
-    private array $config;
+    use DigitalPricing;
 
-    /** @param array<string,mixed> $config */
-    public function __construct(array $config)
-    {
-        $this->config = $config;
-    }
+    private const MODULE = 'brochure';
+    /** Сборка: процент от производственной себестоимости до сборки. */
+    private const ASSEMBLY_RATE = 0.15;
 
     /** @return array<string,mixed> */
-    public function meta(): array
+    public function meta(bool $isAdmin = false): array
     {
-        $formats = [];
-        $formatIndex = 0;
-        foreach ($this->productFormats() as $name => $row) {
-            if (!$this->supportsModule((array)$row, 'brochure')) {
-                continue;
-            }
-            $formats[] = [
-                'id' => (string)$name,
-                'label' => (string)$name,
-                'width' => $row['width'] ?? null,
-                'height' => $row['height'] ?? null,
-                '_sort_order' => $this->formatSortOrder((string)$name, (array)$row, $formatIndex++),
-                'custom' => (string)$name === 'Кастомный',
-                'default_paper' => $row['defaultPaperType'] ?? null,
-                'allowed_papers' => array_values(array_filter(
-                    array_map('strval', (array)($row['allowedPaperTypes'] ?? [])),
-                    fn(string $paper): bool => array_key_exists($paper, $this->paperTypes())
-                )),
-            ];
-        }
+        $formats = $this->formatOptions(fn(string $name, array $row): array => [
+            'id' => $name,
+            'label' => $name,
+            'width' => $row['width'] ?? null,
+            'height' => $row['height'] ?? null,
+            'custom' => $name === 'Кастомный',
+            'default_paper' => $row['defaultPaperType'] ?? null,
+            'allowed_papers' => array_values(array_filter(
+                array_map('strval', (array)($row['allowedPaperTypes'] ?? [])),
+                fn(string $paper): bool => array_key_exists($paper, $this->paperTypes())
+            )),
+        ]);
 
-
-        usort($formats, static fn(array $a, array $b): int => ((int)$a['_sort_order']) <=> ((int)$b['_sort_order']));
-        foreach ($formats as &$formatRow) {
-            unset($formatRow['_sort_order']);
-        }
-        unset($formatRow);
-
-        $printTypes = [];
-        foreach (array_keys((array)($this->config['PRINT_PRICES'] ?? [])) as $type) {
-            $printTypes[(string)$type] = true;
-        }
-        foreach (array_keys((array)($this->config['PRINT_COEFFICIENTS'] ?? [])) as $type) {
-            if ((string)$type !== '0+0') {
-                $printTypes[(string)$type] = true;
-            }
-        }
+        // «Без печати» брошюре не подходит: requirePrintType() его не принимает.
         $order = ['4+0','4+4','1+0','1+1'];
-        $types = array_keys($printTypes);
+        $types = array_values(array_filter($this->printTypeNames(), static fn(string $type): bool => $type !== '0+0'));
         usort($types, static function(string $a, string $b) use ($order): int {
             $ia = array_search($a, $order, true);
             $ib = array_search($b, $order, true);
@@ -79,7 +49,7 @@ final class BrochureCalculator
         $bindings = [];
         $services = [];
         foreach ($this->postProcessing() as $name => $row) {
-            if (!$this->supportsModule((array)$row, 'brochure')) continue;
+            if (!$this->supportsModule((array)$row, self::MODULE)) continue;
             $entry = [
                 'id' => (string)$name,
                 'label' => (string)$name,
@@ -101,14 +71,8 @@ final class BrochureCalculator
             }
         }
 
-        $logistics = [];
-        foreach ($this->logistics() as $name => $row) {
-            if (!$this->supportsModule((array)$row, 'brochure')) continue;
-            $logistics[] = ['id' => (string)$name, 'label' => (string)$name];
-        }
-
         return [
-            'module' => 'brochure',
+            'module' => self::MODULE,
             'title' => 'Брошюры',
             'formats' => $formats,
             'papers' => array_values(array_map('strval', array_keys($this->paperTypes()))),
@@ -116,7 +80,7 @@ final class BrochureCalculator
             'laminations' => $laminations,
             'bindings' => $bindings,
             'services' => $services,
-            'logistics' => $logistics,
+            'logistics' => ExtraServices::meta($this->config, self::MODULE),
             'binding_sides' => [
                 ['id' => 'long', 'label' => 'По длинной стороне'],
                 ['id' => 'short', 'label' => 'По короткой стороне'],
@@ -131,7 +95,7 @@ final class BrochureCalculator
                 'block_print' => '4+4',
                 'cover_print' => '4+4',
             ],
-            'assembly_rate' => 0.15,
+            'assembly_rate' => self::ASSEMBLY_RATE,
             'rounding_step' => 50,
         ];
     }
@@ -229,16 +193,10 @@ final class BrochureCalculator
 
         $postBeforeAssembly = $blockLaminationCost + $coverLaminationCost + $bindingCost + $additionalPostProcessingCost;
         $assemblyBase = $blockPaperCost + $blockPrintCost + $coverPaperCost + $coverPrintCost + $postBeforeAssembly;
-        $assemblyRate = 0.15;
-        $assemblyCost = $n['assembly_enabled'] ? $assemblyBase * $assemblyRate : 0.0;
+        $assemblyCost = $n['assembly_enabled'] ? $assemblyBase * self::ASSEMBLY_RATE : 0.0;
 
-        $logisticsItems = [];
-        $logisticsCost = 0.0;
-        foreach ($n['logistics'] as $name) {
-            $item = $this->logisticsCost($name, $n['quantity']);
-            $logisticsItems[] = $item;
-            $logisticsCost += (float)$item['cost'];
-        }
+        // Доп. услуги из «Настроек системы»: по себестоимости, без наценки, вне цены за штуку.
+        [$logisticsItems, $logisticsCost] = ExtraServices::items($n['logistics'], $this->config, self::MODULE, $n['quantity']);
 
         $totalCost = $assemblyBase + $assemblyCost + $logisticsCost;
         // Скидка границы диапазона печати уменьшает только цену клиенту, не себестоимость.
@@ -252,7 +210,7 @@ final class BrochureCalculator
         $rawSelling = $markupBase + $mainMarkup + $logisticsCost;
         $sellingPrice = $this->roundUp($rawSelling, 50.0);
         $rounding = $sellingPrice - $rawSelling;
-        $taxRate = max(0.0, (float)($this->config['TAX_RATE'] ?? 0));
+        $taxRate = $this->taxRate();
         $tax = $sellingPrice * $taxRate;
         $profit = $sellingPrice - $tax - $totalCost;
         $pricePerPiece = $n['quantity'] > 0 ? max(0.0, $sellingPrice - $logisticsCost) / $n['quantity'] : 0.0;
@@ -260,14 +218,14 @@ final class BrochureCalculator
         $timeItems = $serviceItems;
         if ($blockLam !== null) $timeItems[] = ['name' => $blockLam['name'], 'group' => 'lamination'];
         if ($coverLam !== null) $timeItems[] = ['name' => $coverLam['name'], 'group' => 'lamination'];
-        $productionTime = ProductionTimes::calculate($this->config, 'brochure', $n['quantity'], $timeItems);
+        $productionTime = ProductionTimes::calculate($this->config, self::MODULE, $n['quantity'], $timeItems);
 
         $formatLabel = $n['format'] === 'Кастомный'
             ? "Кастомный ({$n['closed_width']}×{$n['closed_height']} мм)"
             : $n['format'] . " ({$n['closed_width']}×{$n['closed_height']} мм)";
 
         $result = [
-            'module' => 'brochure',
+            'module' => self::MODULE,
             'title' => 'Брошюры',
             'quantity' => $n['quantity'],
             'requested_total_pages' => $n['requested_total_pages'],
@@ -349,10 +307,14 @@ final class BrochureCalculator
                 ],
                 'binding' => $binding,
                 'post_processing' => $serviceItems,
-                'logistics' => $logisticsItems,
+                'logistics' => array_map(fn(array $x): array => [
+                    'name' => $x['name'],
+                    'cost' => $this->money((float)$x['cost']),
+                    'description' => $x['description'],
+                ], $logisticsItems),
                 'assembly' => [
                     'enabled' => $n['assembly_enabled'],
-                    'rate_percentage' => $this->percent($assemblyRate * 100),
+                    'rate_percentage' => $this->percent(self::ASSEMBLY_RATE * 100),
                     'base' => $this->money($assemblyBase),
                     'cost' => $this->money($assemblyCost),
                 ],
@@ -396,7 +358,7 @@ final class BrochureCalculator
     {
         $format = trim((string)($input['format'] ?? ''));
         $formatRow = $this->productFormats()[$format] ?? null;
-        if (!is_array($formatRow) || !$this->supportsModule($formatRow, 'brochure')) {
+        if (!is_array($formatRow) || !$this->supportsModule($formatRow, self::MODULE)) {
             throw new RuntimeException('Не выбран формат брошюры.');
         }
 
@@ -468,17 +430,6 @@ final class BrochureCalculator
             $services[] = ['name' => $name, 'count' => $count];
         }
 
-        $logistics = [];
-        foreach ((array)($input['logistics'] ?? []) as $name) {
-            $name = trim((string)$name);
-            if ($name === '') continue;
-            $row = $this->logistics()[$name] ?? null;
-            if (!is_array($row) || !$this->supportsModule($row, 'brochure')) {
-                throw new RuntimeException('Недоступная логистика: ' . $name);
-            }
-            $logistics[] = $name;
-        }
-
         $assemblyBinding = in_array($this->bindingKind($binding), ['staple','spring'], true);
         $requestedAssembly = !array_key_exists('assembly_enabled', $input) || filter_var($input['assembly_enabled'], FILTER_VALIDATE_BOOL);
         $assemblyEnabled = $assemblyBinding && ($isAdmin ? $requestedAssembly : true);
@@ -501,7 +452,7 @@ final class BrochureCalculator
             'cover_print' => $coverPrint,
             'cover_lamination' => $coverLam,
             'post_processing' => $services,
-            'logistics' => array_values(array_unique($logistics)),
+            'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, self::MODULE),
             'assembly_enabled' => $assemblyEnabled,
             'main_markup_percentage' => $isAdmin ? MarkupPolicy::manualPercent($input['main_markup_percentage'] ?? null) : null,
         ];
@@ -589,20 +540,6 @@ final class BrochureCalculator
         return $layout;
     }
 
-    /** @return array{pieces:int,orientation:string} */
-    private function customLayout(int $width, int $height): array
-    {
-        $area = (array)($this->config['PRINTABLE_AREA'] ?? []);
-        $printableWidth = max(1, (int)($area['width'] ?? 312));
-        $printableHeight = max(1, (int)($area['height'] ?? 440));
-        $bleed = max(0, (int)($area['bleed'] ?? 2));
-        $itemWidth = $width + ($bleed * 2);
-        $itemHeight = $height + ($bleed * 2);
-        $normal = (int)(floor($printableWidth / $itemWidth) * floor($printableHeight / $itemHeight));
-        $rotated = (int)(floor($printableWidth / $itemHeight) * floor($printableHeight / $itemWidth));
-        return ['pieces' => max($normal, $rotated), 'orientation' => $normal >= $rotated ? 'horizontal' : 'rotated'];
-    }
-
     /** @return array<string,mixed> */
     private function printDetails(string $type, int $specificSheets, int $rangeSheets): array
     {
@@ -615,21 +552,16 @@ final class BrochureCalculator
                 'description' => 'Без печати',
             ];
         }
-        $rangeKey = $this->priceRangeKey($rangeSheets);
-        $prices = (array)($this->config['PRINT_PRICES'][$type] ?? []);
+        $rangeKey = PrintTiers::rangeKey($rangeSheets);
+        $prices = $this->printPrices($type);
+        $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
+        $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
         $baseType = null;
         $coefficient = null;
-        if ($prices) {
-            $price = (float)($prices[$rangeKey] ?? $prices['0-10'] ?? 0);
-            $billedPrice = PrintTiers::effectivePrice($prices, $rangeKey, $rangeSheets);
-            $description = "Диапазон {$rangeKey} по общим {$rangeSheets} листам";
-        } else {
+        $description = "Диапазон {$rangeKey} по общим {$rangeSheets} листам";
+        if (!(array)($this->config['PRINT_PRICES'][$type] ?? [])) {
             $coefficient = (float)($this->config['PRINT_COEFFICIENTS'][$type] ?? 1);
-            $baseType = str_ends_with($type, '+1') ? '4+4' : '4+0';
-            $basePrices = (array)($this->config['PRINT_PRICES'][$baseType] ?? $this->config['PRINT_PRICES']['4+0'] ?? []);
-            $scaled = array_map(static fn($v): float => (float)$v * $coefficient, $basePrices);
-            $price = (float)($scaled[$rangeKey] ?? $scaled['0-10'] ?? 0);
-            $billedPrice = PrintTiers::effectivePrice($scaled, $rangeKey, $rangeSheets);
+            $baseType = $this->coefficientBase($type);
             $description = "Коэффициент {$coefficient} от {$baseType}; диапазон {$rangeKey} по общим {$rangeSheets} листам";
         }
         return [
@@ -643,9 +575,6 @@ final class BrochureCalculator
             'coefficient' => $coefficient,
         ];
     }
-
-    private function priceRangeKey(int $sheets): string
-    { return PrintTiers::rangeKey($sheets); }
 
     /** @return array<string,mixed> */
     private function adminPrint(string $type, array $details): array
@@ -664,7 +593,7 @@ final class BrochureCalculator
     private function laminationCost(string $name, int $sheets): array
     {
         $row = $this->postProcessing()[$name] ?? null;
-        if (!is_array($row) || ($row['group'] ?? null) !== 'lamination' || !$this->supportsModule($row, 'brochure')) {
+        if (!is_array($row) || ($row['group'] ?? null) !== 'lamination' || !$this->supportsModule($row, self::MODULE)) {
             throw new RuntimeException('Ламинация не найдена: ' . $name);
         }
         $price = max(0.0, (float)($row['price'] ?? 0));
@@ -731,31 +660,6 @@ final class BrochureCalculator
         ];
     }
 
-    /** @return array<string,mixed> */
-    private function logisticsCost(string $name, int $quantity): array
-    {
-        $row = $this->logistics()[$name] ?? null;
-        if (!is_array($row) || !$this->supportsModule($row, 'brochure')) {
-            throw new RuntimeException('Логистическая услуга не найдена: ' . $name);
-        }
-        $price = max(0.0, (float)($row['price'] ?? 0));
-        $type = (string)($row['type'] ?? 'fixed');
-        $cost = $type === 'per_piece' ? $price * $quantity : $price;
-        return [
-            'name' => $name,
-            'cost' => $this->money($cost),
-            'description' => $type === 'per_piece' ? "{$name} ({$quantity} шт.)" : $name,
-        ];
-    }
-
-    private function markupRate(float $cost): float
-    {
-        return MarkupPolicy::progressiveRate($cost, (array)($this->config['MARKUP_THRESHOLDS'] ?? []));
-    }
-
-    /** @param array<int,array<string,mixed>> $items @return array<string,mixed> */
-
-
     private function isSingleSided(string $type): bool
     {
         return $type === '1+0' || $type === '4+0';
@@ -776,7 +680,7 @@ final class BrochureCalculator
     {
         $row = $this->postProcessing()[$name] ?? null;
         return is_array($row)
-            && $this->supportsModule($row, 'brochure')
+            && $this->supportsModule($row, self::MODULE)
             && ($row['group'] ?? null) !== 'lamination'
             && ($row['type'] ?? null) === 'per_piece'
             && empty($row['inputRequired']);
@@ -786,7 +690,7 @@ final class BrochureCalculator
     {
         $row = $this->postProcessing()[$name] ?? null;
         return is_array($row)
-            && $this->supportsModule($row, 'brochure')
+            && $this->supportsModule($row, self::MODULE)
             && ($row['group'] ?? null) !== 'lamination'
             && !$this->isAllowedBinding($name);
     }
@@ -796,7 +700,7 @@ final class BrochureCalculator
         $name = trim((string)$value);
         if ($name === '') return '';
         $row = $this->postProcessing()[$name] ?? null;
-        if (!is_array($row) || ($row['group'] ?? null) !== 'lamination' || !$this->supportsModule($row, 'brochure')) {
+        if (!is_array($row) || ($row['group'] ?? null) !== 'lamination' || !$this->supportsModule($row, self::MODULE)) {
             throw new RuntimeException('Недоступная ламинация.');
         }
         return $name;
@@ -809,11 +713,6 @@ final class BrochureCalculator
         return $name;
     }
 
-    private function paperPrice(string $name): float
-    {
-        return max(0.0, (float)($this->paperTypes()[$name] ?? 0));
-    }
-
     private function requirePrintType(mixed $value): string
     {
         $type = trim((string)$value);
@@ -823,52 +722,4 @@ final class BrochureCalculator
         }
         return $type;
     }
-
-    /** @param array<string,mixed> $row */
-    private function supportsModule(array $row, string $module): bool
-    {
-        return in_array($module, array_map('strval', (array)($row['modules'] ?? [])), true);
-    }
-
-    /** @return array<string,mixed> */
-
-    /** @param array<string,mixed> $row */
-    private function formatSortOrder(string $name, array $row, int $originalIndex): int
-    {
-        if ($name === 'Кастомный') {
-            return PHP_INT_MAX;
-        }
-
-        $explicit = $row['sortOrder'] ?? $row['sort_order'] ?? null;
-        if (is_numeric($explicit) && (int)$explicit > 0) {
-            return (int)$explicit;
-        }
-
-        $default = [
-            'A3' => 100,
-            'A4' => 200,
-            'A5' => 300,
-            'A6' => 400,
-            'A7' => 500,
-            'Визитка' => 600,
-            'Евро' => 700,
-            'Евро Визитка' => 800,
-            'Квадрат 200×200' => 900,
-            'Квадрат 200x200' => 900,
-        ];
-
-        return $default[$name] ?? (10000 + $originalIndex);
-    }
-
-    private function productFormats(): array { return (array)($this->config['SERVICES']['PRODUCT_FORMATS'] ?? []); }
-    /** @return array<string,mixed> */
-    private function postProcessing(): array { return (array)($this->config['SERVICES']['POST_PROCESSING'] ?? []); }
-    /** @return array<string,mixed> */
-    private function logistics(): array { return \CalcV2\Calculation\ExtraServices::forModule($this->config, 'brochure'); }
-    /** @return array<string,mixed> */
-    private function paperTypes(): array { return (array)($this->config['PAPER_TYPES'] ?? []); }
-
-    private function roundUp(float $value, float $step): float { return $step > 0 ? ceil(round($value / $step, 6)) * $step : $value; }
-    private function money(float $value): float { return round($value + 0.0000001, 2); }
-    private function percent(float $value): float { return round($value + 0.0000001, 1); }
 }

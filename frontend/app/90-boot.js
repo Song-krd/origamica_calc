@@ -88,7 +88,8 @@
     bindSheetWorkspace();
 
     // Блок цены: одни и те же кнопки у всех калькуляторов. Копируется только актуальный расчёт.
-    for (const [dom, module] of Object.entries(QUOTE_MODULES)) {
+    for (const dom of MODULE_IDS) {
+      const module = dom;
       const copyClient = () => window.CalculatorQuote.copy(module, 'client');
       quoteEl(dom, 'SummaryCopy')?.addEventListener('click', copyClient);
       quoteEl(dom, 'MobileCopy')?.addEventListener('click', copyClient);

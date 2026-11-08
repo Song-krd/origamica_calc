@@ -89,7 +89,7 @@
 | Область | Файл |
 |---|---|
 | Движок (meta/calculate) | `app/Calculation/Laser/LaserCalculator.php` |
-| Прайс с резервом из seed | `app/Calculation/Laser/LaserConfig.php` |
+| Прайс с резервом из seed | `app/Calculation/CalculationService.php` |
 | Диспетчеризация модуля | `app/Calculation/CalculationService.php` |
 | Фронтенд формы и результата | `frontend/app/71-calc-laser.js`, разметка — `index.php` (`view-laser`) |
 | Редактор прайса в конфигураторе | `frontend/app/45-config-laser.js` |
@@ -103,7 +103,7 @@
 
 Схема БД не меняется. Документ `laser` — необязательный scope:
 
-- `LaserConfig` при отсутствии документа читает встроенный seed, поэтому модуль
+- `CalculationService` при отсутствии документа читает встроенный seed, поэтому модуль
   работает сразу после обновления без ручных действий.
 - `ConfigRepository::withBuiltInModules` добавляет модуль в каталог меню, даже если
   опубликованный `module_catalog` его не содержит.

@@ -1,20 +1,3 @@
-  async function openNotepadCalculator() {
-    showView('notepad');
-    if (!state.notepadMeta) await loadNotepadMeta();
-  }
-
-  async function loadNotepadMeta() {
-    setQuoteStatus('notepad', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=notepad' });
-      state.notepadMeta = data.meta;
-      renderNotepadMeta(data.meta);
-      window.setTimeout(() => scheduleNotepadRecalc(), 0);
-    } catch (e) {
-      setQuoteStatus('notepad', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
   function renderNotepadMeta(meta) {
     // Все обязательные поля начинают пустыми: значения выбирает пользователь.
     const fill = (selector, html) => { const el = $(selector); el.innerHTML = emptyOption() + html; el.value = ''; };

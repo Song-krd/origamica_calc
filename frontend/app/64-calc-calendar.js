@@ -1,38 +1,6 @@
-  async function openCalendarCalculator() {
-    showView('calendar');
-    if (!state.calendarMeta) await loadCalendarMeta();
-  }
-
-  async function loadCalendarMeta() {
-    setQuoteStatus('calendar', 'busy', 'Загружаем настройки…');
-    try {
-      const data = await api('calculator.meta', { query:'module=calendar' });
-      state.calendarMeta = data.meta;
-      renderCalendarMeta(data.meta);
-      window.setTimeout(() => scheduleCalendarRecalc(), 0);
-    } catch (e) {
-      setQuoteStatus('calendar', 'error', `Не удалось загрузить настройки: ${e.message}`);
-    }
-  }
-
-  function fillCalendarSelect(selector, values, selected = '', emptyLabel = null) {
-    const el = $(selector);
-    if (!el) return;
-    const rows = Array.isArray(values) ? values : [];
-    const options = [];
-    if (emptyLabel !== null) options.push(`<option value="">${escapeHtml(emptyLabel)}</option>`);
-    options.push(...rows.map(v => {
-      const value = typeof v === 'string' ? v : v.id;
-      const label = typeof v === 'string' ? v : (v.label ?? v.id);
-      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
-    }));
-    el.innerHTML = options.join('');
-    if (selected && rows.some(v => (typeof v === 'string' ? v : v.id) === selected)) el.value = selected;
-  }
-
   function renderCalendarMeta(meta) {
     // Все обязательные поля начинают пустыми: значения выбирает пользователь.
-    fillCalendarSelect('#calendarProductType', meta.product_types || [], '', EMPTY_CHOICE);
+    fillSelect('#calendarProductType', meta.product_types || [], '', EMPTY_CHOICE);
     $('#calendarQuantity').value = '';
 
     const papers = meta.papers || [];
@@ -46,13 +14,13 @@
     [
       '#calendarQuarterlyHeaderPaper','#calendarMini3HeaderPaper','#calendarMini3BackingPaper',
       '#calendarFlipBlockPaper','#calendarFlipCoverPaper'
-    ].forEach(sel => fillCalendarSelect(sel, papers, '', EMPTY_CHOICE));
-    ['#calendarQuarterlyHeaderPrint','#calendarMini3HeaderPrint','#calendarMini3BackingPrint'].forEach(sel => fillCalendarSelect(sel, prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE));
-    ['#calendarQuarterlyHeaderLamination','#calendarMini3HeaderLamination','#calendarMini3BackingLamination','#calendarFlipCoverLamination'].forEach(sel => fillCalendarSelect(sel, laminations, '', 'Без ламинации'));
+    ].forEach(sel => fillSelect(sel, papers, '', EMPTY_CHOICE));
+    ['#calendarQuarterlyHeaderPrint','#calendarMini3HeaderPrint','#calendarMini3BackingPrint'].forEach(sel => fillSelect(sel, prints.map(t => ({id:t,label:printTypeLabel(t)})), '', EMPTY_CHOICE));
+    ['#calendarQuarterlyHeaderLamination','#calendarMini3HeaderLamination','#calendarMini3BackingLamination','#calendarFlipCoverLamination'].forEach(sel => fillSelect(sel, laminations, '', 'Без ламинации'));
 
     const qSpec = meta.specs?.quarterly || {};
     const qBlockPapers = qSpec.individual_blocks?.allowed_papers || [];
-    fillCalendarSelect('#calendarQuarterlyBlockPaper', qBlockPapers, '', EMPTY_CHOICE);
+    fillSelect('#calendarQuarterlyBlockPaper', qBlockPapers, '', EMPTY_CHOICE);
     const panelRoot = $('#calendarQuarterlyPanels');
     const adFields = qSpec.ad_fields || [];
     const blank = qSpec.blank_backing || { width:155, height:297 };
@@ -80,7 +48,7 @@
 
     const mSpec = meta.specs?.mini3 || {};
     const mBlockPapers = mSpec.individual_blocks?.allowed_papers || [];
-    fillCalendarSelect('#calendarMini3BlockPaper', mBlockPapers, '', EMPTY_CHOICE);
+    fillSelect('#calendarMini3BlockPaper', mBlockPapers, '', EMPTY_CHOICE);
     $('#calendarMini3StockHint').textContent = `Готовые блоки закупаются кратно ${mSpec.standard_blocks?.purchase_step || 50} комплектам.`;
     $('#calendarMini3BlockHint').textContent = `${mSpec.individual_blocks?.pages_per_calendar || 12} страниц ${mSpec.individual_blocks?.width || 297}×${mSpec.individual_blocks?.height || 207} мм; ${mSpec.individual_blocks?.pieces_per_sheet || 2} страницы на SRA3.`;
 
