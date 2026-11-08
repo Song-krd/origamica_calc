@@ -281,7 +281,32 @@ final class ConfigRepository
         }
     }
 
-    /** Короткое описание изменений для комментария редакции: «раздел: путь: было → стало». */
+    /** Человекочитаемые названия полей для комментария редакции (ищутся с конца пути). */
+    private const CHANGE_FIELD_LABELS = [
+        'lead_time_days' => 'срок изготовления, дн.',
+        'default_lead_time_days' => 'срок по умолчанию, дн.',
+        'price_m2' => 'цена за м²',
+        'waste_price_m2' => 'цена отхода за м²',
+        'waste_price_m2_by_quality' => 'цена отхода за м²',
+        'price_by_supplier' => 'тариф поставщика',
+        'price' => 'цена',
+        'markup' => 'наценка',
+        'margin_percent' => 'маржа, %',
+        'priority' => 'приоритет',
+        'priority_by_module' => 'приоритет в модуле',
+        'enabled' => 'доступность в расчётах',
+        'name' => 'название',
+        'short_name' => 'короткое название',
+        'comment' => 'комментарий',
+        'side_margin_mm' => 'поля, мм',
+        'roll_widths' => 'ширины рулонов',
+        'modules' => 'модули',
+        'min_quantity' => 'минимальный тираж',
+        'minQuantity' => 'минимальный тираж',
+        'sortOrder' => 'порядок',
+    ];
+
+    /** Короткое описание изменений: «раздел: что менялось было → стало (N поз.)», одинаковые правки сгруппированы. */
     public static function describeChanges(array $changes, string $empty = '', int $maxLength = 500): string
     {
         if (!$changes) return $empty;
@@ -290,19 +315,36 @@ final class ConfigRepository
             if (is_bool($value)) return $value ? 'да' : 'нет';
             $text = is_scalar($value) ? (string)$value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $text = trim((string)preg_replace('/\s+/u', ' ', (string)$text));
-            return mb_strlen($text) > 40 ? mb_substr($text, 0, 39) . '…' : $text;
+            return mb_strlen($text) > 30 ? mb_substr($text, 0, 29) . '…' : $text;
         };
-        $total = count($changes);
-        $parts = [];
+        $fieldLabel = static function (string $path): string {
+            $segments = array_reverse(explode('.', preg_replace('/\[\d+\]/', '', $path) ?? $path));
+            foreach ($segments as $segment) {
+                if (isset(self::CHANGE_FIELD_LABELS[$segment])) return self::CHANGE_FIELD_LABELS[$segment];
+            }
+            return $segments[0] !== '' ? $segments[0] : 'настройки';
+        };
+        $groups = [];
         foreach ($changes as $change) {
             $scope = self::SCOPE_LABELS[$change['scope'] ?? ''] ?? (string)($change['scope'] ?? '');
-            $line = $scope . ': ' . ($change['path'] ?? '') . ': ' . match ($change['type'] ?? 'changed') {
-                'added' => 'добавлено ' . $format($change['after'] ?? null),
-                'removed' => 'удалено (было ' . $format($change['before'] ?? null) . ')',
-                default => $format($change['before'] ?? null) . ' → ' . $format($change['after'] ?? null),
-            };
-            $parts[] = $line;
+            $type = (string)($change['type'] ?? 'changed');
+            $label = $fieldLabel((string)($change['path'] ?? ''));
+            $key = $scope . "\0" . $type . "\0" . $label;
+            $groups[$key] ??= ['scope' => $scope, 'type' => $type, 'label' => $label, 'count' => 0, 'pairs' => []];
+            $groups[$key]['count']++;
+            $groups[$key]['pairs'][$format($change['before'] ?? null) . ' → ' . $format($change['after'] ?? null)] = true;
         }
+        $parts = [];
+        foreach ($groups as $g) {
+            $text = $g['scope'] . ': ';
+            if ($g['type'] === 'added') $text .= 'добавлено — ' . $g['label'];
+            elseif ($g['type'] === 'removed') $text .= 'удалено — ' . $g['label'];
+            elseif (count($g['pairs']) === 1) $text .= $g['label'] . ' ' . array_key_first($g['pairs']);
+            else $text .= $g['label'];
+            if ($g['count'] > 1) $text .= ' (' . $g['count'] . ' поз.)';
+            $parts[] = $text;
+        }
+        $total = count($parts);
         $result = '';
         foreach ($parts as $i => $line) {
             $candidate = $result === '' ? $line : $result . '; ' . $line;
