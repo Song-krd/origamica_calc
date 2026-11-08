@@ -255,27 +255,34 @@ final class StickerCalculator implements ModuleCalculator
 
     private function offerCost(array $offer, array $params): float
     {
-        if (isset($offer['tech']['sticker_roll_width_mm'])) $params['roll_width_mm']=max(1,WideformatCore::num($offer['tech']['sticker_roll_width_mm']));
-        $layout=$params['calculation_mode']==='quantity' ? $this->layoutByQuantity($params) : $this->layoutByArea($params);
-        $cost=$layout['area_m2'] * $offer['print']['price_m2'][$params['quality_id']];
-        foreach ($this->extraItems($params,$layout) as $extra) $cost+=$extra['cost'];
+        if (isset($offer['tech']['sticker_roll_width_mm'])) {
+            $params['roll_width_mm'] = max(1, WideformatCore::num($offer['tech']['sticker_roll_width_mm']));
+        }
+        $layout = $params['calculation_mode'] === 'quantity' ? $this->layoutByQuantity($params) : $this->layoutByArea($params);
+        $cost = $layout['area_m2'] * $offer['print']['price_m2'][$params['quality_id']];
+        foreach ($this->extraItems($params, $layout) as $extra) {
+            $cost += $extra['cost'];
+        }
         return (float)$cost;
     }
 
     private function activeOffers(array $material): array
     {
         return array_values(array_filter($this->core->materialOffers($material), function(array $offer): bool {
-            $supplier=$this->core->supplier((string)($offer['supplier_id'] ?? ''));
+            $supplier = $this->core->supplier((string)($offer['supplier_id'] ?? ''));
             return $supplier !== null && ($supplier['enabled'] ?? true) !== false;
         }));
     }
+
     private function activeQualities(string $materialId): array
     {
-        $ids=[];
-        foreach ($this->activeOffers($this->core->material($this->moduleId,$materialId) ?? []) as $offer) {
-            foreach (array_keys($offer['print']['price_m2'] ?? []) as $id) $ids[$id]=true;
+        $ids = [];
+        foreach ($this->activeOffers($this->core->material($this->moduleId, $materialId) ?? []) as $offer) {
+            foreach (array_keys($offer['print']['price_m2'] ?? []) as $id) {
+                $ids[$id] = true;
+            }
         }
-        return array_map(fn(string $id): array => ['id' => $id,'label' => $this->core->qualityLabel($this->moduleId,$id)],array_keys($ids));
+        return array_map(fn(string $id): array => ['id' => $id, 'label' => $this->core->qualityLabel($this->moduleId, $id)], array_keys($ids));
     }
 
     /** @param array<string,mixed> $n @return array<string,mixed> */

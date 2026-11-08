@@ -18,6 +18,12 @@
   const cents = value => Math.round(Number(value || 0) * 100);
   const proposalTotalCents = () => proposal.items.reduce((sum, item) => sum + cents(item.selling_price), 0);
 
+  // Предложение изменилось: его нужно сохранить заново, прежний ключ повтора больше не годится.
+  function markProposalChanged() {
+    proposal.dirty = true;
+    proposal.requestKey = '';
+  }
+
   function proposalPersist() {
     try {
       if (!proposal.items.length && !proposal.comment && !proposal.title) { window.sessionStorage.removeItem(PROPOSAL_KEY); return; }
@@ -52,7 +58,7 @@
   }
 
   function touchProposal() {
-    proposal.dirty = true; proposal.requestKey = ''; proposal.pendingConfirm = false;
+    markProposalChanged(); proposal.pendingConfirm = false;
     proposalPersist();
   }
 
@@ -305,7 +311,7 @@
       else {
         applyProposalView(view);
         proposal.diff = view.changes; proposal.pendingConfirm = false;
-        if (view.changes) { proposal.dirty = true; proposal.requestKey = ''; }
+        if (view.changes) markProposalChanged();
         flash(view.changes ? 'Цены обновлены — проверьте разницу.' : 'Цены актуальны, изменений нет.');
       }
       proposalPersist();
@@ -322,7 +328,7 @@
       proposal.errors = view.errors || [];
       if (!view.ok) { flash('Копировать нельзя: часть позиций не рассчитана.', 'error'); return; }
       if (view.changes) {
-        applyProposalView(view); proposal.diff = view.changes; proposal.pendingConfirm = false; proposal.dirty = true; proposal.requestKey = ''; proposalPersist();
+        applyProposalView(view); proposal.diff = view.changes; proposal.pendingConfirm = false; markProposalChanged(); proposalPersist();
         flash('Цены изменились. Проверьте обновлённые суммы и нажмите «Копировать» ещё раз.', 'error');
         return;
       }
@@ -351,7 +357,7 @@
     } catch (e) {
       const payload = e.payload || {};
       if (e.status === 409 && payload.changes) {
-        applyProposalView(payload.preview); proposal.diff = payload.changes; proposal.pendingConfirm = true; proposal.dirty = true; proposal.requestKey = '';
+        applyProposalView(payload.preview); proposal.diff = payload.changes; proposal.pendingConfirm = true; markProposalChanged();
         proposalPersist();
         flash('Цены изменились с момента показа. Проверьте разницу и подтвердите сохранение.', 'error');
       } else if (payload.errors) {

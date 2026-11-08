@@ -456,9 +456,15 @@ final class WideformatCore
             $areaB = $rollB === null ? null : $rollB * $this->num($productionSize['width_mm']) / 1000000;
             if ($areaA === null && $areaB === null) return ['unavailable' => true, 'reason' => 'Изделие не помещается в рулоны выбранной ламинации'];
             if ($areaA !== null && ($areaB === null || $areaA <= $areaB)) {
-                $roll = $rollA; $feed = $this->num($productionSize['height_mm']); $areaPerItem = $areaA; $rotated = false;
+                $roll = $rollA;
+                $feed = $this->num($productionSize['height_mm']);
+                $areaPerItem = $areaA;
+                $rotated = false;
             } else {
-                $roll = $rollB; $feed = $this->num($productionSize['width_mm']); $areaPerItem = (float)$areaB; $rotated = true;
+                $roll = $rollB;
+                $feed = $this->num($productionSize['width_mm']);
+                $areaPerItem = (float)$areaB;
+                $rotated = true;
             }
         }
         $area = $areaPerItem * (int)$params['quantity'];
@@ -525,7 +531,8 @@ final class WideformatCore
         $modeMap = is_array($op['count_mode_by_supplier'] ?? null) ? $op['count_mode_by_supplier'] : [];
         $mode = (string)($modeMap[(string)$offer['supplier_id']] ?? 'per_side');
         if ($manual > 0) {
-            $perItem = $manual; $details = 'вручную: ' . $manual . ' шт/изделие';
+            $perItem = $manual;
+            $details = 'вручную: ' . $manual . ' шт/изделие';
         } elseif ($mode === 'old_formula') {
             $perItem = (int)ceil((($productionSize['width_mm'] / 1000) + ($productionSize['height_mm'] / 1000)) / ($step / 1000)) * 2;
             $details = 'старая формула, шаг ' . $step . ' мм';

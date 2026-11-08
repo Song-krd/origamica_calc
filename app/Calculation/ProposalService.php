@@ -327,7 +327,10 @@ final class ProposalService
     {
         $isEmpty = static fn(string $k): bool => trim((string)($context[$k] ?? '')) === '';
         $fill = static fn(string $text): string => (string)preg_replace_callback('/\{([a-z0-9_]+)\}/i', static fn(array $m): string => (string)($context[$m[1]] ?? ''), $text);
-        $keys = static function (string $text): array { preg_match_all('/\{([a-z0-9_]+)\}/i', $text, $m); return $m[1]; };
+        $keys = static function (string $text): array {
+            preg_match_all('/\{([a-z0-9_]+)\}/i', $text, $m);
+            return $m[1];
+        };
         $out = [];
         foreach (explode("\n", str_replace("\r\n", "\n", $template)) as $line) {
             $vars = $keys($line);
