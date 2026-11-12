@@ -83,6 +83,16 @@ $legacy = $config; unset($legacy['frame']['engrave_markup_percent']);
 $old = (new LaserCalculator($legacy))->calculate(['material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium', 'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => true], true);
 laserAssertNear((float)$old['admin']['dimensions']['engrave_minutes'], (float)$frame['admin']['dimensions']['engrave_minutes'], 'Прайс без ключа: наценка рамки 45 %');
 
+// Время 1 см² режима: прайс со старым ключом rate_cm2_min (см²/мин) считается так же.
+$legacyRate = $config;
+$legacyRate['regimes'] = [
+    ['id' => 'standard', 'label' => 'Стандарт', 'rate_cm2_min' => 8],
+    ['id' => 'fine', 'label' => 'Мелкий / точный', 'rate_cm2_min' => 3],
+];
+$legacyCalc = (new LaserCalculator($legacyRate))->calculate(['material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium', 'width_mm' => 210, 'height_mm' => 297, 'quantity' => 1, 'frame' => false], true);
+laserAssertNear((float)$legacyCalc['admin']['dimensions']['engrave_minutes'], (float)$a4['admin']['dimensions']['engrave_minutes'], 'Старый ключ rate_cm2_min: то же время гравировки');
+laserAssertNear((float)$a4['admin']['dimensions']['engrave_minutes'], 623.7 * 0.6 * 0.125, 'А4: время = площадь гравировки × минут на 1 см²');
+
 // Тираж: цена за штуку стабильна, итог = штука × тираж (округление сверху).
 $run = $laser->calculate([
     'material_id' => 'plastic_silver', 'regime_id' => 'standard', 'fill_id' => 'medium',
@@ -110,7 +120,7 @@ foreach (['"admin"', 'labour_profit', 'hourly_rate', 'base_fee', 'machine_cost',
 laserAssert((float)json_decode($managerJson, true)['selling_price'] > 0, 'Менеджерская цена не рассчитана.');
 
 $metaJson = json_encode($laser->meta(false), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-foreach (['coverage', 'rate_cm2_min', 'sheet_price', 'machine_hour_cost', 'hourly_rate'] as $forbidden) {
+foreach (['coverage', 'rate_cm2_min', 'minutes_per_cm2','sheet_price', 'machine_hour_cost', 'hourly_rate'] as $forbidden) {
     if (str_contains($metaJson, $forbidden)) throw new RuntimeException('Менеджерская meta содержит внутреннее поле: ' . $forbidden);
 }
 

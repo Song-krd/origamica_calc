@@ -30,7 +30,7 @@
       num('Руки на изделие', 'handling_minutes', 'мин', 'Укладка, снятие, очистка — в полное время, не в машинное.'),
       num('Накладное время', 'job_overhead_minutes', 'мин', 'Машинное: фокусировка и позиционирование на каждое изделие.'),
       num('Скорость реза', 'cut_speed_cm_min', 'см/мин', 'Вырезка изделия по контуру, в каждом расчёте: периметр / скорость. 1 мм/с = 6 см/мин (10–15 мм/с ≈ 60–90 см/мин).'),
-    ]), 'Машинное время = площадь гравировки / производительность режима (с рамкой — плюс наценка рамки) + накладное + периметр / скорость реза.')
+    ]), 'Машинное время = площадь гравировки × время 1 см² режима (с рамкой — плюс наценка рамки) + накладное + периметр / скорость реза.')
     + cleanCard('Материал и себестоимость', laserGrid([
       num('Отход материала', 'waste_percent', '%', 'Материал на изделие делится на (1 − отход).'),
       num('Станко-час', 'machine_hour_cost', '₽/час', 'Для себестоимости: себестоимость = материал + машинное время × станко-час.'),
@@ -69,7 +69,21 @@
     const sample = LASER_SAMPLE.w / 10 * LASER_SAMPLE.h / 10 * perCm2 / (1 - waste);
     return { perCm2: Number.isFinite(perCm2) && perCm2 > 0 ? perCm2 : 0, sample: Number.isFinite(sample) && sample > 0 ? sample : 0 };
   }
-  const laserRateMinutes = r => { const rate = Number(r?.rate_cm2_min); return rate > 0 ? 100 / rate : 0; };
+  // Время 1 см², мин. Старые прайсы хранят производительность rate_cm2_min (см²/мин) —
+  // при открытии редактора она переводится в minutes_per_cm2 (см. laserNormalizeRegimes).
+  const laserMinutesPerCm2 = r => {
+    const minutes = Number(r?.minutes_per_cm2);
+    if (minutes > 0) return minutes;
+    const rate = Number(r?.rate_cm2_min);
+    return rate > 0 ? 1 / rate : 0;
+  };
+  function laserNormalizeRegimes() {
+    for (const r of state.configEditorData?.regimes || []) {
+      if (!r || typeof r !== 'object' || Number(r.minutes_per_cm2) > 0) continue;
+      const minutes = laserMinutesPerCm2(r);
+      if (minutes > 0) { r.minutes_per_cm2 = Math.round(minutes * 10000) / 10000; delete r.rate_cm2_min; }
+    }
+  }
   const laserFillArea = f => { const c = Number(f?.coverage); return c > 0 ? LASER_SAMPLE.w / 10 * LASER_SAMPLE.h / 10 * c : 0; };
   const laserFmt = (n, digits = 2) => n ? n.toLocaleString('ru-RU', { maximumFractionDigits:digits }) : '—';
 
@@ -77,7 +91,7 @@
     const data = state.configEditorData || {};
     if (kind === 'per-cm2') { const v = laserMaterialDerived(data.materials?.[index]).perCm2; return v ? laserFmt(v, 3) + ' ₽/см²' : 'Введите размер и цену листа'; }
     if (kind === 'sample') { const v = laserMaterialDerived(data.materials?.[index]).sample; return v ? `${LASER_SAMPLE.label.toLowerCase()} — ${formatMoney(v)} ₽` : ''; }
-    if (kind === 'rate') { const v = laserRateMinutes(data.regimes?.[index]); return v ? laserFmt(v, 1) + ' мин' : '—'; }
+    if (kind === 'rate') { const v = laserMinutesPerCm2(data.regimes?.[index]); return v ? laserFmt(100 * v, 1) + ' мин' : '—'; }
     if (kind === 'fill') { const v = laserFillArea(data.fill_levels?.[index]); return v ? laserFmt(v, 1) + ' см²' : '—'; }
     return '—';
   }
@@ -90,13 +104,14 @@
   function laserIndexes(list) { return (list || []).map((_, i) => i); }
 
   function renderLaserRegimes() {
+    laserNormalizeRegimes();
     const list = state.configEditorData.regimes || [], all = laserIndexes(list);
     const rows = list.map((r, i) => {
       const p = ['regimes', i];
-      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'rate_cm2_min'], {kind:'number'}), laserDerived('rate', i), laserRowActions(p, all)];
+      return [cleanConfigInput([...p,'label']), cleanConfigInput([...p,'minutes_per_cm2'], {kind:'number'}), laserDerived('rate', i), laserRowActions(p, all)];
     });
-    return cleanCard('Режимы качества', laserTable(['Название','Производительность, см²/мин','100 см² гравировки',''], rows),
-      'Производительность — сколько см² гравируемой зоны станок проходит за минуту. Чем точнее режим (выше DPI), тем она ниже. Порядок строк — порядок в калькуляторе.',
+    return cleanCard('Режимы качества', laserTable(['Название','Время на 1 см², мин','100 см² гравировки',''], rows),
+      'Время на 1 см² — за сколько минут станок гравирует 1 см² гравируемой зоны. Чем точнее режим (выше DPI), тем оно больше. Порядок строк — порядок в калькуляторе.',
       laserButton('add-regime','Добавить режим',['regimes']));
   }
 
@@ -181,7 +196,7 @@
       const action = btn.dataset.laserAction, path = configDecodePath(btn.dataset.laserPath);
       const list = () => { if (!Array.isArray(configGet(path))) configSet(path, []); return configGet(path); };
       let focusPath = null;
-      if (action === 'add-regime') { const l = list(); l.push({ id:laserId('regime'), label:'Новый режим', rate_cm2_min:5 }); focusPath = ['regimes', l.length - 1, 'label']; }
+      if (action === 'add-regime') { const l = list(); l.push({ id:laserId('regime'), label:'Новый режим', minutes_per_cm2:0.2 }); focusPath = ['regimes', l.length - 1, 'label']; }
       else if (action === 'add-fill') { const l = list(); l.push({ id:laserId('fill'), label:'Новый уровень', coverage:0.5 }); focusPath = ['fill_levels', l.length - 1, 'label']; }
       else if (action === 'add-material') {
         // path = ['materials', индекс последней строки группы] или ['materials', null] — новая группа.

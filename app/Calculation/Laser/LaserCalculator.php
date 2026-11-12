@@ -11,7 +11,7 @@ use RuntimeException;
  * Лазерная гравировка табличек, бейджей и шильдов (собственное производство).
  *
  * Цена строится не как наценка на закупку, а по времени работы у станка:
- *   время(мин) = площадь × заполнение / производительность(режим)
+ *   время(мин) = площадь × заполнение × время 1 см²(режим)
  *              × (рамка ? 1 + наценка рамки% : 1)
  *              + накладное на задание + периметр / скорость реза + руки
  * Изделие вырезается всегда, поэтому рез контура входит в каждый расчёт.
@@ -128,11 +128,11 @@ final class LaserCalculator implements ModuleCalculator
 
         // Машинное время: растр гравируемой зоны + накладное + рез контура (всегда).
         // Рамка по периметру — наценка на время растра (не на материал и не на рез).
-        $rate = max(0.001, (float)($regime['rate_cm2_min'] ?? 0));
+        $minutesPerCm2 = $this->minutesPerCm2($regime);
         $coverage = max(0.0, min(1.0, (float)($fill['coverage'] ?? 0)));
         $engraveArea = $areaCm2 * $coverage;
         $frameMarkup = $n['frame'] ? $this->frameMarkupPercent() : 0.0;
-        $engraveMinutes = $engraveArea / $rate * (1 + $frameMarkup / 100);
+        $engraveMinutes = $engraveArea * $minutesPerCm2 * (1 + $frameMarkup / 100);
         $overhead = max(0.0, (float)($calc['job_overhead_minutes'] ?? 0));
         $cutSpeed = max(0.001, (float)($calc['cut_speed_cm_min'] ?? 0));
         $cutMinutes = $perimeterCm / $cutSpeed;
@@ -269,6 +269,22 @@ final class LaserCalculator implements ModuleCalculator
             'frame' => !empty($input['frame']),
             'logistics' => ExtraServices::normalizeSelection($input['logistics'] ?? [], $this->config, 'laser'),
         ];
+    }
+
+    /**
+     * Время гравировки 1 см² режима, мин. Основной ключ — minutes_per_cm2; прайсы,
+     * опубликованные раньше, хранят производительность rate_cm2_min (см²/мин) —
+     * для них время = 1 / производительность.
+     *
+     * @param array<string,mixed> $regime
+     */
+    private function minutesPerCm2(array $regime): float
+    {
+        $minutes = $regime['minutes_per_cm2'] ?? null;
+        if (is_numeric($minutes) && (float)$minutes > 0) return (float)$minutes;
+        $rate = $regime['rate_cm2_min'] ?? null;
+        if (is_numeric($rate) && (float)$rate > 0) return 1.0 / max(0.001, (float)$rate);
+        return 1000.0; // режим без времени: как прежний нижний предел производительности 0,001 см²/мин
     }
 
     /** Наценка рамки на время растра, %; если в прайсе ключа нет — 45 %. */

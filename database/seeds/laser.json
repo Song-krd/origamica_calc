@@ -24,8 +24,8 @@
     { "id": "dense", "label": "Плотная (почти всё поле)", "coverage": 0.9 }
   ],
   "regimes": [
-    { "id": "standard", "label": "Стандарт", "rate_cm2_min": 8 },
-    { "id": "fine", "label": "Мелкий / точный", "rate_cm2_min": 3 }
+    { "id": "standard", "label": "Стандарт", "minutes_per_cm2": 0.125 },
+    { "id": "fine", "label": "Мелкий / точный", "minutes_per_cm2": 0.3333 }
   ],
   "materials": [
     {
