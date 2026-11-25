@@ -27,13 +27,9 @@ final class NotepadCalculator implements ModuleCalculator
             'custom' => $name === 'Кастомный',
         ]);
 
-        $paperPrices = $this->paperTypes();
-        $coverPreferred = ['Мелованная 300г', 'DNS 300г', 'Пёрл', 'Тачкавер', 'Лён', 'Крафт'];
-        $blockPreferred = ['Офсетная 80г', 'Мелованная 115г', 'Мелованная 150г', 'ColorCopy 160г'];
-        // Legacy содержит «Тачкавер», но цены с таким ключом в CONFIG нет.
-        // В V2 не отдаём бумагу без цены, чтобы не получить нулевую себестоимость.
-        $coverPapers = array_values(array_filter($coverPreferred, static fn(string $name): bool => array_key_exists($name, $paperPrices)));
-        $blockPapers = array_values(array_filter($blockPreferred, static fn(string $name): bool => array_key_exists($name, $paperPrices)));
+        $paperOptions = self::paperOptions($this->config);
+        $coverPapers = $paperOptions['coverPaperTypes'];
+        $blockPapers = $paperOptions['blockPaperTypes'];
 
         $laminations = [];
         $bindings = [];
@@ -78,9 +74,9 @@ final class NotepadCalculator implements ModuleCalculator
                 'format' => 'A5',
                 'quantity' => 1,
                 'pages' => 50,
-                'cover_paper' => 'Мелованная 300г',
+                'cover_paper' => $coverPapers[0] ?? '',
                 'cover_print' => '4+0',
-                'block_paper' => 'Офсетная 80г',
+                'block_paper' => $blockPapers[0] ?? '',
                 'block_print' => '1+0',
                 'binding' => 'Пружина металлическая',
                 'orientation' => 'long',
@@ -88,6 +84,26 @@ final class NotepadCalculator implements ModuleCalculator
             'printable_area' => (array)($this->config['PRINTABLE_AREA'] ?? []),
             'rounding_step' => 50,
         ];
+    }
+
+    /** @return array{coverPaperTypes: list<string>, blockPaperTypes: list<string>} */
+    public static function paperOptions(array $config): array
+    {
+        $catalog = (array)($config['PAPER_TYPES'] ?? []);
+        $options = [];
+        $defaults = [
+            'coverPaperTypes' => ['Мелованная 300г', 'DNS 300г', 'Пёрл', 'Тачкавер', 'Лён', 'Крафт'],
+            'blockPaperTypes' => ['Офсетная 80г', 'Мелованная 115г', 'Мелованная 150г', 'ColorCopy 160г'],
+        ];
+        foreach ($defaults as $key => $fallback) {
+            $selected = $config['NOTEPAD_OPTIONS'][$key] ?? null;
+            $papers = is_array($selected) ? $selected : $fallback;
+            $available = array_filter($papers, static fn(mixed $name): bool =>
+                is_string($name) && array_key_exists($name, $catalog)
+            );
+            $options[$key] = array_values(array_unique($available));
+        }
+        return $options;
     }
 
     /**

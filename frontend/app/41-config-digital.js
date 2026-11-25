@@ -1,3 +1,10 @@
+  function renderNotepadConfig() {
+    const cover = paperPicker(['NOTEPAD_OPTIONS','coverPaperTypes'], 'inline');
+    const block = paperPicker(['NOTEPAD_OPTIONS','blockPaperTypes'], 'inline');
+    return cleanCard('Бумага обложки и подложки', cover, 'Отметьте бумагу, которую можно выбрать для обложки и подложки.')
+      + cleanCard('Бумага блока', block, 'Отметьте бумагу для блока. Новые позиции добавляются в разделе «Бумага».');
+  }
+
   function renderSheetConfig() {
     const body = `<div class="config-clean-label"><strong>Предустановленные тиражи</strong></div><div>${numberChipsEditor(['SHEET_OPTIONS','quantityPresets'], {unit:'шт.', help:'Enter или клик вне поля добавляет значение. Порядок — как добавляли. Пустой список убирает кнопки тиража.'})}</div>`;
     return cleanCard('Тираж', body);

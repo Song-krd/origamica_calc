@@ -83,17 +83,19 @@
     return null;
   }
 
+  const PAPER_REFERENCE_LISTS = ['allowedPaperTypes', 'coverPaperTypes', 'blockPaperTypes'];
+
   function removePaperReferences(node, paperName, parentKey = '') {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) {
-      if (parentKey === 'allowedPaperTypes') {
+      if (PAPER_REFERENCE_LISTS.includes(parentKey)) {
         for (let i = node.length - 1; i >= 0; i--) if (node[i] === paperName) node.splice(i,1);
       } else node.forEach(item => removePaperReferences(item, paperName, parentKey));
       return;
     }
     Object.entries(node).forEach(([key,val]) => {
       if (key === 'defaultPaperType' && val === paperName) node[key] = null;
-      else if (key === 'allowedPaperTypes' && Array.isArray(val)) node[key] = val.filter(x => x !== paperName);
+      else if (PAPER_REFERENCE_LISTS.includes(key) && Array.isArray(val)) node[key] = val.filter(x => x !== paperName);
       else removePaperReferences(val, paperName, key);
     });
   }
@@ -181,7 +183,7 @@
         if (!name) return;
         renameObjectKey(digital.PAPER_TYPES, key, name);
         renameObjectKey(digital.PAPER_DETAILS, key, name);
-        renameConfigReferences(digital, key, name, ['allowedPaperTypes'], ['defaultPaperType']);
+        renameConfigReferences(digital, key, name, PAPER_REFERENCE_LISTS, ['defaultPaperType']);
         digitalConfigChanged(); return;
       }
       if (action === 'rename-format') {
@@ -435,7 +437,7 @@
   const CONFIG_UI_SECTIONS = {
     digital: [
       ['paper','Бумага'], ['sheet','Листовая продукция'], ['print','Цены печати'], ['formats','Форматы'], ['postpress','Постпечатная обработка'],
-      ['markup','Наценки'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
+      ['markup','Наценки'], ['notepad','Блокноты'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
     ],
     wideformat: [
       ['suppliers','Поставщики'], ['plenka','Плёнка'], ['banner','Баннеры'], ['other','Прочее'],

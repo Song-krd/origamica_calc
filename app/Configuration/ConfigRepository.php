@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace CalcV2\Configuration;
 
+use CalcV2\Calculation\Digital\NotepadCalculator;
 use CalcV2\Calculation\Digital\ProductionTimes;
 use CalcV2\Calculation\Digital\SheetOptions;
 use CalcV2\Calculation\ProposalService;
@@ -117,6 +118,7 @@ final class ConfigRepository
     public static function normalizeDigital(array $data): array
     {
         $data = SheetOptions::normalize($data);
+        $data['NOTEPAD_OPTIONS'] = NotepadCalculator::paperOptions($data);
         $data['PRODUCTION_TIMES'] = ProductionTimes::rules($data);
         return $data;
     }
@@ -327,6 +329,8 @@ final class ConfigRepository
         'height' => 'высота',
         'bleed' => 'вылеты',
         'allowedPaperTypes' => 'доступная бумага',
+        'coverPaperTypes' => 'бумага обложки и подложки',
+        'blockPaperTypes' => 'бумага блока',
         'defaultPaperType' => 'бумага по умолчанию',
     ];
 
@@ -335,7 +339,7 @@ final class ConfigRepository
 
     /** Разделы и группы, которые стоит указывать в начале правки («Календари — …»). */
     private const CHANGE_CONTEXT_LABELS = [
-        'CALENDAR' => 'Календари', 'PAPER_TYPES' => 'Бумага', 'PRODUCT_FORMATS' => 'Форматы', 'POST_PROCESSING' => 'Постпечатная обработка',
+        'CALENDAR' => 'Календари', 'NOTEPAD_OPTIONS' => 'Блокноты', 'PAPER_TYPES' => 'Бумага', 'PRODUCT_FORMATS' => 'Форматы', 'POST_PROCESSING' => 'Постпечатная обработка',
         'LOGISTICS' => 'Доп. услуги', 'SERVICES' => 'Услуги', 'PRINT_PRICES' => 'Цветная печать', 'PRINT_COEFFICIENTS' => 'Коэффициенты печати',
         'MARKUP_THRESHOLDS' => 'Градации наценки', 'markup_thresholds' => 'Градации наценки', 'suppliers' => 'Поставщики', 'operations' => 'Операции',
         'price_profiles' => 'Профили цен', 'calculation' => 'Общие расчёты', 'standardBlocks' => 'Готовые блоки', 'individualBlocks' => 'Индивидуальные блоки',

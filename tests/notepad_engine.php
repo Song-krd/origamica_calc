@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/app/Bootstrap.php';
 \CalcV2\Bootstrap::autoload();
 
 use CalcV2\Calculation\Digital\NotepadCalculator;
+use CalcV2\Configuration\ConfigRepository;
 
 $config = json_decode((string)file_get_contents(__DIR__ . '/../database/seeds/digital.json'), true, 512, JSON_THROW_ON_ERROR);
 $config = \CalcV2\Calculation\SystemSettings::apply('sheet', $config, \CalcV2\Calculation\SystemSettings::seed()); // единый налог и доп. услуги
@@ -67,5 +68,38 @@ if ((int)$r3['format']['pieces_per_sheet'] !== 12) {
 if ((int)$r3['sheets']['cover'] !== 1 || (int)$r3['sheets']['block'] !== 3) {
     throw new RuntimeException('custom sheets mismatch');
 }
+
+$legacyMeta = $calc->meta();
+assert($legacyMeta['cover_papers'] === ['Мелованная 300г', 'DNS 300г', 'Пёрл', 'Лён', 'Крафт']);
+assert($legacyMeta['block_papers'] === ['Офсетная 80г', 'Мелованная 115г', 'Мелованная 150г', 'ColorCopy 160г']);
+
+$publishedBase = new NotepadCalculator(ConfigRepository::normalizeDigital($config));
+$config['PAPER_TYPES']['Новая бумага обложки'] = 23;
+$config['PAPER_TYPES']['Новая бумага блока'] = 8;
+$config['NOTEPAD_OPTIONS'] = [
+    'coverPaperTypes' => ['Новая бумага обложки', 'Удалённая бумага', 'Новая бумага обложки'],
+    'blockPaperTypes' => ['Новая бумага блока'],
+];
+$config = ConfigRepository::normalizeDigital($config);
+$configured = new NotepadCalculator($config);
+$meta = $configured->meta();
+assert($meta['cover_papers'] === ['Новая бумага обложки']);
+assert($meta['block_papers'] === ['Новая бумага блока']);
+assert($meta['defaults']['cover_paper'] === 'Новая бумага обложки');
+
+$customPaper = $configured->calculate(array_replace($base, [
+    'cover_paper' => 'Новая бумага обложки',
+    'block_paper' => 'Новая бумага блока',
+]), true);
+closeEnough((float)$customPaper['admin']['cost']['cover_paper'], 115.0, 'configured cover paper');
+closeEnough((float)$customPaper['admin']['cost']['block_paper'], 1000.0, 'configured block paper');
+closeEnough(
+    (float)$configured->calculate($base, true)['selling_price'],
+    (float)$publishedBase->calculate($base, true)['selling_price'],
+    'historical selection'
+);
+
+$config['NOTEPAD_OPTIONS']['coverPaperTypes'] = [];
+assert((new NotepadCalculator(ConfigRepository::normalizeDigital($config)))->meta()['cover_papers'] === []);
 
 echo "notepad_engine: OK\n";

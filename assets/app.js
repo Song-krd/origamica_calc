@@ -1039,17 +1039,19 @@
     return null;
   }
 
+  const PAPER_REFERENCE_LISTS = ['allowedPaperTypes', 'coverPaperTypes', 'blockPaperTypes'];
+
   function removePaperReferences(node, paperName, parentKey = '') {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) {
-      if (parentKey === 'allowedPaperTypes') {
+      if (PAPER_REFERENCE_LISTS.includes(parentKey)) {
         for (let i = node.length - 1; i >= 0; i--) if (node[i] === paperName) node.splice(i,1);
       } else node.forEach(item => removePaperReferences(item, paperName, parentKey));
       return;
     }
     Object.entries(node).forEach(([key,val]) => {
       if (key === 'defaultPaperType' && val === paperName) node[key] = null;
-      else if (key === 'allowedPaperTypes' && Array.isArray(val)) node[key] = val.filter(x => x !== paperName);
+      else if (PAPER_REFERENCE_LISTS.includes(key) && Array.isArray(val)) node[key] = val.filter(x => x !== paperName);
       else removePaperReferences(val, paperName, key);
     });
   }
@@ -1137,7 +1139,7 @@
         if (!name) return;
         renameObjectKey(digital.PAPER_TYPES, key, name);
         renameObjectKey(digital.PAPER_DETAILS, key, name);
-        renameConfigReferences(digital, key, name, ['allowedPaperTypes'], ['defaultPaperType']);
+        renameConfigReferences(digital, key, name, PAPER_REFERENCE_LISTS, ['defaultPaperType']);
         digitalConfigChanged(); return;
       }
       if (action === 'rename-format') {
@@ -1391,7 +1393,7 @@
   const CONFIG_UI_SECTIONS = {
     digital: [
       ['paper','Бумага'], ['sheet','Листовая продукция'], ['print','Цены печати'], ['formats','Форматы'], ['postpress','Постпечатная обработка'],
-      ['markup','Наценки'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
+      ['markup','Наценки'], ['notepad','Блокноты'], ['calendar','Календари'], ['deadlines','Сроки изготовления']
     ],
     wideformat: [
       ['suppliers','Поставщики'], ['plenka','Плёнка'], ['banner','Баннеры'], ['other','Прочее'],
@@ -1536,6 +1538,13 @@
   function deleteButton(action, key, label = 'Удалить') {
     if (!state.configEditorEditable) return '';
     return `<button class="config-icon-btn danger" type="button" data-config-action="${escapeHtml(action)}" data-key="${escapeHtml(key)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label + ' · ' + key)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>`;
+  }
+
+  function renderNotepadConfig() {
+    const cover = paperPicker(['NOTEPAD_OPTIONS','coverPaperTypes'], 'inline');
+    const block = paperPicker(['NOTEPAD_OPTIONS','blockPaperTypes'], 'inline');
+    return cleanCard('Бумага обложки и подложки', cover, 'Отметьте бумагу, которую можно выбрать для обложки и подложки.')
+      + cleanCard('Бумага блока', block, 'Отметьте бумагу для блока. Новые позиции добавляются в разделе «Бумага».');
   }
 
   function renderSheetConfig() {
@@ -2215,7 +2224,7 @@
     const scope = state.configEditorScope;
     let html = '';
     if (scope === 'digital') {
-      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),markup:renderDigitalMarkup,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
+      const renderers = {paper:renderDigitalPaper,sheet:renderSheetConfig,print:renderDigitalPrint,formats:renderDigitalFormats,postpress:()=>renderDigitalServices('POST_PROCESSING','Постпечатная обработка','Цены постпечатных операций и доступность в калькуляторах.'),markup:renderDigitalMarkup,notepad:renderNotepadConfig,calendar:renderDigitalCalendar,deadlines:renderDigitalDeadlines};
       html = (renderers[state.configUiSection] || renderDigitalPaper)();
     } else if (scope === 'wideformat') {
       const renderers = {suppliers:renderWideSuppliers,plenka:()=>renderWideMaterialModule('plenka'),banner:()=>renderWideMaterialModule('banner'),other:()=>renderWideMaterialModule('other'),stickers:()=>renderWideMaterialModule('stickers'),operations:renderWideOperations,technology:renderWideTechnology,deadlines:renderWideDeadlines};

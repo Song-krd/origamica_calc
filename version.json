@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.32.0",
+  "version": "2.33.0",
   "schema_version": 7,
   "channel": "stable",
-  "released_at": "2026-11-12",
-  "build": "2026-11-12-laser-minutes-per-cm2"
+  "released_at": "2026-11-25",
+  "build": "2026-11-25-notepad-paper-options"
 }
