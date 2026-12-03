@@ -448,7 +448,7 @@ try {
         }
 
         case 'history.list': {
-            JsonResponse::ok((new HistoryService())->list((string)($_GET['q'] ?? ''), (string)($_GET['module'] ?? ''), (int)($_GET['page'] ?? 1), ($_GET['mine'] ?? '') === '1', (string)($_GET['from'] ?? ''), (string)($_GET['to'] ?? '')));
+            JsonResponse::ok((new HistoryService())->list((string)($_GET['q'] ?? ''), (string)($_GET['module'] ?? ''), (int)($_GET['page'] ?? 1), ($_GET['mine'] ?? '') === '1', (string)($_GET['from'] ?? ''), (string)($_GET['to'] ?? ''), AdminAccess::isAdmin()));
         }
 
         case 'history.get': {

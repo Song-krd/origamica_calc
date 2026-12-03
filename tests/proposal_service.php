@@ -102,6 +102,17 @@ $sum = 0;
 foreach ($items as $it) $sum += (int)round((float)$calc->calculate($it['module'], $it['params'], false)['selling_price'] * 100);
 check((int)round($saved['total'] * 100) === $sum, 'итог равен сумме серверных цен без повторных начислений');
 $p = $history->get($saved['id']);
+$profit = 0;
+foreach ($items as $it) {
+    $result = $calc->calculate($it['module'], $it['params'], true);
+    $profit += (int)round($result['admin']['pricing']['profit'] * 100);
+}
+$profit = round($profit / 100, 2);
+check($history->get($saved['id'], true)['profit'] === $profit, 'сохранена сумма чистой прибыли позиций');
+check($history->list((string)$saved['id'], isAdmin: true)['items'][0]['profit'] === $profit, 'прибыль видна в списке администратора');
+check(!array_key_exists('profit', $p) && !array_key_exists('profit', $history->list((string)$saved['id'])['items'][0]), 'прибыль скрыта от менеджера');
+check(!array_key_exists('profit', $saved) && !array_key_exists('profit', $preview), 'прибыль не возвращается при формировании предложения');
+
 check($p['kind'] === 'proposal' && $p['module'] === 'proposal' && count($p['items']) === 3 && $p['selling_price'] === $saved['total'], 'предложение — один документ с вложенными позициями');
 check($p['items'][1]['delivery_included'] && !$p['items'][0]['delivery_included'], 'доставка помечена в нужной позиции');
 check($p['items'][0]['form'] === [['#sheetQuantity', '500'], ['sheet-service-check||Биговка', false]] && $p['items'][1]['form'] === null, 'снимок формы сохраняется для редактирования позиции');
@@ -178,6 +189,7 @@ check($stored['selling_price'] === $saved['total'] && $stored['config_version'] 
 $cmp = $history->recalculate($saved['id'], false);
 check($cmp['selling_price_then'] === $saved['total'] && $cmp['config_version_now'] === $versionBefore + 1 && $cmp['difference'] > 0, 'пересчёт предложения показывает разницу, не меняя исходное');
 check($history->get($saved['id'])['selling_price'] === $saved['total'], 'после пересчёта исходная сумма на месте');
+check($history->get($saved['id'], true)['profit'] === $profit, 'смена прайса и пересчёт не меняют сохранённую прибыль');
 $fresh = (new ProposalService($freshCalc))->save(['items' => $items, 'title' => "КП {$tag}", 'comment' => "Иван {$phone}", 'based_on_id' => $saved['id']], false);
 check(!$fresh['reused'] && $history->get($fresh['id'])['config_version'] === $versionBefore + 1 && $fresh['total'] > $saved['total'], 'новая версия по новому прайсу — отдельная запись');
 
@@ -187,6 +199,9 @@ $asManager = $history->get($adminSaved['id'], false);
 check(!array_key_exists('main_markup_percentage', $asManager['items'][0]['params']), 'менеджер не видит ручной процент администратора');
 check(array_key_exists('main_markup_percentage', $history->get($adminSaved['id'], true)['items'][0]['params']), 'администратор видит свои параметры');
 check(!str_contains(json_encode($asManager, JSON_UNESCAPED_UNICODE), 'supplier_cost'), 'менеджеру не отдаётся закупка');
+
+$pdo->prepare("UPDATE `{$table}` SET `result_json` = JSON_REMOVE(`result_json`, '$.profit') WHERE `id`=?")->execute([$v2['id']]);
+check($history->get($v2['id'], true)['profit'] === null, 'старое предложение открывается без данных о прибыли');
 
 // ── Удаление ──
 $history->delete($saved['id']);

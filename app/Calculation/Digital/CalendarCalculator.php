@@ -144,7 +144,7 @@ final class CalendarCalculator implements ModuleCalculator
     }
 
     /** @param array<string,mixed> $input @return array<string,mixed> */
-    public function calculate(array $input, bool $isAdmin = false): array
+    public function calculate(array $input, bool $isAdmin = false, bool $includeProfit = false): array
     {
         $common = $this->normalizeCommon($input, $isAdmin);
         $calc = match ($common['product_type']) {
@@ -153,7 +153,7 @@ final class CalendarCalculator implements ModuleCalculator
             'flip-a3-rigel' => $this->calculateFlipA3($input, $common),
             default => throw new RuntimeException('Неизвестный тип календаря.'),
         };
-        return $this->finalize($calc, $common, $isAdmin);
+        return $this->finalize($calc, $common, $isAdmin, $includeProfit);
     }
 
     /** @param array<string,mixed> $input @return array<string,mixed> */
@@ -566,7 +566,7 @@ final class CalendarCalculator implements ModuleCalculator
      * @param array<string,mixed> $common
      * @return array<string,mixed>
      */
-    private function finalize(array $calc, array $common, bool $isAdmin): array
+    private function finalize(array $calc, array $common, bool $isAdmin, bool $includeProfit): array
     {
         $printTierDiscount = 0.0;
         foreach ((array)$calc['printed_parts'] as $part) {
@@ -601,6 +601,10 @@ final class CalendarCalculator implements ModuleCalculator
             'selling_price' => $this->money($selling),
             'price_per_piece' => $this->money($unit),
         ];
+
+        if ($includeProfit) {
+            $result['_profit'] = $this->money($profit);
+        }
 
         if ($isAdmin) {
             $result['admin'] = [

@@ -732,7 +732,7 @@
           <td class="is-num">${escapeHtml(adminDateTime(item.created_at))}${showAuthor ? `<small class="history-comment-preview" title="Кто считал">${hl(item.author || '—')}</small>` : ''}</td>
           <td>${escapeHtml(historyKindLabel(item))}</td>
           <td class="is-wide">${hl(item.summary)}${item.has_comment ? `<small class="history-comment-preview" title="Комментарий">Комментарий: ${hl(item.comment_preview)}</small>` : ''}${item.match ? `<small class="history-match" title="Где найдено">${hl(item.match)}</small>` : ''}</td>
-          <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong></td>
+          <td class="is-num"><strong>${historyMoney(item.selling_price)}</strong>${item.profit != null ? `<small class="history-comment-preview">Прибыль: ${historyMoney(item.profit)}</small>` : ''}</td>
           <td>${item.prices_updated_since ? `<span class="admin-status is-warn" title="После этого расчёта публиковались новые редакции прайса">Обновлялся</span>` : '<span class="admin-status is-ok">Тот же</span>'}</td>
         </tr>`).join('')}</tbody></table></div>`
         : `<div class="admin-empty">${q || module || dateFrom || dateTo ? '<strong>Ничего не найдено</strong><span>Уберите лишние слова, измените период или выберите другой калькулятор.</span>' : '<strong>Расчётов пока нет</strong><span>Посчитайте заказ в любом калькуляторе и скопируйте текст для клиента — расчёт появится здесь с номером.</span>'}</div>`;
@@ -761,6 +761,7 @@
       $('#historyDialogMeta').textContent = `${historyKindLabel(item)}, ${adminDateTime(item.created_at)}`;
       $('#historyDialogFacts').innerHTML = [
         [isProposal ? 'Итого по предложению' : 'Сумма для клиента', historyMoney(item.selling_price)],
+        ...(isProposal && Object.hasOwn(item, 'profit') ? [['Фактическая прибыль', item.profit == null ? 'Нет данных' : historyMoney(item.profit)]] : []),
         ...(isProposal && item.based_on_id ? [['Основано на', `предложение № ${item.based_on_id}`]] : []),
         ['Редакция прайса', `№ ${item.config_version}${item.prices_updated_since ? ' (с тех пор обновлялся)' : ''}`],
         ['Посчитано в режиме', item.mode === 'admin' ? 'Администратор' : 'Менеджер'],

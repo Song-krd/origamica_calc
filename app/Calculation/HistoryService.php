@@ -133,7 +133,7 @@ final class HistoryService
      *
      * @return array{items:list<array<string,mixed>>,total:int,page:int,pages:int,terms:list<string>}
      */
-    public function list(string $query = '', string $module = '', int $page = 1, bool $mine = false, string $from = '', string $to = ''): array
+    public function list(string $query = '', string $module = '', int $page = 1, bool $mine = false, string $from = '', string $to = '', bool $isAdmin = false): array
     {
         $pdo = Database::connection();
         $table = Database::table('calculations');
@@ -196,12 +196,16 @@ final class HistoryService
         $page = min(max(1, $page), $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
         $textColumn = $terms ? ',c.`copied_text`' : '';
-        $stmt = $pdo->prepare("SELECT c.`id`,c.`module_id`,c.`kind`,c.`title`,c.`summary`,c.`selling_price`,c.`mode`,c.`config_version`,c.`created_at`,c.`comment`,c.`version_no`{$textColumn},(SELECT COUNT(*) FROM `{$table}` i WHERE i.`proposal_id`=c.`id`) AS `items_count`,u.`name` AS `author` FROM `{$table}` c {$join} WHERE {$sqlWhere} ORDER BY {$order} LIMIT " . self::PAGE_SIZE . " OFFSET {$offset}");
+        $profitColumn = $isAdmin ? ",CASE WHEN c.`kind`='proposal' THEN c.`result_json` END AS `proposal_result`" : '';
+        $stmt = $pdo->prepare("SELECT c.`id`,c.`module_id`,c.`kind`,c.`title`,c.`summary`,c.`selling_price`,c.`mode`,c.`config_version`,c.`created_at`,c.`comment`,c.`version_no`{$textColumn}{$profitColumn},(SELECT COUNT(*) FROM `{$table}` i WHERE i.`proposal_id`=c.`id`) AS `items_count`,u.`name` AS `author` FROM `{$table}` c {$join} WHERE {$sqlWhere} ORDER BY {$order} LIMIT " . self::PAGE_SIZE . " OFFSET {$offset}");
         $stmt->execute($args);
         $current = $this->currentVersions();
         $words = array_values(array_filter(array_map(static fn(array $t): string => $t['like'], array_filter($terms, static fn(array $t): bool => !$t['id_only']))));
-        $items = array_map(function (array $row) use ($current, $words): array {
+        $items = array_map(function (array $row) use ($current, $words, $isAdmin): array {
             $item = $this->present($row, $current);
+            if ($isAdmin && $item['kind'] === 'proposal') {
+                $item['profit'] = self::proposalProfit($row['proposal_result']);
+            }
             if ($words) $item['match'] = self::matchSnippet($row, $item, $words);
             return $item;
         }, $stmt->fetchAll(PDO::FETCH_ASSOC));
@@ -327,10 +331,20 @@ final class HistoryService
         $item['comment'] = (string)($row['comment'] ?? '');
         $item['based_on_id'] = $row['based_on_id'] !== null ? (int)$row['based_on_id'] : null;
         if ($item['kind'] === 'proposal') {
+            if ($isAdmin) {
+                $item['profit'] = self::proposalProfit($row['result_json']);
+            }
             $item['items'] = $this->proposalItems($id, $isAdmin);
             $item['items_count'] = count($item['items']);
         }
         return $item;
+    }
+
+    private static function proposalProfit(?string $json): ?float
+    {
+        $result = json_decode($json ?? '', true);
+        $profit = $result['profit'] ?? null;
+        return is_numeric($profit) ? (float)$profit : null;
     }
 
     /**

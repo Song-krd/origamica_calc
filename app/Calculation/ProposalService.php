@@ -43,15 +43,15 @@ final class ProposalService
             ['cover_paper', 'Обложка'], ['logistics', 'Доп. услуги']],
     ];
 
-    /** @var callable(string,array,bool):array */
+    /** @var callable(string,array,bool,bool):array */
     private $calculator;
 
-    /** @param null|callable(string,array,bool):array $calculator replaces the engine in tests */
+    /** @param null|callable(string,array,bool,bool):array $calculator replaces the engine in tests */
     public function __construct(?CalculationService $calculations = null, ?callable $calculator = null)
     {
         if ($calculator === null) {
             $calculations ??= new CalculationService();
-            $calculator = static fn(string $module, array $params, bool $isAdmin): array => $calculations->calculate($module, $params, $isAdmin);
+            $calculator = static fn(string $module, array $params, bool $isAdmin, bool $includeProfit): array => $calculations->calculate($module, $params, $isAdmin, $includeProfit);
         }
         $this->calculator = $calculator;
     }
@@ -109,7 +109,7 @@ final class ProposalService
             if ($based === null) throw new RuntimeException('Исходное предложение не найдено.');
         }
 
-        $evaluated = $this->evaluate($payload['items'] ?? null, $isAdmin);
+        $evaluated = $this->evaluate($payload['items'] ?? null, $isAdmin, true);
         if ($evaluated['errors']) {
             throw new ProposalException('Часть позиций не удалось рассчитать. Предложение не сохранено: исправьте позиции и повторите.', ['errors' => $evaluated['errors']]);
         }
@@ -142,6 +142,7 @@ final class ProposalService
         $summary = mb_substr($title . ' — ' . implode('; ', array_map(static fn(array $i): string => $i['title'], $items)), 0, 255);
         $proposalResult = [
             'total' => $total,
+            'profit' => $evaluated['profit'],
             'config_version' => $configVersion,
             'delivery_items' => $view['delivery_items'],
             'items' => array_map(static fn(array $i): array => [
@@ -188,9 +189,9 @@ final class ProposalService
     /**
      * Server-side evaluation of the items. Internal keys start with "_".
      *
-     * @return array{items:list<array<string,mixed>>,errors:list<array<string,mixed>>,total:float,config_version:int}
+     * @return array{items:list<array<string,mixed>>,errors:list<array<string,mixed>>,total:float,profit:?float,config_version:int}
      */
-    private function evaluate(mixed $items, bool $isAdmin): array
+    private function evaluate(mixed $items, bool $isAdmin, bool $includeProfit = false): array
     {
         if (!is_array($items) || !array_is_list($items) || $items === []) {
             throw new RuntimeException('В предложении нет позиций.');
@@ -202,6 +203,7 @@ final class ProposalService
         $errors = [];
         $versions = [];
         $cents = 0;
+        $profitCents = $includeProfit ? 0 : null;
         foreach ($items as $index => $raw) {
             $title = is_array($raw) ? self::cleanText((string)($raw['title'] ?? ''), 120) : '';
             try {
@@ -214,8 +216,12 @@ final class ProposalService
                 if (!is_array($params)) throw new RuntimeException('У позиции нет параметров расчёта.');
                 if (!$isAdmin) unset($params['main_markup_percentage']);
                 if (strlen(self::json($params)) > self::MAX_PARAMS_BYTES) throw new RuntimeException('Слишком большие параметры позиции.');
-                $result = ($this->calculator)($module, $params, $isAdmin);
-                unset($result['admin']);
+                $result = ($this->calculator)($module, $params, $isAdmin, $includeProfit);
+                $profit = $result['_profit'] ?? null;
+                if ($profitCents !== null) {
+                    $profitCents = is_numeric($profit) ? $profitCents + (int)round($profit * 100) : null;
+                }
+                unset($result['admin'], $result['_profit']);
                 $version = (int)($result['config_version'] ?? 0);
                 $price = round((float)($result['selling_price'] ?? 0), 2);
                 $unit = isset($result['price_per_piece']) && is_numeric($result['price_per_piece']) ? round((float)$result['price_per_piece'], 2) : null;
@@ -249,10 +255,10 @@ final class ProposalService
             // Items of one calculation must use one price edition; never mix editions silently.
             throw new ProposalException('Позиции рассчитаны по разным редакциям прайса. Повторите пересчёт.', [], 409);
         }
-        return ['items' => $out, 'errors' => $errors, 'total' => round($cents / 100, 2), 'config_version' => $versions ? (int)array_key_first($versions) : 0];
+        return ['items' => $out, 'errors' => $errors, 'total' => round($cents / 100, 2), 'profit' => $profitCents === null ? null : round($profitCents / 100, 2), 'config_version' => $versions ? (int)array_key_first($versions) : 0];
     }
 
-    /** @param array{items:list<array<string,mixed>>,errors:list<array<string,mixed>>,total:float,config_version:int} $evaluated */
+    /** @param array{items:list<array<string,mixed>>,errors:list<array<string,mixed>>,total:float,profit:?float,config_version:int} $evaluated */
     private function publicView(array $evaluated, ?array $expected, string $title = ''): array
     {
         $items = array_map(static function (array $i): array {

@@ -57,9 +57,9 @@ final class CalculationService
     }
 
     /** @param array<string,mixed> $input @return array<string,mixed> */
-    public function calculate(string $module, array $input, bool $isAdmin): array
+    public function calculate(string $module, array $input, bool $isAdmin, bool $includeProfit = false): array
     {
-        $result = $this->calculator($module)->calculate($input, $isAdmin);
+        $result = $this->calculator($module)->calculate($input, $isAdmin, $includeProfit);
         $result['config_version'] = $this->configVersion($module);
         return $result;
     }

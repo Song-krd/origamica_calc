@@ -1,8 +1,8 @@
 {
   "name": "Калькулятор V2",
-  "version": "2.33.0",
+  "version": "2.34.0",
   "schema_version": 7,
   "channel": "stable",
-  "released_at": "2026-11-25",
-  "build": "2026-11-25-notepad-paper-options"
+  "released_at": "2026-12-03",
+  "build": "2026-12-03-proposal-history-profit"
 }
