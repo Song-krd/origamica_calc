@@ -336,6 +336,12 @@ final class HistoryService
             }
             $item['items'] = $this->proposalItems($id, $isAdmin);
             $item['items_count'] = count($item['items']);
+            if ($isAdmin) {
+                $costs = array_column($item['items'], 'production_cost');
+                $item['production_cost'] = $costs && !in_array(null, $costs, true)
+                    ? round(array_sum($costs), 2)
+                    : null;
+            }
         }
         return $item;
     }
@@ -373,7 +379,7 @@ final class HistoryService
             if (!$isAdmin) unset($params['main_markup_percentage']);
             $result = json_decode((string)$row['result_json'], true);
             $result = is_array($result) ? $result : [];
-            $out[] = [
+            $item = [
                 'module' => (string)$row['module_id'],
                 'title' => (string)($row['title'] ?? ''),
                 'params' => $params,
@@ -387,6 +393,11 @@ final class HistoryService
                 'description' => (string)($row['summary'] ?? ''),
                 'config_version' => (int)$row['config_version'],
             ];
+            if ($isAdmin) {
+                $cost = $result['production_cost'] ?? null;
+                $item['production_cost'] = is_numeric($cost) ? (float)$cost : null;
+            }
+            $out[] = $item;
         }
         return $out;
     }

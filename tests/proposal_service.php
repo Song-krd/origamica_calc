@@ -103,11 +103,20 @@ foreach ($items as $it) $sum += (int)round((float)$calc->calculate($it['module']
 check((int)round($saved['total'] * 100) === $sum, 'итог равен сумме серверных цен без повторных начислений');
 $p = $history->get($saved['id']);
 $profit = 0;
+$costs = [];
 foreach ($items as $it) {
     $result = $calc->calculate($it['module'], $it['params'], true);
     $profit += (int)round($result['admin']['pricing']['profit'] * 100);
+    $costs[] = (float)$result['admin']['cost']['total'];
 }
 $profit = round($profit / 100, 2);
+$adminView = $proposals->calculate($items, true);
+$adminHistory = $history->get($saved['id'], true);
+check(array_column($adminView['items'], 'production_cost') === $costs, 'себестоимость позиций видна в черновике администратора');
+check(array_column($adminHistory['items'], 'production_cost') === $costs, 'себестоимость сохранена для позиций менеджера');
+check($adminHistory['production_cost'] === round(array_sum($costs), 2), 'итог себестоимости в истории');
+check(!array_key_exists('production_cost', $p) && !array_column($p['items'], 'production_cost'), 'себестоимость в истории скрыта от менеджера');
+check(!array_column($preview['items'], 'production_cost') && !str_contains($adminView['text'], 'Себестоимость'), 'себестоимость скрыта от менеджера и в клиентском тексте');
 check($history->get($saved['id'], true)['profit'] === $profit, 'сохранена сумма чистой прибыли позиций');
 check($history->list((string)$saved['id'], isAdmin: true)['items'][0]['profit'] === $profit, 'прибыль видна в списке администратора');
 check(!array_key_exists('profit', $p) && !array_key_exists('profit', $history->list((string)$saved['id'])['items'][0]), 'прибыль скрыта от менеджера');
@@ -190,6 +199,7 @@ $cmp = $history->recalculate($saved['id'], false);
 check($cmp['selling_price_then'] === $saved['total'] && $cmp['config_version_now'] === $versionBefore + 1 && $cmp['difference'] > 0, 'пересчёт предложения показывает разницу, не меняя исходное');
 check($history->get($saved['id'])['selling_price'] === $saved['total'], 'после пересчёта исходная сумма на месте');
 check($history->get($saved['id'], true)['profit'] === $profit, 'смена прайса и пересчёт не меняют сохранённую прибыль');
+check($history->get($saved['id'], true)['production_cost'] === $adminHistory['production_cost'], 'смена прайса не меняет сохранённую себестоимость');
 $fresh = (new ProposalService($freshCalc))->save(['items' => $items, 'title' => "КП {$tag}", 'comment' => "Иван {$phone}", 'based_on_id' => $saved['id']], false);
 check(!$fresh['reused'] && $history->get($fresh['id'])['config_version'] === $versionBefore + 1 && $fresh['total'] > $saved['total'], 'новая версия по новому прайсу — отдельная запись');
 

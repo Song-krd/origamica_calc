@@ -51,7 +51,7 @@ final class ProposalService
     {
         if ($calculator === null) {
             $calculations ??= new CalculationService();
-            $calculator = static fn(string $module, array $params, bool $isAdmin, bool $includeProfit): array => $calculations->calculate($module, $params, $isAdmin, $includeProfit);
+            $calculator = static fn(string $module, array $params, bool $isAdmin, bool $includeFinancials): array => $calculations->calculate($module, $params, $isAdmin, $includeFinancials);
         }
         $this->calculator = $calculator;
     }
@@ -79,7 +79,7 @@ final class ProposalService
     public function calculate(mixed $items, bool $isAdmin, ?array $expected = null, string $title = ''): array
     {
         $evaluated = $this->evaluate($items, $isAdmin);
-        return $this->publicView($evaluated, $expected, self::cleanText($title, 120));
+        return $this->publicView($evaluated, $expected, $isAdmin, self::cleanText($title, 120));
     }
 
     /**
@@ -115,7 +115,7 @@ final class ProposalService
         }
         $expected = isset($payload['expected']) && is_array($payload['expected']) ? $payload['expected'] : null;
         $confirmed = filter_var($payload['confirm_changes'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        $view = $this->publicView($evaluated, $expected);
+        $view = $this->publicView($evaluated, $expected, $isAdmin);
         if ($view['changes'] !== null && !$confirmed) {
             throw new ProposalException('Цены изменились с момента показа. Проверьте разницу и подтвердите обновлённый результат.',
                 ['changes' => $view['changes'], 'preview' => $view], 409);
@@ -191,7 +191,7 @@ final class ProposalService
      *
      * @return array{items:list<array<string,mixed>>,errors:list<array<string,mixed>>,total:float,profit:?float,config_version:int}
      */
-    private function evaluate(mixed $items, bool $isAdmin, bool $includeProfit = false): array
+    private function evaluate(mixed $items, bool $isAdmin, bool $includeFinancials = false): array
     {
         if (!is_array($items) || !array_is_list($items) || $items === []) {
             throw new RuntimeException('В предложении нет позиций.');
@@ -203,7 +203,7 @@ final class ProposalService
         $errors = [];
         $versions = [];
         $cents = 0;
-        $profitCents = $includeProfit ? 0 : null;
+        $profitCents = $includeFinancials ? 0 : null;
         foreach ($items as $index => $raw) {
             $title = is_array($raw) ? self::cleanText((string)($raw['title'] ?? ''), 120) : '';
             try {
@@ -216,12 +216,16 @@ final class ProposalService
                 if (!is_array($params)) throw new RuntimeException('У позиции нет параметров расчёта.');
                 if (!$isAdmin) unset($params['main_markup_percentage']);
                 if (strlen(self::json($params)) > self::MAX_PARAMS_BYTES) throw new RuntimeException('Слишком большие параметры позиции.');
-                $result = ($this->calculator)($module, $params, $isAdmin, $includeProfit);
+                $result = ($this->calculator)($module, $params, $isAdmin, $includeFinancials);
                 $profit = $result['_profit'] ?? null;
                 if ($profitCents !== null) {
                     $profitCents = is_numeric($profit) ? $profitCents + (int)round($profit * 100) : null;
                 }
-                unset($result['admin'], $result['_profit']);
+                $cost = $result['_production_cost'] ?? $result['admin']['cost']['total'] ?? null;
+                unset($result['admin'], $result['_profit'], $result['_production_cost']);
+                if ($includeFinancials && is_numeric($cost)) {
+                    $result['production_cost'] = (float)$cost;
+                }
                 $version = (int)($result['config_version'] ?? 0);
                 $price = round((float)($result['selling_price'] ?? 0), 2);
                 $unit = isset($result['price_per_piece']) && is_numeric($result['price_per_piece']) ? round((float)$result['price_per_piece'], 2) : null;
@@ -240,6 +244,7 @@ final class ProposalService
                     'delivery_included' => self::hasDelivery($result),
                     'description' => self::describe($module, $params, $format),
                     'config_version' => $version, '_result' => $result,
+                    '_production_cost' => is_numeric($cost) ? (float)$cost : null,
                     '_form' => self::cleanForm($raw['form'] ?? null),
                 ];
                 $versions[$version] = true;
@@ -259,10 +264,13 @@ final class ProposalService
     }
 
     /** @param array{items:list<array<string,mixed>>,errors:list<array<string,mixed>>,total:float,profit:?float,config_version:int} $evaluated */
-    private function publicView(array $evaluated, ?array $expected, string $title = ''): array
+    private function publicView(array $evaluated, ?array $expected, bool $isAdmin, string $title = ''): array
     {
-        $items = array_map(static function (array $i): array {
-            unset($i['_result'], $i['_form']);
+        $items = array_map(static function (array $i) use ($isAdmin): array {
+            if ($isAdmin) {
+                $i['production_cost'] = $i['_production_cost'];
+            }
+            unset($i['_result'], $i['_form'], $i['_production_cost']);
             return $i;
         }, $evaluated['items']);
         $delivery = [];

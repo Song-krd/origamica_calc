@@ -70,6 +70,7 @@
       $('#historyDialogFacts').innerHTML = [
         [isProposal ? 'Итого по предложению' : 'Сумма для клиента', historyMoney(item.selling_price)],
         ...(isProposal && Object.hasOwn(item, 'profit') ? [['Фактическая прибыль', item.profit == null ? 'Нет данных' : historyMoney(item.profit)]] : []),
+        ...(isProposal && Object.hasOwn(item, 'production_cost') ? [['Себестоимость производства', item.production_cost == null ? 'Нет данных' : historyMoney(item.production_cost)]] : []),
         ...(isProposal && item.based_on_id ? [['Основано на', `предложение № ${item.based_on_id}`]] : []),
         ['Редакция прайса', `№ ${item.config_version}${item.prices_updated_since ? ' (с тех пор обновлялся)' : ''}`],
         ['Посчитано в режиме', item.mode === 'admin' ? 'Администратор' : 'Менеджер'],
@@ -82,7 +83,7 @@
       itemsBox.hidden = !isProposal;
       itemsBox.replaceChildren();
       if (isProposal) {
-        itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
+        itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${Object.hasOwn(row, 'production_cost') ? `<small>Себестоимость: ${row.production_cost == null ? 'нет данных' : historyMoney(row.production_cost)}</small>` : ''}${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
       }
       $('#historyReopen').hidden = !isProposal;
       $('#historyPrint').hidden = !isProposal;

@@ -762,6 +762,7 @@
       $('#historyDialogFacts').innerHTML = [
         [isProposal ? 'Итого по предложению' : 'Сумма для клиента', historyMoney(item.selling_price)],
         ...(isProposal && Object.hasOwn(item, 'profit') ? [['Фактическая прибыль', item.profit == null ? 'Нет данных' : historyMoney(item.profit)]] : []),
+        ...(isProposal && Object.hasOwn(item, 'production_cost') ? [['Себестоимость производства', item.production_cost == null ? 'Нет данных' : historyMoney(item.production_cost)]] : []),
         ...(isProposal && item.based_on_id ? [['Основано на', `предложение № ${item.based_on_id}`]] : []),
         ['Редакция прайса', `№ ${item.config_version}${item.prices_updated_since ? ' (с тех пор обновлялся)' : ''}`],
         ['Посчитано в режиме', item.mode === 'admin' ? 'Администратор' : 'Менеджер'],
@@ -774,7 +775,7 @@
       itemsBox.hidden = !isProposal;
       itemsBox.replaceChildren();
       if (isProposal) {
-        itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
+        itemsBox.innerHTML = `<strong>Позиции</strong><ol>${(item.items || []).map(row => `<li><span>${escapeHtml(row.title)} — ${formatInt(row.quantity)} шт.</span><b>${historyMoney(row.selling_price)}</b>${Object.hasOwn(row, 'production_cost') ? `<small>Себестоимость: ${row.production_cost == null ? 'нет данных' : historyMoney(row.production_cost)}</small>` : ''}${row.description ? `<small>${escapeHtml(row.description)}</small>` : ''}${row.delivery_included ? '<small>Доставка включена</small>' : ''}</li>`).join('')}</ol>`;
       }
       $('#historyReopen').hidden = !isProposal;
       $('#historyPrint').hidden = !isProposal;
@@ -5490,7 +5491,7 @@
     try {
       if (!proposal.items.length && !proposal.comment && !proposal.title) { window.sessionStorage.removeItem(PROPOSAL_KEY); return; }
       const { items, title, comment, basedOn, dirty, mode, editingUid, configVersion } = proposal;
-      window.sessionStorage.setItem(PROPOSAL_KEY, JSON.stringify({ v: 1, items, title, comment, basedOn, dirty, mode, editingUid, configVersion }));
+      window.sessionStorage.setItem(PROPOSAL_KEY, JSON.stringify({ v: 1, items: items.map(({ production_cost, ...item }) => item), title, comment, basedOn, dirty, mode, editingUid, configVersion }));
     } catch (_) { /* Хранилище недоступно: черновик остаётся только в памяти, предупреждение при закрытии сохраняется. */ }
   }
 
@@ -5536,6 +5537,7 @@
       Object.assign(item, {
         params: row.params, quantity: row.quantity, calculation_quantity: row.calculation_quantity, quantity_adjusted: row.quantity_adjusted,
         selling_price: row.selling_price, unit_price: row.unit_price, production_time: row.production_time,
+        production_cost: row.production_cost,
         delivery_included: row.delivery_included, description: row.description, config_version: row.config_version, title: item.title || row.title,
       });
     }
@@ -5549,6 +5551,7 @@
     const failed = proposal.errors.find(e => e.index === index);
     const editing = proposal.editingUid === item.uid;
     const facts = [
+      state.admin ? `Себестоимость: ${item.production_cost == null ? 'нет данных' : moneyText(item.production_cost)}` : '',
       item.production_time ? `Срок: ${escapeHtml(item.production_time)}` : '',
       item.quantity_adjusted ? `<span class="ds-badge">Расчёт на ${formatInt(item.calculation_quantity)} шт.</span>` : '',
       item.delivery_included ? '<span class="ds-badge">Доставка включена</span>' : '',
@@ -5626,6 +5629,13 @@
     $('#proposalEmpty').hidden = proposal.items.length > 0;
     $('#proposalSummary').hidden = !proposal.items.length;
     $('#proposalTotal').textContent = proposal.items.length ? moneyText(proposalTotalCents() / 100) : '—';
+    const cost = $('#proposalCost');
+    cost.hidden = !state.admin;
+    if (state.admin) {
+      cost.querySelector('strong').textContent = proposal.items.every(item => item.production_cost != null)
+        ? moneyText(proposal.items.reduce((sum, item) => sum + cents(item.production_cost), 0) / 100)
+        : 'Нет данных';
+    }
     const delivery = proposal.items.map((i, n) => (i.delivery_included ? n + 1 : 0)).filter(Boolean);
     const note = $('#proposalDeliveryNote');
     note.hidden = delivery.length < 2;
@@ -5761,11 +5771,26 @@
     if (!proposal.items.length || proposal.busy) return;
     if (!check) setProposalBusy(true, 'proposalRecalc');
     try {
+      const items = [...proposal.items];
+      const savedId = !proposal.dirty ? proposal.basedOn?.id : null;
+      const needsCost = check && state.admin && items.some(item => item.production_cost == null);
+      const unchanged = () => items.length === proposal.items.length
+        && items.every((item, index) => item === proposal.items[index]);
       const data = await api('proposal.calculate', { method: 'POST', body: { items: payloadItems(false), title: proposal.title, expected: expectedPrices() } });
       const view = data.proposal;
       if (check) {
         proposal.check = { changes: view.changes, errors: view.errors };
         noteConfigVersion(view.config_version);
+        if (needsCost && state.admin && unchanged()) {
+          if (savedId && !proposal.dirty && proposal.basedOn?.id === savedId) {
+            const { item } = await api('history.get', { query: `id=${savedId}` });
+            if (state.admin && unchanged() && !proposal.dirty && proposal.basedOn?.id === savedId) {
+              item.items.forEach((row, index) => { if (items[index]) items[index].production_cost = row.production_cost; });
+            }
+          } else if (!savedId && view.ok && !view.changes && proposal.mode === proposalMode()) {
+            view.items.forEach(row => { items[row.index].production_cost = row.production_cost; });
+          }
+        }
         return;
       }
       proposal.errors = view.errors || []; proposal.check = null;
@@ -5864,6 +5889,7 @@
       uid: newUid(), module: row.module, title: row.title, params: row.params, form: row.form || null, quantity: row.quantity,
       calculation_quantity: row.calculation_quantity, quantity_adjusted: !!row.calculation_quantity && row.calculation_quantity !== row.quantity,
       selling_price: row.selling_price, unit_price: row.unit_price, production_time: row.production_time,
+      production_cost: row.production_cost,
       delivery_included: row.delivery_included, description: row.description, config_version: row.config_version,
     }));
     proposal.title = item.title === 'Коммерческое предложение' ? '' : item.title;

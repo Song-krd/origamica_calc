@@ -1037,6 +1037,7 @@ HTML;
                     <p id="proposalEmpty" class="proposal-empty">Позиций пока нет. Рассчитайте изделие и нажмите «В предложение» — можно переходить между калькуляторами, черновик сохраняется.</p>
                     <div id="proposalSummary" class="proposal-summary" hidden>
                         <div class="proposal-total"><span>Итого по предложению</span><strong id="proposalTotal">—</strong></div>
+                        <div id="proposalCost" class="proposal-total" hidden><span>Себестоимость производства</span><strong>—</strong></div>
                         <p class="hint">Сумма конечных цен позиций: без скидок, повторной наценки, общей доставки и объединения печатных листов. Сроки показаны отдельно и не складываются.</p>
                         <p id="proposalDeliveryNote" class="proposal-delivery-note" hidden></p>
                     </div>

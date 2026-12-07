@@ -101,7 +101,7 @@ final class BrochureCalculator implements ModuleCalculator
     }
 
     /** @param array<string,mixed> $input @return array<string,mixed> */
-    public function calculate(array $input, bool $isAdmin = false, bool $includeProfit = false): array
+    public function calculate(array $input, bool $isAdmin = false, bool $includeFinancials = false): array
     {
         $n = $this->normalize($input, $isAdmin);
         $pageInfo = $this->normalizePages($n['requested_block_pages'], $n['binding'], $n['block_print']);
@@ -279,8 +279,9 @@ final class BrochureCalculator implements ModuleCalculator
             'price_per_piece' => $this->money($pricePerPiece),
         ];
 
-        if ($includeProfit) {
+        if ($includeFinancials) {
             $result['_profit'] = $this->money($profit);
+            $result['_production_cost'] = $this->money($totalCost);
         }
 
         if ($isAdmin) {

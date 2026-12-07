@@ -110,7 +110,7 @@ final class NotepadCalculator implements ModuleCalculator
      * @param array<string,mixed> $input
      * @return array<string,mixed>
      */
-    public function calculate(array $input, bool $isAdmin = false, bool $includeProfit = false): array
+    public function calculate(array $input, bool $isAdmin = false, bool $includeFinancials = false): array
     {
         $n = $this->normalize($input, $isAdmin);
         $layout = $this->layout($n['format'], $n['width'], $n['height']);
@@ -248,8 +248,9 @@ final class NotepadCalculator implements ModuleCalculator
             ], $logisticsItems),
         ];
 
-        if ($includeProfit) {
+        if ($includeFinancials) {
             $result['_profit'] = $this->money($profit);
+            $result['_production_cost'] = $this->money($totalCost);
         }
 
         if ($isAdmin) {
